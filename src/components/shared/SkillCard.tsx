@@ -1,14 +1,11 @@
 import { ArrowRight, BookOpenCheck, Compass } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/Card';
 import type { Skill } from '@/types/skill.types';
-import {
-  formatSkillLevelLabel,
-  formatSkillTypeLabel,
-  getInitials,
-} from '@/utils/formatters';
+import { formatSkillLevelLabel, formatSkillTypeLabel } from '@/utils/formatters';
 
 interface SkillCardProps {
   skill: Skill;
@@ -39,7 +36,7 @@ export function SkillCard({ skill }: SkillCardProps) {
           >
             {skill.category.name}
           </Link>
-          <h3 className="mt-1 line-clamp-2 text-lg font-bold leading-snug text-slate-900 group-hover:text-indigo-700 transition-colors">
+          <h3 className="mt-1 line-clamp-2 text-lg font-bold leading-snug text-slate-900 transition-colors group-hover:text-indigo-700">
             <Link to={`/skills/${skill.id}`}>{skill.title}</Link>
           </h3>
         </div>
@@ -63,26 +60,22 @@ export function SkillCard({ skill }: SkillCardProps) {
       </CardContent>
 
       <CardFooter className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {skill.owner.avatarUrl ? (
-            <img
-              src={skill.owner.avatarUrl}
-              alt={skill.owner.name}
-              className="h-9 w-9 shrink-0 rounded-full border border-slate-200 bg-slate-100 object-cover"
-              loading="lazy"
-            />
-          ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
-              {getInitials(skill.owner.name)}
-            </div>
-          )}
+        <Link
+          to={`/users/${skill.owner.id}`}
+          className="flex min-w-0 items-center gap-2.5 rounded-lg hover:opacity-85"
+        >
+          <UserAvatar
+            fullName={skill.owner.fullName}
+            avatarUrl={skill.owner.avatarUrl}
+            size="md"
+          />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900">{skill.owner.name}</p>
+            <p className="truncate text-sm font-semibold text-slate-900">{skill.owner.fullName}</p>
             <p className="truncate text-xs text-slate-500">
-              {skill.sessionFormat || skill.owner.headline || 'Peer Session'}
+              {skill.sessionFormat || skill.owner.occupation || skill.owner.headline || 'Peer Session'}
             </p>
           </div>
-        </div>
+        </Link>
 
         <Button asChild variant="soft" size="sm" className="shrink-0">
           <Link to={`/skills/${skill.id}`}>

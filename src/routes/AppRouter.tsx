@@ -1,8 +1,12 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { DashboardOverviewPage } from '@/pages/dashboard/DashboardOverviewPage';
+import { ProfilePage } from '@/pages/dashboard/ProfilePage';
+import { SettingsPage } from '@/pages/dashboard/SettingsPage';
 import { AboutPage } from '@/pages/public/AboutPage';
 import { ContactPage } from '@/pages/public/ContactPage';
 import { ExploreSkillsPage } from '@/pages/public/ExploreSkillsPage';
@@ -10,8 +14,10 @@ import { HomePage } from '@/pages/public/HomePage';
 import { HowItWorksPage } from '@/pages/public/HowItWorksPage';
 import { NotFoundPage } from '@/pages/public/NotFoundPage';
 import { PrivacyPolicyPage } from '@/pages/public/PrivacyPolicyPage';
+import { PublicProfilePage } from '@/pages/public/PublicProfilePage';
 import { SkillDetailPage } from '@/pages/public/SkillDetailPage';
 import { TermsPage } from '@/pages/public/TermsPage';
+import { GuestOnlyRoute, ProtectedRoute } from '@/routes/RouteGuards';
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -39,14 +45,27 @@ export function AppRouter() {
           <Route path="/" element={<HomePage />} />
           <Route path="/explore-skills" element={<ExploreSkillsPage />} />
           <Route path="/skills/:id" element={<SkillDetailPage />} />
+          <Route path="/users/:id" element={<PublicProfilePage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-and-conditions" element={<TermsPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+
+          <Route element={<GuestOnlyRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+          </Route>
+
           <Route path="*" element={<NotFoundPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={['MEMBER', 'ADMIN']} />}>
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<DashboardOverviewPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
         </Route>
       </Routes>
     </>

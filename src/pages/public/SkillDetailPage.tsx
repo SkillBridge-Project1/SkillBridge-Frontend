@@ -11,19 +11,18 @@ import {
 import { Link, useParams } from 'react-router-dom';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { ErrorState } from '@/components/shared/QueryState';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useAuthState } from '@/features/auth/useAuth';
 import { useSkillDetailQuery } from '@/features/skills/useSkillsQuery';
 import { extractApiErrorMessage } from '@/lib/apiClient';
-import {
-  formatSkillLevelLabel,
-  formatSkillTypeLabel,
-  getInitials,
-} from '@/utils/formatters';
+import { formatSkillLevelLabel, formatSkillTypeLabel } from '@/utils/formatters';
 
 export function SkillDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
+  const { user } = useAuthState();
   const { data: skill, isLoading, isError, error, refetch } = useSkillDetailQuery(id);
 
   return (
@@ -101,28 +100,27 @@ export function SkillDetailPage() {
             )}
 
             <div className="mt-8 grid gap-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:grid-cols-2">
-              <div className="flex items-center gap-3.5">
-                {skill.owner.avatarUrl ? (
-                  <img
-                    src={skill.owner.avatarUrl}
-                    alt={skill.owner.name}
-                    className="h-12 w-12 rounded-full border border-slate-200 bg-white object-cover"
-                  />
-                ) : (
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
-                    {getInitials(skill.owner.name)}
-                  </div>
-                )}
+              <Link
+                to={`/users/${skill.owner.id}`}
+                className="flex items-center gap-3.5 rounded-xl p-1 transition-colors hover:bg-white"
+              >
+                <UserAvatar
+                  fullName={skill.owner.fullName}
+                  avatarUrl={skill.owner.avatarUrl}
+                  size="lg"
+                />
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {skill.skillType === 'SHARED' ? 'Skill Provider' : 'Skill Seeker'}
                   </p>
-                  <p className="text-base font-bold text-slate-900">{skill.owner.name}</p>
-                  {skill.owner.headline && (
-                    <p className="text-xs text-slate-600">{skill.owner.headline}</p>
+                  <p className="text-base font-bold text-slate-900">{skill.owner.fullName}</p>
+                  {(skill.owner.occupation || skill.owner.headline) && (
+                    <p className="text-xs text-slate-600">
+                      {skill.owner.occupation || skill.owner.headline}
+                    </p>
                   )}
                 </div>
-              </div>
+              </Link>
 
               <div className="space-y-2 text-sm text-slate-600">
                 {skill.sessionFormat && (
@@ -152,15 +150,17 @@ export function SkillDetailPage() {
               <div className="flex items-start gap-3">
                 <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
                 <div className="text-sm text-indigo-950">
-                  <p className="font-semibold">Skill exchange requests unlock in upcoming steps</p>
+                  <p className="font-semibold">Learning requests unlock in upcoming phases</p>
                   <p className="mt-0.5 text-xs text-indigo-900/80">
-                    Authentication (STEP 02) and learning requests / credit exchange (STEP 05) will
-                    enable sending direct swap or credit-based session requests.
+                    Skill posting (STEP 03), reciprocal matching (STEP 04), and credit-based
+                    learning requests (STEP 05) will enable direct session requests.
                   </p>
                 </div>
               </div>
               <Button asChild size="md" className="shrink-0">
-                <Link to="/register">Join Platform Roadmap</Link>
+                <Link to={user ? '/dashboard' : '/register'}>
+                  {user ? 'Go to Dashboard' : 'Create Free Account'}
+                </Link>
               </Button>
             </div>
           </div>

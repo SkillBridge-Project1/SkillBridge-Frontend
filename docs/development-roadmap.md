@@ -3,7 +3,7 @@
 | Step | Scope | Frontend Focus |
 | --- | --- | --- |
 | **STEP 01** *(Completed)* | Public Homepage, Architecture & API Integration | Navbar, 11-section homepage, Explore Skills, Skill Detail, Public info pages, TanStack Query + Axios integration |
-| **STEP 02** | Authentication & User Profiles | Login/Register forms with Zod, protected routes, token refresh handling, Member Profile editor |
+| **STEP 02** *(Completed)* | Authentication & User Profiles | Real Login/Register forms with Zod, in-memory Redux JWT + HttpOnly refresh bootstrap, Axios 401 refresh interceptor, Protected/Guest route guards, Dynamic Navbar, Dashboard layout, Profile edit, Settings, Public Profile |
 | **STEP 03** | Skill Posting & Management | Create/Edit Skill modal/pages, My Skills management view |
 | **STEP 04** | Automatic Reciprocal Skill Matching | Skill Match Explorer showing two-way reciprocal peer suggestions |
 | **STEP 05** | Learning Requests & Credit System | Request session modal, incoming/outgoing request management, credit balance widget |

@@ -11,9 +11,10 @@ export interface PublicSkillCategory {
 
 export interface PublicSkillOwner {
   id: string;
-  name: string;
+  fullName: string;
   avatarUrl: string | null;
   headline: string | null;
+  occupation: string | null;
   location: string | null;
   isDemo: boolean;
 }

@@ -1,8 +1,10 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
+import { useAuthState } from '@/features/auth/useAuth';
 
 export function CtaSection() {
+  const { user } = useAuthState();
   return (
     <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
       <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-12 text-center shadow-lg sm:px-12 sm:py-16">
@@ -25,8 +27,8 @@ export function CtaSection() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
             <Button asChild size="lg" className="bg-indigo-500 hover:bg-indigo-400">
-              <Link to="/register">
-                Get Started
+              <Link to={user ? '/dashboard' : '/register'}>
+                {user ? 'Open My Dashboard' : 'Get Started'}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>

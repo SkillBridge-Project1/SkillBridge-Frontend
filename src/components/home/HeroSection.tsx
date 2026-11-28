@@ -3,10 +3,12 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useAuthState } from '@/features/auth/useAuth';
 
 export function HeroSection() {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
+  const { user } = useAuthState();
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,7 +79,9 @@ export function HeroSection() {
               </Link>
             </Button>
             <Button asChild variant="outline" size="lg">
-              <Link to="/register">Start Sharing</Link>
+              <Link to={user ? '/dashboard' : '/register'}>
+                {user ? 'Go to Dashboard' : 'Start Sharing'}
+              </Link>
             </Button>
           </div>
 
