@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { setMobileMenuOpen, toggleMobileMenu } from '@/app/uiSlice';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { UserAvatar } from '@/components/shared/UserAvatar';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Button } from '@/components/ui/Button';
 import { PRIMARY_NAV_ITEMS } from '@/constants/navigation';
 import { useAuthState, useLogoutMutation } from '@/features/auth/useAuth';
@@ -110,7 +111,9 @@ export function Navbar() {
               </Button>
             </>
           ) : (
-            <div className="relative" ref={dropdownRef}>
+            <div className="flex items-center gap-2.5">
+              <NotificationBell />
+              <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
                 onClick={() =>
@@ -177,20 +180,24 @@ export function Navbar() {
                   </div>
                 </div>
               )}
+              </div>
             </div>
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => dispatch(toggleMobileMenu())}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 md:hidden cursor-pointer"
-          aria-expanded={isMobileMenuOpen}
-          aria-controls="mobile-navigation"
-          aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        >
-          {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <NotificationBell />
+          <button
+            type="button"
+            onClick={() => dispatch(toggleMobileMenu())}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer"
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-navigation"
+            aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          >
+            {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {isMobileMenuOpen && (

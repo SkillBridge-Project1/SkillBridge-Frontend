@@ -48,4 +48,11 @@ npm run preview    # Preview production bundle locally
 - Upgraded Skill Details (`/skills/:id`) showing learning objectives, prerequisites, preferred learning method, estimated duration, owner actions, and related active skills
 - Dashboard overview and Public Member Profile (`/users/:id`) displaying real active shared and needed skills
 
+**STEP 04 Completed:**
+- Reciprocal Skill Matches workspace (`/dashboard/matches`) with summary metrics (`Total Active Matches`, `Pending Your Decision`, `Mutually Accepted`), status tabs (`All Matches`, `New Matches`, `Accepted Matches`, `Dismissed`, `History`), debounced search/sorting, pagination, and rate-limited `Refresh Matches` trigger
+- Detailed Match View (`/dashboard/matches/:id`) displaying why members matched, visual two-way `SkillExchangePreview` (`You Teach` / `You Learn`), participant decision indicators, peer profile preview, and Accept / Dismiss actions
+- Persistent Notification Center: `NotificationBell` and `NotificationDropdown` in `Navbar` and `DashboardLayout` header, plus full Notifications page (`/dashboard/notifications`) with All / Unread tabs, type filter, mark-read, mark-all-read, delete, and deep-linking to matched pairs
+- Foreground notification polling (`25s` interval when logged in and tab visible, window focus refetch, disabled when logged out, with match/notification TanStack Query caches cleared on auth changes and invalidated on skill mutations; prepared for Socket.IO upgrade in STEP 07)
+- Dashboard Overview integration showing live match & notification metrics and `Find My Matches` CTA on the homepage (`SkillExchangeSection`)
+
 See [`docs/development-roadmap.md`](./docs/development-roadmap.md) and [`docs/ui-design-system.md`](./docs/ui-design-system.md).

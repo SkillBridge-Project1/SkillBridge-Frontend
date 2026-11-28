@@ -7,7 +7,10 @@ import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { DashboardOverviewPage } from '@/pages/dashboard/DashboardOverviewPage';
 import { CreateSkillPage } from '@/pages/dashboard/CreateSkillPage';
 import { EditSkillPage } from '@/pages/dashboard/EditSkillPage';
+import { MatchDetailsPage } from '@/pages/dashboard/MatchDetailsPage';
+import { MatchesPage } from '@/pages/dashboard/MatchesPage';
 import { MySkillsPage } from '@/pages/dashboard/MySkillsPage';
+import { NotificationsPage } from '@/pages/dashboard/NotificationsPage';
 import { ProfilePage } from '@/pages/dashboard/ProfilePage';
 import { SettingsPage } from '@/pages/dashboard/SettingsPage';
 import { AboutPage } from '@/pages/public/AboutPage';
@@ -70,6 +73,9 @@ export function AppRouter() {
             <Route path="my-skills" element={<MySkillsPage />} />
             <Route path="my-skills/create" element={<CreateSkillPage />} />
             <Route path="my-skills/:id/edit" element={<EditSkillPage />} />
+            <Route path="matches" element={<MatchesPage />} />
+            <Route path="matches/:id" element={<MatchDetailsPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>

@@ -22,7 +22,7 @@ export function registerAuthHandlers(nextHandlers: AuthInterceptorHandlers): voi
 
 export const apiClient = axios.create({
   baseURL: env.API_BASE_URL,
-  timeout: 15000,
+  timeout: 30000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -38,7 +38,7 @@ export async function refreshAuthSession(): Promise<AuthSessionData | null> {
     .post<ApiSuccessResponse<AuthSessionData>>(
       `${env.API_BASE_URL}/auth/refresh-token`,
       {},
-      { withCredentials: true, timeout: 15000 }
+      { withCredentials: true, timeout: 30000 }
     )
     .then((res) => {
       const session = res.data.data;

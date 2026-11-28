@@ -1,28 +1,46 @@
 import {
   ArrowRight,
+  Bell,
   BookOpenCheck,
+  CheckCheck,
   CheckCircle2,
+  Clock,
   Coins,
   Compass,
+  GitCompare,
   Info,
   Layers,
   Plus,
   Settings,
   UserPen,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { MatchStatusBadge } from '@/components/matches/MatchStatusBadge';
+import { NotificationItemRow } from '@/components/notifications/NotificationItem';
 import { SkillStatusBadge } from '@/components/skills/SkillStatusBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useMyProfileQuery } from '@/features/auth/useAuth';
+import { useMatchesQuery, useMatchStatsQuery } from '@/features/matches/useMatchesQuery';
+import {
+  useMarkNotificationReadMutation,
+  useNotificationsQuery,
+  useUnreadNotificationCountQuery,
+} from '@/features/notifications/useNotificationsQuery';
 import { useMySkillsQuery } from '@/features/skills/useSkillsQuery';
 import { formatSkillLevelLabel, formatSkillTypeLabel } from '@/utils/formatters';
 
 export function DashboardOverviewPage() {
+  const navigate = useNavigate();
   const { data: user } = useMyProfileQuery();
   const mySkillsQuery = useMySkillsQuery({ page: 1, limit: 3, sortBy: 'newest' });
+  const matchStatsQuery = useMatchStatsQuery();
+  const recentMatchesQuery = useMatchesQuery({ page: 1, limit: 3, sortBy: 'newest' });
+  const unreadQuery = useUnreadNotificationCountQuery();
+  const recentNotificationsQuery = useNotificationsQuery({ page: 1, limit: 3, isRead: 'all' });
+  const markReadMutation = useMarkNotificationReadMutation();
 
   if (!user) {
     return null;
@@ -40,6 +58,9 @@ export function DashboardOverviewPage() {
   const completionPct = Math.round((completedCount / completionChecks.length) * 100);
   const skillCounts = mySkillsQuery.data?.meta.counts;
   const recentSkills = mySkillsQuery.data?.skills ?? [];
+  const matchStats = matchStatsQuery.data;
+  const recentMatches = recentMatchesQuery.data?.matches ?? [];
+  const recentNotifications = recentNotificationsQuery.data?.notifications ?? [];
 
   return (
     <div className="space-y-6">
@@ -54,7 +75,8 @@ export function DashboardOverviewPage() {
               Welcome, {user.fullName}
             </h1>
             <p className="mt-1.5 text-sm text-slate-600">
-              Manage your skills, update your profile, and prepare for peer-to-peer exchanges.
+              Manage your skills, track automatic reciprocal matches, and stay updated with live
+              notifications.
             </p>
           </div>
 
@@ -66,13 +88,80 @@ export function DashboardOverviewPage() {
               </Link>
             </Button>
             <Button asChild variant="outline" size="md">
-              <Link to="/dashboard/my-skills">Manage My Skills</Link>
+              <Link to="/dashboard/matches">View All Matches</Link>
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Real Database-Backed Skill Metrics */}
+      {/* Match & Notification Summary Metrics */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardContent className="flex items-center justify-between pt-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Active Matches
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-indigo-700">
+                {matchStatsQuery.isLoading ? '—' : (matchStats?.totalActiveMatches ?? 0)}
+              </p>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <GitCompare className="h-5 w-5" />
+            </span>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="flex items-center justify-between pt-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Pending Matches
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-violet-700">
+                {matchStatsQuery.isLoading ? '—' : (matchStats?.pendingMatches ?? 0)}
+              </p>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <Clock className="h-5 w-5" />
+            </span>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="flex items-center justify-between pt-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Mutually Accepted
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+                {matchStatsQuery.isLoading ? '—' : (matchStats?.mutuallyAcceptedMatches ?? 0)}
+              </p>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <CheckCheck className="h-5 w-5" />
+            </span>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="flex items-center justify-between pt-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Unread Alerts
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                {unreadQuery.isLoading ? '—' : (unreadQuery.data ?? 0)}
+              </p>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <Bell className="h-5 w-5" />
+            </span>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Skill Metrics */}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="flex items-center justify-between pt-6">
@@ -123,6 +212,114 @@ export function DashboardOverviewPage() {
         </Card>
       </div>
 
+      {/* Recent Matches & Recent Notifications */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Recent Matches</h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Latest reciprocal peer matches
+              </p>
+            </div>
+            <Link
+              to="/dashboard/matches"
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+            >
+              View All Matches &rarr;
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {recentMatchesQuery.isLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : recentMatches.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-5 text-center">
+                <p className="text-sm font-semibold text-slate-800">No matches yet</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  Post both shared and needed skills to unlock automatic reciprocal matches.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {recentMatches.map((match) => (
+                  <Link
+                    key={match.id}
+                    to={`/dashboard/matches/${match.id}`}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 hover:opacity-85"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {match.otherMember.fullName}
+                      </p>
+                      <p className="truncate text-xs text-slate-600">
+                        {match.mySharedSkill.title} &harr; {match.myNeededSkill.title}
+                      </p>
+                    </div>
+                    <MatchStatusBadge status={match.status} myDecision={match.myDecision} />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Recent Notifications</h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Latest updates from your matches
+              </p>
+            </div>
+            <Link
+              to="/dashboard/notifications"
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+            >
+              View All Notifications &rarr;
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {recentNotificationsQuery.isLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : recentNotifications.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-5 text-center">
+                <p className="text-sm font-semibold text-slate-800">All caught up</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  New match alerts and peer acceptance updates will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {recentNotifications.map((notif) => (
+                  <NotificationItemRow
+                    key={notif.id}
+                    notification={notif}
+                    compact
+                    onClick={async (n) => {
+                      if (!n.isRead) {
+                        await markReadMutation.mutateAsync(n.id).catch(() => undefined);
+                      }
+                      if (n.entityType === 'MATCH' && n.entityId) {
+                        navigate(`/dashboard/matches/${n.entityId}`);
+                      } else {
+                        navigate('/dashboard/notifications');
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Profile Completion & Credit Balance */}
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -204,7 +401,7 @@ export function DashboardOverviewPage() {
             to="/dashboard/my-skills"
             className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
           >
-            View all &rarr;
+            Manage My Skills &rarr;
           </Link>
         </CardHeader>
         <CardContent>
@@ -266,9 +463,9 @@ export function DashboardOverviewPage() {
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
           <Button asChild variant="outline" className="h-auto justify-start py-3.5">
-            <Link to="/dashboard/my-skills/create">
-              <Plus className="h-4 w-4 text-indigo-600" />
-              Post a New Skill
+            <Link to="/dashboard/my-skills">
+              <Layers className="h-4 w-4 text-indigo-600" />
+              Manage My Skills
             </Link>
           </Button>
           <Button asChild variant="outline" className="h-auto justify-start py-3.5">
@@ -289,11 +486,11 @@ export function DashboardOverviewPage() {
       <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 text-sm text-indigo-950">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
         <div>
-          <p className="font-semibold">Upcoming Member Modules (STEP 04 – STEP 09)</p>
+          <p className="font-semibold">Upcoming Member Modules (STEP 05 – STEP 09)</p>
           <p className="mt-1 text-xs leading-relaxed text-indigo-900/85">
-            Automatic reciprocal matching (STEP 04), credit-based learning requests (STEP 05),
-            real-time messaging (STEP 07), and session scheduling (STEP 08) will activate directly
-            inside this dashboard sidebar in upcoming phases.
+            One-way learning requests &amp; credits (STEP 05), real-time Socket.IO messaging (STEP
+            07), and live meeting scheduling (STEP 08) will activate directly inside this dashboard
+            sidebar in upcoming phases.
           </p>
         </div>
       </div>

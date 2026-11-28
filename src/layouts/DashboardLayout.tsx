@@ -1,4 +1,5 @@
 import {
+  Bell,
   BookOpen,
   Calendar,
   ChevronRight,
@@ -17,22 +18,25 @@ import {
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useAuthState, useLogoutMutation } from '@/features/auth/useAuth';
+import { useUnreadNotificationCountQuery } from '@/features/notifications/useNotificationsQuery';
 import { cn } from '@/lib/utils';
 
 const ACTIVE_NAV_ITEMS = [
   { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
   { label: 'My Profile', to: '/dashboard/profile', icon: User, end: false },
   { label: 'My Skills', to: '/dashboard/my-skills', icon: BookOpen, end: false },
+  { label: 'Matches', to: '/dashboard/matches', icon: GitCompare, end: false },
+  { label: 'Notifications', to: '/dashboard/notifications', icon: Bell, end: false },
   { label: 'Settings', to: '/dashboard/settings', icon: Settings, end: false },
 ] as const;
 
 const UPCOMING_NAV_ITEMS = [
-  { label: 'Matches', icon: GitCompare, step: 'STEP 04' },
   { label: 'Learning Requests', icon: Inbox, step: 'STEP 05' },
   { label: 'Messages', icon: MessageSquare, step: 'STEP 07' },
   { label: 'Sessions', icon: Calendar, step: 'STEP 08' },
@@ -47,6 +51,9 @@ function getBreadcrumbLabel(pathname: string): string {
   if (pathname.startsWith('/dashboard/my-skills/') && pathname.endsWith('/edit')) {
     return 'Edit Skill';
   }
+  if (pathname === '/dashboard/matches') return 'Matches';
+  if (pathname.startsWith('/dashboard/matches/')) return 'Match Details';
+  if (pathname === '/dashboard/notifications') return 'Notifications';
   return 'Overview';
 }
 
@@ -54,9 +61,11 @@ export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user } = useAuthState();
   const logoutMutation = useLogoutMutation();
+  const unreadQuery = useUnreadNotificationCountQuery();
   const location = useLocation();
   const navigate = useNavigate();
 
+  const unreadCount = unreadQuery.data ?? 0;
   const breadcrumbCurrent = getBreadcrumbLabel(location.pathname);
 
   async function handleLogout() {
@@ -87,6 +96,7 @@ export function DashboardLayout() {
           </p>
           {ACTIVE_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
+            const showUnread = item.to === '/dashboard/notifications' && unreadCount > 0;
             return (
               <NavLink
                 key={item.to}
@@ -95,15 +105,22 @@ export function DashboardLayout() {
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                    'flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                     isActive
                       ? 'bg-indigo-50 font-semibold text-indigo-700'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   )
                 }
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
+                <span className="flex items-center gap-3">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </span>
+                {showUnread && (
+                  <Badge variant="indigo" className="px-2 py-0 text-[11px]">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </Badge>
+                )}
               </NavLink>
             );
           })}
@@ -126,7 +143,7 @@ export function DashboardLayout() {
                   <Icon className="h-4 w-4 shrink-0" />
                   {item.label}
                 </span>
-                <Badge variant="slate" className="text-[10px] px-2 py-0">
+                <Badge variant="slate" className="px-2 py-0 text-[10px]">
                   Soon
                 </Badge>
               </div>
@@ -170,7 +187,7 @@ export function DashboardLayout() {
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-white shadow-xl overflow-y-auto">
+          <aside className="relative z-10 w-72 max-w-[85vw] overflow-y-auto bg-white shadow-xl">
             {sidebarContent}
           </aside>
         </div>
@@ -198,10 +215,11 @@ export function DashboardLayout() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
               <Link to="/explore-skills">Explore Skills</Link>
             </Button>
+            <NotificationBell />
             {user && (
               <Link
                 to="/dashboard/profile"

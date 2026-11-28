@@ -1,4 +1,6 @@
-import { ArrowLeftRight, CheckCircle2, GraduationCap, Wrench } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, CheckCircle2, GraduationCap, Wrench } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/Button';
 
 export function SkillExchangeSection() {
   return (
@@ -6,14 +8,14 @@ export function SkillExchangeSection() {
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-semibold uppercase tracking-wider text-violet-600">
-            Reciprocal Matching
+            Automatic Reciprocal Matching
           </p>
           <h2 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-900">
             Two-Way Skill Exchange Without Paying Money
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-            When two members have complementary skills, both teach and learn through direct mutual
-            sessions.
+            SkillBridge automatically pairs members whose active shared and needed skills match
+            reciprocally, notifying both learners when an exchange opportunity is found.
           </p>
         </div>
 
@@ -101,6 +103,15 @@ export function SkillExchangeSection() {
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             Flexible peer scheduling
           </span>
+        </div>
+
+        <div className="mt-8 text-center">
+          <Button asChild size="lg">
+            <Link to="/dashboard/matches">
+              Find My Matches
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
         </div>
       </div>
     </section>

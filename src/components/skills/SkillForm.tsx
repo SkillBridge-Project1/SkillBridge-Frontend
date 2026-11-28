@@ -15,7 +15,7 @@ const skillFormSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(2, 'Skill title must be at least 2 characters')
+    .min(1, 'Skill title is required')
     .max(100, 'Skill title cannot exceed 100 characters'),
   categoryId: z.string().uuid('Please choose a valid skill category'),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),

@@ -34,6 +34,21 @@ export function formatDurationLabel(minutes?: number | null): string | null {
   return rem === 0 ? `${hours}h` : `${hours}h ${rem}m`;
 }
 
+export function formatRelativeTime(isoDate: string): string {
+  const diffSeconds = Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000);
+  if (diffSeconds < 60) return 'Just now';
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return new Date(isoDate).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 export function getInitials(name: string): string {
   const cleaned = name.replace(/\(Demo Profile\)/gi, '').trim();
   const parts = cleaned.split(/\s+/).filter(Boolean);

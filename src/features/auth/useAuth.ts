@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clearSession, setAuthUser, setSession } from '@/features/auth/authSlice';
+import { matchKeys } from '@/features/matches/useMatchesQuery';
+import { notificationKeys } from '@/features/notifications/useNotificationsQuery';
 import { useAppDispatch, useAppSelector } from '@/hooks/useAppStore';
 import {
   changePassword,
@@ -36,6 +38,8 @@ export function useLoginMutation() {
     mutationFn: (payload: LoginPayload) => loginUser(payload),
     onSuccess: (session) => {
       dispatch(setSession(session));
+      queryClient.removeQueries({ queryKey: matchKeys.all });
+      queryClient.removeQueries({ queryKey: notificationKeys.all });
       queryClient.setQueryData(authQueryKeys.myProfile, session.user);
     },
   });
@@ -49,6 +53,8 @@ export function useRegisterMutation() {
     mutationFn: (payload: RegisterPayload) => registerUser(payload),
     onSuccess: (session) => {
       dispatch(setSession(session));
+      queryClient.removeQueries({ queryKey: matchKeys.all });
+      queryClient.removeQueries({ queryKey: notificationKeys.all });
       queryClient.setQueryData(authQueryKeys.myProfile, session.user);
     },
   });
@@ -63,6 +69,8 @@ export function useLogoutMutation() {
     onSettled: () => {
       dispatch(clearSession());
       queryClient.removeQueries({ queryKey: authQueryKeys.myProfile });
+      queryClient.removeQueries({ queryKey: matchKeys.all });
+      queryClient.removeQueries({ queryKey: notificationKeys.all });
     },
   });
 }

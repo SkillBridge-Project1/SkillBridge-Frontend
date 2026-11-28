@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authQueryKeys, useAuthState } from '@/features/auth/useAuth';
 import { categoryKeys } from '@/features/categories/useCategoriesQuery';
+import { matchKeys } from '@/features/matches/useMatchesQuery';
+import { notificationKeys } from '@/features/notifications/useNotificationsQuery';
 import {
   createSkill,
   deleteSkill,
@@ -69,6 +71,8 @@ export function useCreateSkillMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: skillKeys.all });
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: matchKeys.all });
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       if (user?.id) {
         void queryClient.invalidateQueries({ queryKey: authQueryKeys.publicProfile(user.id) });
       }
@@ -86,6 +90,8 @@ export function useUpdateSkillMutation(skillId: string) {
       queryClient.setQueryData(skillKeys.detail(skillId), updated);
       void queryClient.invalidateQueries({ queryKey: skillKeys.all });
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: matchKeys.all });
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       if (user?.id) {
         void queryClient.invalidateQueries({ queryKey: authQueryKeys.publicProfile(user.id) });
       }
@@ -104,6 +110,8 @@ export function useUpdateSkillStatusMutation() {
       queryClient.setQueryData(skillKeys.detail(updated.id), updated);
       void queryClient.invalidateQueries({ queryKey: skillKeys.all });
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: matchKeys.all });
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       if (user?.id) {
         void queryClient.invalidateQueries({ queryKey: authQueryKeys.publicProfile(user.id) });
       }
@@ -121,6 +129,8 @@ export function useDeleteSkillMutation() {
       queryClient.removeQueries({ queryKey: skillKeys.detail(deletedId) });
       void queryClient.invalidateQueries({ queryKey: skillKeys.all });
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: matchKeys.all });
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       if (user?.id) {
         void queryClient.invalidateQueries({ queryKey: authQueryKeys.publicProfile(user.id) });
       }
