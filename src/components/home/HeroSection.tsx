@@ -3,12 +3,10 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { useAuthState } from '@/features/auth/useAuth';
 
 export function HeroSection() {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
-  const { user } = useAuthState();
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,15 +22,15 @@ export function HeroSection() {
     <section className="relative overflow-hidden border-b border-slate-200/80 bg-slate-50/70">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-indigo-100/70 blur-3xl"
+        className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-indigo-100/70 blur-3xl sm:h-96 sm:w-96"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 left-0 h-80 w-80 rounded-full bg-violet-100/60 blur-3xl"
+        className="pointer-events-none absolute -bottom-24 left-0 h-64 w-64 rounded-full bg-violet-100/60 blur-3xl sm:h-80 sm:w-80"
       />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-24">
-        <div className="space-y-7 lg:col-span-7">
+        <div className="min-w-0 space-y-7 lg:col-span-7">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-2xs">
             <Sparkles className="h-3.5 w-3.5 text-violet-600" />
             Peer-to-Peer Skill Sharing &middot; Zero Monetary Cost
@@ -79,9 +77,7 @@ export function HeroSection() {
               </Link>
             </Button>
             <Button asChild variant="outline" size="lg">
-              <Link to={user ? '/dashboard' : '/register'}>
-                {user ? 'Go to Dashboard' : 'Start Sharing'}
-              </Link>
+              <Link to="/dashboard/my-skills/create">Start Sharing</Link>
             </Button>
           </div>
 
@@ -97,7 +93,7 @@ export function HeroSection() {
           </div>
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <div className="relative mx-auto max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-lg sm:p-7">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>

@@ -1,4 +1,4 @@
-import type { SkillLevel, SkillType } from '@/types/skill.types';
+import type { LearningMethod, SkillLevel, SkillType } from '@/types/skill.types';
 
 export function formatSkillTypeLabel(skillType: SkillType): string {
   return skillType === 'SHARED' ? 'Shared Skill' : 'Needed Skill';
@@ -13,6 +13,25 @@ export function formatSkillLevelLabel(skillLevel: SkillLevel): string {
     case 'ADVANCED':
       return 'Advanced';
   }
+}
+
+export function formatLearningMethodLabel(method: LearningMethod): string {
+  switch (method) {
+    case 'ONLINE':
+      return 'Online';
+    case 'IN_PERSON':
+      return 'In-Person';
+    case 'BOTH':
+      return 'Online & In-Person';
+  }
+}
+
+export function formatDurationLabel(minutes?: number | null): string | null {
+  if (!minutes || minutes <= 0) return null;
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rem = minutes % 60;
+  return rem === 0 ? `${hours}h` : `${hours}h ${rem}m`;
 }
 
 export function getInitials(name: string): string {

@@ -5,6 +5,9 @@ import { PublicLayout } from '@/layouts/PublicLayout';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { DashboardOverviewPage } from '@/pages/dashboard/DashboardOverviewPage';
+import { CreateSkillPage } from '@/pages/dashboard/CreateSkillPage';
+import { EditSkillPage } from '@/pages/dashboard/EditSkillPage';
+import { MySkillsPage } from '@/pages/dashboard/MySkillsPage';
 import { ProfilePage } from '@/pages/dashboard/ProfilePage';
 import { SettingsPage } from '@/pages/dashboard/SettingsPage';
 import { AboutPage } from '@/pages/public/AboutPage';
@@ -64,6 +67,9 @@ export function AppRouter() {
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<DashboardOverviewPage />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="my-skills" element={<MySkillsPage />} />
+            <Route path="my-skills/create" element={<CreateSkillPage />} />
+            <Route path="my-skills/:id/edit" element={<EditSkillPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>

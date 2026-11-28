@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Eye, EyeOff, Loader2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { BrandLogo } from '@/components/shared/BrandLogo';
@@ -41,7 +41,11 @@ export function RegisterPage() {
   const [serverError, setServerError] = useState<string | null>(null);
 
   const navigate = useNavigate();
+  const location = useLocation();
   const registerMutation = useRegisterMutation();
+
+  const redirectTo =
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/dashboard';
 
   const {
     register,
@@ -63,7 +67,7 @@ export function RegisterPage() {
         password: values.password,
       });
       toast.success(`Welcome to SkillBridge, ${session.user.fullName}!`);
-      navigate('/dashboard', { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       const message = extractApiErrorMessage(error, 'Unable to create your account.');
       setServerError(message);

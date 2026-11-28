@@ -27,11 +27,11 @@ import { cn } from '@/lib/utils';
 const ACTIVE_NAV_ITEMS = [
   { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
   { label: 'My Profile', to: '/dashboard/profile', icon: User, end: false },
+  { label: 'My Skills', to: '/dashboard/my-skills', icon: BookOpen, end: false },
   { label: 'Settings', to: '/dashboard/settings', icon: Settings, end: false },
 ] as const;
 
 const UPCOMING_NAV_ITEMS = [
-  { label: 'My Skills', icon: BookOpen, step: 'STEP 03' },
   { label: 'Matches', icon: GitCompare, step: 'STEP 04' },
   { label: 'Learning Requests', icon: Inbox, step: 'STEP 05' },
   { label: 'Messages', icon: MessageSquare, step: 'STEP 07' },
@@ -42,6 +42,11 @@ const UPCOMING_NAV_ITEMS = [
 function getBreadcrumbLabel(pathname: string): string {
   if (pathname === '/dashboard/profile') return 'My Profile';
   if (pathname === '/dashboard/settings') return 'Account Settings';
+  if (pathname === '/dashboard/my-skills') return 'My Skills';
+  if (pathname === '/dashboard/my-skills/create') return 'Create Skill';
+  if (pathname.startsWith('/dashboard/my-skills/') && pathname.endsWith('/edit')) {
+    return 'Edit Skill';
+  }
   return 'Overview';
 }
 

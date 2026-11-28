@@ -1,12 +1,28 @@
-import { ArrowRight, CheckCircle2, Coins, Compass, Info, Settings, UserPen } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpenCheck,
+  CheckCircle2,
+  Coins,
+  Compass,
+  Info,
+  Layers,
+  Plus,
+  Settings,
+  UserPen,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { SkillStatusBadge } from '@/components/skills/SkillStatusBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useMyProfileQuery } from '@/features/auth/useAuth';
+import { useMySkillsQuery } from '@/features/skills/useSkillsQuery';
+import { formatSkillLevelLabel, formatSkillTypeLabel } from '@/utils/formatters';
 
 export function DashboardOverviewPage() {
   const { data: user } = useMyProfileQuery();
+  const mySkillsQuery = useMySkillsQuery({ page: 1, limit: 3, sortBy: 'newest' });
 
   if (!user) {
     return null;
@@ -22,6 +38,8 @@ export function DashboardOverviewPage() {
 
   const completedCount = completionChecks.filter((item) => item.completed).length;
   const completionPct = Math.round((completedCount / completionChecks.length) * 100);
+  const skillCounts = mySkillsQuery.data?.meta.counts;
+  const recentSkills = mySkillsQuery.data?.skills ?? [];
 
   return (
     <div className="space-y-6">
@@ -36,17 +54,73 @@ export function DashboardOverviewPage() {
               Welcome, {user.fullName}
             </h1>
             <p className="mt-1.5 text-sm text-slate-600">
-              Manage your member profile, security settings, and prepare for peer skill sharing.
+              Manage your skills, update your profile, and prepare for peer-to-peer exchanges.
             </p>
           </div>
 
-          <Button asChild size="md" className="shrink-0">
-            <Link to="/dashboard/profile">
-              <UserPen className="h-4 w-4" />
-              Edit Profile
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Button asChild size="md">
+              <Link to="/dashboard/my-skills/create">
+                <Plus className="h-4 w-4" />
+                Add New Skill
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="md">
+              <Link to="/dashboard/my-skills">Manage My Skills</Link>
+            </Button>
+          </div>
         </div>
+      </div>
+
+      {/* Real Database-Backed Skill Metrics */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card>
+          <CardContent className="flex items-center justify-between pt-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Total Posted Skills
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                {mySkillsQuery.isLoading ? '—' : (skillCounts?.total ?? 0)}
+              </p>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <Layers className="h-5 w-5" />
+            </span>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="flex items-center justify-between pt-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Shared Skills
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-indigo-700">
+                {mySkillsQuery.isLoading ? '—' : (skillCounts?.shared ?? 0)}
+              </p>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <BookOpenCheck className="h-5 w-5" />
+            </span>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="flex items-center justify-between pt-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Needed Skills
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-violet-700">
+                {mySkillsQuery.isLoading ? '—' : (skillCounts?.needed ?? 0)}
+              </p>
+            </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <Compass className="h-5 w-5" />
+            </span>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -78,7 +152,7 @@ export function DashboardOverviewPage() {
                       check.completed ? 'h-3.5 w-3.5 text-emerald-600' : 'h-3.5 w-3.5 text-slate-300'
                     }
                   />
-                  <span className={check.completed ? 'text-slate-800 font-medium' : ''}>
+                  <span className={check.completed ? 'font-medium text-slate-800' : ''}>
                     {check.label}
                   </span>
                 </li>
@@ -103,9 +177,8 @@ export function DashboardOverviewPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm leading-relaxed text-slate-600">
-              Synced live from PostgreSQL. Initial credit balance is set to{' '}
-              <strong>0</strong> until credit earning and spending rules are introduced in{' '}
-              <strong>STEP 05</strong>.
+              Synced live from PostgreSQL. Initial credit balance is set to <strong>0</strong>{' '}
+              until credit earning and spending rules are introduced in <strong>STEP 05</strong>.
             </p>
             <Link
               to={`/users/${user.id}`}
@@ -118,27 +191,96 @@ export function DashboardOverviewPage() {
         </Card>
       </div>
 
+      {/* Recently Posted Skills */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Recently Posted Skills</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Your latest shared and needed skill listings
+            </p>
+          </div>
+          <Link
+            to="/dashboard/my-skills"
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          >
+            View all &rarr;
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {mySkillsQuery.isLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          ) : recentSkills.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
+              <p className="text-sm font-semibold text-slate-800">No skills posted yet</p>
+              <p className="mt-1 text-xs text-slate-600">
+                Post your first shared or needed skill so peers can discover you.
+              </p>
+              <Button asChild size="sm" className="mt-4">
+                <Link to="/dashboard/my-skills/create">
+                  <Plus className="h-4 w-4" />
+                  Add New Skill
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {recentSkills.map((skill) => (
+                <div
+                  key={skill.id}
+                  className="flex flex-col justify-between gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={skill.skillType === 'SHARED' ? 'indigo' : 'violet'}>
+                        {formatSkillTypeLabel(skill.skillType)}
+                      </Badge>
+                      <Badge variant="slate">{formatSkillLevelLabel(skill.skillLevel)}</Badge>
+                      <SkillStatusBadge isActive={skill.isActive} />
+                    </div>
+                    <Link
+                      to={`/skills/${skill.id}`}
+                      className="block truncate text-sm font-bold text-slate-900 hover:text-indigo-700"
+                    >
+                      {skill.title}
+                    </Link>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button asChild variant="outline" size="sm">
+                      <Link to={`/dashboard/my-skills/${skill.id}/edit`}>Edit</Link>
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <h2 className="text-lg font-bold text-slate-900">Quick Actions</h2>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
-          <Button asChild variant="outline" className="justify-start h-auto py-3.5">
+          <Button asChild variant="outline" className="h-auto justify-start py-3.5">
+            <Link to="/dashboard/my-skills/create">
+              <Plus className="h-4 w-4 text-indigo-600" />
+              Post a New Skill
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="h-auto justify-start py-3.5">
             <Link to="/dashboard/profile">
               <UserPen className="h-4 w-4 text-indigo-600" />
               Update Bio &amp; Occupation
             </Link>
           </Button>
-          <Button asChild variant="outline" className="justify-start h-auto py-3.5">
+          <Button asChild variant="outline" className="h-auto justify-start py-3.5">
             <Link to="/dashboard/settings">
               <Settings className="h-4 w-4 text-indigo-600" />
-              Change Password
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="justify-start h-auto py-3.5">
-            <Link to="/explore-skills">
-              <Compass className="h-4 w-4 text-indigo-600" />
-              Explore Skill Directory
+              Account Settings
             </Link>
           </Button>
         </CardContent>
@@ -147,11 +289,11 @@ export function DashboardOverviewPage() {
       <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 text-sm text-indigo-950">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
         <div>
-          <p className="font-semibold">Upcoming Member Modules (STEP 03 – STEP 09)</p>
+          <p className="font-semibold">Upcoming Member Modules (STEP 04 – STEP 09)</p>
           <p className="mt-1 text-xs leading-relaxed text-indigo-900/85">
-            Skill posting (STEP 03), automatic reciprocal matching (STEP 04), credit-based learning
-            requests (STEP 05), real-time messaging (STEP 07), and session scheduling (STEP 08) will
-            activate directly inside this dashboard sidebar in upcoming phases.
+            Automatic reciprocal matching (STEP 04), credit-based learning requests (STEP 05),
+            real-time messaging (STEP 07), and session scheduling (STEP 08) will activate directly
+            inside this dashboard sidebar in upcoming phases.
           </p>
         </div>
       </div>

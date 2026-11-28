@@ -44,14 +44,21 @@ export interface UpdateProfilePayload {
   avatarUrl?: string | null;
 }
 
+import type { LearningMethod, SkillLevel, SkillType } from './skill.types';
+
 export interface PublicProfileSkill {
   id: string;
   title: string;
+  normalizedTitle: string;
   slug: string;
   description: string;
-  skillType: 'SHARED' | 'NEEDED';
-  skillLevel: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+  skillType: SkillType;
+  skillLevel: SkillLevel;
   tags: string[];
+  learningObjectives: string[];
+  prerequisites: string | null;
+  preferredLearningMethod: LearningMethod;
+  estimatedDurationMinutes: number | null;
   sessionFormat: string | null;
   category: {
     id: string;
@@ -72,4 +79,5 @@ export interface PublicUserProfile {
   isDemo: boolean;
   createdAt: string;
   sharedSkills: PublicProfileSkill[];
+  neededSkills: PublicProfileSkill[];
 }

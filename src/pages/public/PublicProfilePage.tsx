@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpenCheck, Briefcase, Calendar, MapPin } from 'lucide-react';
+import { ArrowLeft, BookOpenCheck, Briefcase, Calendar, Compass, MapPin } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { SkillCard } from '@/components/shared/SkillCard';
@@ -8,7 +8,30 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { usePublicUserProfileQuery } from '@/features/auth/useAuth';
 import { extractApiErrorMessage } from '@/lib/apiClient';
+import type { PublicUserProfile } from '@/types/auth.types';
 import type { Skill } from '@/types/skill.types';
+
+function mapProfileSkill(
+  profile: PublicUserProfile,
+  item: PublicUserProfile['sharedSkills'][number]
+): Skill {
+  return {
+    ...item,
+    isActive: true,
+    isFeatured: false,
+    isDemo: profile.isDemo,
+    updatedAt: item.createdAt,
+    owner: {
+      id: profile.id,
+      fullName: profile.fullName,
+      avatarUrl: profile.avatarUrl,
+      headline: profile.occupation,
+      occupation: profile.occupation,
+      location: profile.location,
+      isDemo: profile.isDemo,
+    },
+  };
+}
 
 export function PublicProfilePage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -26,7 +49,7 @@ export function PublicProfilePage() {
       </div>
 
       {isLoading && (
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 space-y-5">
+        <div className="space-y-5 rounded-3xl border border-slate-200 bg-white p-8">
           <div className="flex items-center gap-4">
             <Skeleton className="h-20 w-20 rounded-full" />
             <div className="space-y-2">
@@ -50,11 +73,7 @@ export function PublicProfilePage() {
         <div className="space-y-10">
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-              <UserAvatar
-                fullName={profile.fullName}
-                avatarUrl={profile.avatarUrl}
-                size="xl"
-              />
+              <UserAvatar fullName={profile.fullName} avatarUrl={profile.avatarUrl} size="xl" />
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
@@ -115,24 +134,31 @@ export function PublicProfilePage() {
               />
             ) : (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {profile.sharedSkills.map((item) => {
-                  const mappedSkill: Skill = {
-                    ...item,
-                    isFeatured: false,
-                    isDemo: profile.isDemo,
-                    updatedAt: item.createdAt,
-                    owner: {
-                      id: profile.id,
-                      fullName: profile.fullName,
-                      avatarUrl: profile.avatarUrl,
-                      headline: profile.occupation,
-                      occupation: profile.occupation,
-                      location: profile.location,
-                      isDemo: profile.isDemo,
-                    },
-                  };
-                  return <SkillCard key={item.id} skill={mappedSkill} />;
-                })}
+                {profile.sharedSkills.map((item) => (
+                  <SkillCard key={item.id} skill={mapProfileSkill(profile, item)} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-5">
+            <div className="flex items-center gap-2">
+              <Compass className="h-5 w-5 text-violet-600" />
+              <h2 className="text-xl font-bold text-slate-900">
+                Needed Skills ({profile.neededSkills.length})
+              </h2>
+            </div>
+
+            {profile.neededSkills.length === 0 ? (
+              <EmptyState
+                title="No needed skills listed yet"
+                description="This member has not posted any active skills they want to learn yet."
+              />
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {profile.neededSkills.map((item) => (
+                  <SkillCard key={item.id} skill={mapProfileSkill(profile, item)} />
+                ))}
               </div>
             )}
           </section>

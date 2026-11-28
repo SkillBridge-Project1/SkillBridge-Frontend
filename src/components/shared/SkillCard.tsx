@@ -1,11 +1,16 @@
-import { ArrowRight, BookOpenCheck, Compass } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Compass, Monitor } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/Card';
 import type { Skill } from '@/types/skill.types';
-import { formatSkillLevelLabel, formatSkillTypeLabel } from '@/utils/formatters';
+import {
+  formatDurationLabel,
+  formatLearningMethodLabel,
+  formatSkillLevelLabel,
+  formatSkillTypeLabel,
+} from '@/utils/formatters';
 
 interface SkillCardProps {
   skill: Skill;
@@ -13,19 +18,29 @@ interface SkillCardProps {
 
 export function SkillCard({ skill }: SkillCardProps) {
   const isShared = skill.skillType === 'SHARED';
+  const durationLabel = formatDurationLabel(skill.estimatedDurationMinutes);
 
   return (
-    <Card className="group flex h-full flex-col hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
+    <Card
+      className={
+        isShared
+          ? 'group flex h-full flex-col hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md'
+          : 'group flex h-full flex-col hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md'
+      }
+    >
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant={isShared ? 'indigo' : 'violet'}>
-            {isShared ? (
-              <BookOpenCheck className="h-3.5 w-3.5" />
-            ) : (
-              <Compass className="h-3.5 w-3.5" />
-            )}
-            {formatSkillTypeLabel(skill.skillType)}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={isShared ? 'indigo' : 'violet'}>
+              {isShared ? (
+                <BookOpenCheck className="h-3.5 w-3.5" />
+              ) : (
+                <Compass className="h-3.5 w-3.5" />
+              )}
+              {formatSkillTypeLabel(skill.skillType)}
+            </Badge>
+            {skill.isDemo && <Badge variant="amber">Demo</Badge>}
+          </div>
           <Badge variant="slate">{formatSkillLevelLabel(skill.skillLevel)}</Badge>
         </div>
 
@@ -42,8 +57,16 @@ export function SkillCard({ skill }: SkillCardProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 space-y-4">
+      <CardContent className="flex-1 space-y-3.5">
         <p className="line-clamp-3 text-sm leading-relaxed text-slate-600">{skill.description}</p>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1 font-medium text-slate-600">
+            <Monitor className="h-3.5 w-3.5 text-indigo-600" />
+            {formatLearningMethodLabel(skill.preferredLearningMethod)}
+          </span>
+          {durationLabel && <span>&middot; {durationLabel}</span>}
+        </div>
 
         {skill.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -72,7 +95,7 @@ export function SkillCard({ skill }: SkillCardProps) {
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-slate-900">{skill.owner.fullName}</p>
             <p className="truncate text-xs text-slate-500">
-              {skill.sessionFormat || skill.owner.occupation || skill.owner.headline || 'Peer Session'}
+              {skill.owner.occupation || skill.owner.headline || (isShared ? 'Provider' : 'Learner')}
             </p>
           </div>
         </Link>

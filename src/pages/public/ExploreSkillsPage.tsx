@@ -1,19 +1,23 @@
-import { ChevronLeft, ChevronRight, Info, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { setLastExploreSearch } from '@/app/uiSlice';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { SkillCard } from '@/components/shared/SkillCard';
+import { SkillFilters } from '@/components/skills/SkillFilters';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useCategoriesQuery } from '@/features/categories/useCategoriesQuery';
 import { useSkillsQuery } from '@/features/skills/useSkillsQuery';
 import { useAppDispatch } from '@/hooks/useAppStore';
 import { useDebounce } from '@/hooks/useDebounce';
 import { extractApiErrorMessage } from '@/lib/apiClient';
-import type { SkillLevel, SkillSortOption, SkillType } from '@/types/skill.types';
+import type {
+  LearningMethod,
+  SkillLevel,
+  SkillSortOption,
+  SkillType,
+} from '@/types/skill.types';
 
 export function ExploreSkillsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -21,8 +25,15 @@ export function ExploreSkillsPage() {
 
   const urlSearch = searchParams.get('search') ?? '';
   const urlCategory = searchParams.get('category') ?? '';
-  const urlSkillType = (searchParams.get('skillType') as SkillType | '') ?? '';
-  const urlSkillLevel = (searchParams.get('skillLevel') as SkillLevel | '') ?? '';
+  const urlSkillType =
+    (searchParams.get('type') as SkillType | '') ||
+    (searchParams.get('skillType') as SkillType | '') ||
+    '';
+  const urlSkillLevel =
+    (searchParams.get('level') as SkillLevel | '') ||
+    (searchParams.get('skillLevel') as SkillLevel | '') ||
+    '';
+  const urlLearningMethod = (searchParams.get('learningMethod') as LearningMethod | '') ?? '';
   const urlSortBy = (searchParams.get('sortBy') as SkillSortOption) || 'newest';
   const urlPage = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
 
@@ -46,6 +57,8 @@ export function ExploreSkillsPage() {
 
   function updateFilter(key: string, value: string) {
     const next = new URLSearchParams(searchParams);
+    if (key === 'type') next.delete('skillType');
+    if (key === 'level') next.delete('skillLevel');
     if (value) {
       next.set(key, value);
     } else {
@@ -68,13 +81,19 @@ export function ExploreSkillsPage() {
     category: urlCategory || undefined,
     skillType: urlSkillType || undefined,
     skillLevel: urlSkillLevel || undefined,
+    learningMethod: urlLearningMethod || undefined,
     sortBy: urlSortBy,
     page: urlPage,
     limit: 9,
   });
 
   const hasActiveFilters = Boolean(
-    urlSearch || urlCategory || urlSkillType || urlSkillLevel || urlSortBy !== 'newest'
+    urlSearch ||
+      urlCategory ||
+      urlSkillType ||
+      urlSkillLevel ||
+      urlLearningMethod ||
+      urlSortBy !== 'newest'
   );
 
   return (
@@ -88,97 +107,30 @@ export function ExploreSkillsPage() {
             Explore Skills
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-            Search skills shared by peers or discover topics learners are currently seeking. Filter
-            by category, skill type, and proficiency level.
+            Search skills shared by peers or discover topics learners are seeking. Filter by
+            category, skill type, level, and preferred learning method.
           </p>
 
-          <div className="mt-7 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="relative lg:col-span-4">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input
-                type="search"
-                value={searchInput}
-                onChange={(e) => setDraftSearch({ syncedUrl: urlSearch, value: e.target.value })}
-                placeholder="Search title, tag, or topic..."
-                aria-label="Search skills"
-                className="pl-10"
-              />
-            </div>
-
-            <div className="lg:col-span-3">
-              <Select
-                aria-label="Filter by category"
-                value={urlCategory}
-                onChange={(e) => updateFilter('category', e.target.value)}
-              >
-                <option value="">All Categories</option>
-                {categoriesQuery.data?.categories.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>
-                    {cat.name} ({cat.skillCount})
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="lg:col-span-2">
-              <Select
-                aria-label="Filter by skill type"
-                value={urlSkillType}
-                onChange={(e) => updateFilter('skillType', e.target.value)}
-              >
-                <option value="">All Types</option>
-                <option value="SHARED">Shared Skills</option>
-                <option value="NEEDED">Needed Skills</option>
-              </Select>
-            </div>
-
-            <div className="lg:col-span-2">
-              <Select
-                aria-label="Filter by skill level"
-                value={urlSkillLevel}
-                onChange={(e) => updateFilter('skillLevel', e.target.value)}
-              >
-                <option value="">All Levels</option>
-                <option value="BEGINNER">Beginner</option>
-                <option value="INTERMEDIATE">Intermediate</option>
-                <option value="ADVANCED">Advanced</option>
-              </Select>
-            </div>
-
-            <div className="lg:col-span-1">
-              <Select
-                aria-label="Sort skills"
-                value={urlSortBy}
-                onChange={(e) => updateFilter('sortBy', e.target.value)}
-              >
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-                <option value="title_asc">A-Z</option>
-                <option value="title_desc">Z-A</option>
-              </Select>
-            </div>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-600" />
-              <span>
-                {skillsQuery.data
-                  ? `Showing ${skillsQuery.data.skills.length} of ${skillsQuery.data.meta.total} skill(s)`
-                  : 'Querying SkillBridge directory...'}
-              </span>
-            </div>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Clear all filters
-              </button>
-            )}
+          <div className="mt-7">
+            <SkillFilters
+              search={searchInput}
+              onSearchChange={(val) => setDraftSearch({ syncedUrl: urlSearch, value: val })}
+              category={urlCategory}
+              onCategoryChange={(val) => updateFilter('category', val)}
+              skillType={urlSkillType}
+              onSkillTypeChange={(val) => updateFilter('type', val)}
+              skillLevel={urlSkillLevel}
+              onSkillLevelChange={(val) => updateFilter('level', val)}
+              learningMethod={urlLearningMethod}
+              onLearningMethodChange={(val) => updateFilter('learningMethod', val)}
+              sortBy={urlSortBy}
+              onSortByChange={(val) => updateFilter('sortBy', val)}
+              categories={categoriesQuery.data?.categories ?? []}
+              totalResults={skillsQuery.data?.meta.total}
+              shownResults={skillsQuery.data?.skills.length}
+              hasActiveFilters={hasActiveFilters}
+              onResetFilters={resetAllFilters}
+            />
           </div>
         </div>
       </section>
@@ -188,8 +140,8 @@ export function ExploreSkillsPage() {
           <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
             <p>
-              <strong>STEP 01 Development Seed Data:</strong> Skills listed below are served live
-              from PostgreSQL using clearly labeled demonstration profiles.
+              <strong>Includes Development Seed Data:</strong> Community member skills appear live
+              alongside clearly labeled demonstration entries.
             </p>
           </div>
         )}
@@ -199,7 +151,7 @@ export function ExploreSkillsPage() {
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4"
+                className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6"
               >
                 <div className="flex justify-between">
                   <Skeleton className="h-5 w-24 rounded-full" />
@@ -230,8 +182,8 @@ export function ExploreSkillsPage() {
           skillsQuery.data.skills.length === 0 && (
             <EmptyState
               title="No matching skills found"
-              description="Try adjusting your search keywords, category, or skill filters to discover more topics."
-              actionLabel={hasActiveFilters ? 'Reset Filters' : undefined}
+              description="Try adjusting your search keywords, category, or filters to discover more skills."
+              actionLabel={hasActiveFilters ? 'Clear Filters' : undefined}
               onAction={hasActiveFilters ? resetAllFilters : undefined}
             />
           )}
