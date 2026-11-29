@@ -55,4 +55,17 @@ npm run preview    # Preview production bundle locally
 - Foreground notification polling (`25s` interval when logged in and tab visible, window focus refetch, disabled when logged out, with match/notification TanStack Query caches cleared on auth changes and invalidated on skill mutations; prepared for Socket.IO upgrade in STEP 07)
 - Dashboard Overview integration showing live match & notification metrics and `Find My Matches` CTA on the homepage (`SkillExchangeSection`)
 
+**STEP 05 Completed:**
+- Activated one-way **Request to Learn** (`SHARED` skills) and **Offer to Teach** (`NEEDED` skills) workflows from Skill Details (`/skills/:id`) and Mutually Accepted Match Details (`/dashboard/matches/:id`) via `LearningRequestFormDialog` (React Hook Form + Zod) displaying real backend credit cost and available wallet balance
+- Built Learning Requests Workspace (`/dashboard/learning-requests`) with incoming/outgoing/active/completed/history tabs, search, type filter, sorting, pagination, and quick Accept/Reject/Cancel actions
+- Built Learning Request Details (`/dashboard/learning-requests/:id`) displaying roles (`learner`/`provider`), escrow reservation status, arrangement timeline, dual completion confirmation indicators, and role/state-gated lifecycle actions (`Accept`, `Reject`, `Cancel`, `Start Learning`, `Confirm Completion`, `Report Dispute`)
+- Built Credit Wallet (`/dashboard/credits`) and Immutable Ledger History (`/dashboard/credits/transactions`) displaying available, reserved, total owned, lifetime earned/spent credits, public policy rules, and type/date filters (strictly non-monetary)
+- Extended `DashboardLayout` header with a live available-credits badge, activated `Learning Requests` and `Credits` sidebar routes, updated `DashboardOverviewPage` metrics, and extended notification icons/deep-links for all STEP 05 events
+
+**STEP 06 Completed:**
+- Upgraded `DashboardLayout` with grouped navigation (`Overview`, `Skill Management`, `Learning Management`, `Account & Credits`, plus unavailable `Upcoming Features`), desktop collapse toggle, mobile drawer, dynamic title/breadcrumbs, live credit badge, notification bell, and user dropdown menu
+- Rebuilt `DashboardOverviewPage` (`/dashboard`) around the consolidated `GET /api/v1/dashboard/overview` endpoint (reducing initial overview queries from 9 independent fetches to 1 overview + analytics/recommendations/activity), adding `DashboardQuickActions`, `ProfileCompletionCard`, `RecommendedSkills`, `LearningProgress`, and lazy-loaded interactive SVG charts
+- Built `MyLearningPage` (`/dashboard/my-learning`), `MyTeachingPage` (`/dashboard/my-teaching`), `AnalyticsPage` (`/dashboard/analytics`), and `ActivityPage` (`/dashboard/activity`) with date-range filtering, UTC-bucketed charts, chronological grouping, and status-based progress tracking
+- Added multi-tab `navigator.locks` + in-memory `BroadcastChannel` refresh coordination (`src/lib/apiClient.ts`) preserving strict single-use backend refresh rotation and cross-tab logout cache clearing
+
 See [`docs/development-roadmap.md`](./docs/development-roadmap.md) and [`docs/ui-design-system.md`](./docs/ui-design-system.md).

@@ -10,6 +10,7 @@ export interface AuthUser {
   location: string | null;
   role: UserRole;
   creditBalance: number;
+  reservedCredits?: number;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

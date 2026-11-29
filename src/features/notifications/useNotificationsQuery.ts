@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthState } from '@/features/auth/useAuth';
+import { dashboardKeys } from '@/features/dashboard/dashboardKeys';
 import {
   deleteNotification,
   fetchNotifications,
@@ -50,6 +51,7 @@ export function useMarkNotificationReadMutation() {
     mutationFn: (id: string) => markNotificationRead(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -61,6 +63,7 @@ export function useMarkAllNotificationsReadMutation() {
     mutationFn: () => markAllNotificationsRead(),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -72,6 +75,7 @@ export function useDeleteNotificationMutation() {
     mutationFn: (id: string) => deleteNotification(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }

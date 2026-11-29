@@ -15,6 +15,29 @@ interface AuthInterceptorHandlers {
 
 let handlers: AuthInterceptorHandlers | null = null;
 let refreshPromise: Promise<AuthSessionData | null> | null = null;
+let lastRefreshedSession: { session: AuthSessionData; timestamp: number } | null = null;
+
+const authChannel =
+  typeof BroadcastChannel !== 'undefined'
+    ? new BroadcastChannel('skillbridge_auth_channel')
+    : null;
+
+if (authChannel) {
+  authChannel.onmessage = (event: MessageEvent<{ type: string; session?: AuthSessionData }>) => {
+    if (event.data?.type === 'SESSION_REFRESHED' && event.data.session) {
+      lastRefreshedSession = { session: event.data.session, timestamp: Date.now() };
+      handlers?.onSessionRefreshed(event.data.session);
+    } else if (event.data?.type === 'SESSION_CLEARED') {
+      lastRefreshedSession = null;
+      handlers?.onAuthFailure();
+    }
+  };
+}
+
+export function broadcastAuthClear(): void {
+  lastRefreshedSession = null;
+  authChannel?.postMessage({ type: 'SESSION_CLEARED' });
+}
 
 export function registerAuthHandlers(nextHandlers: AuthInterceptorHandlers): void {
   handlers = nextHandlers;
@@ -29,12 +52,13 @@ export const apiClient = axios.create({
   },
 });
 
-export async function refreshAuthSession(): Promise<AuthSessionData | null> {
-  if (refreshPromise) {
-    return refreshPromise;
+async function executeRefreshRequest(): Promise<AuthSessionData | null> {
+  if (lastRefreshedSession && Date.now() - lastRefreshedSession.timestamp < 2500) {
+    handlers?.onSessionRefreshed(lastRefreshedSession.session);
+    return lastRefreshedSession.session;
   }
 
-  refreshPromise = axios
+  return axios
     .post<ApiSuccessResponse<AuthSessionData>>(
       `${env.API_BASE_URL}/auth/refresh-token`,
       {},
@@ -42,16 +66,33 @@ export async function refreshAuthSession(): Promise<AuthSessionData | null> {
     )
     .then((res) => {
       const session = res.data.data;
+      lastRefreshedSession = { session, timestamp: Date.now() };
       handlers?.onSessionRefreshed(session);
+      authChannel?.postMessage({ type: 'SESSION_REFRESHED', session });
       return session;
     })
     .catch(() => {
+      lastRefreshedSession = null;
       handlers?.onAuthFailure();
       return null;
-    })
-    .finally(() => {
-      refreshPromise = null;
     });
+}
+
+export async function refreshAuthSession(): Promise<AuthSessionData | null> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  const runWithCrossTabLock = async (): Promise<AuthSessionData | null> => {
+    if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+      return navigator.locks.request('skillbridge_refresh_lock', () => executeRefreshRequest());
+    }
+    return executeRefreshRequest();
+  };
+
+  refreshPromise = runWithCrossTabLock().finally(() => {
+    refreshPromise = null;
+  });
 
   return refreshPromise;
 }

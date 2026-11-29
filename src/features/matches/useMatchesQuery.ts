@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthState } from '@/features/auth/useAuth';
+import { dashboardKeys } from '@/features/dashboard/dashboardKeys';
 import { notificationKeys } from '@/features/notifications/useNotificationsQuery';
 import {
   acceptMatch,
@@ -61,6 +62,7 @@ export function useAcceptMatchMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: matchKeys.all });
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -73,6 +75,7 @@ export function useDismissMatchMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: matchKeys.all });
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -85,6 +88,7 @@ export function useRefreshMatchesMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: matchKeys.all });
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }

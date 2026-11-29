@@ -43,6 +43,15 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
       return;
     }
 
+    if (
+      notification.entityType === 'LEARNING_REQUEST' &&
+      notification.entityId &&
+      UUID_REGEX.test(notification.entityId)
+    ) {
+      navigate(`/dashboard/learning-requests/${notification.entityId}`);
+      return;
+    }
+
     navigate('/dashboard/notifications');
   }
 

@@ -11,11 +11,16 @@ import {
   Loader2,
   MapPin,
   Monitor,
+  Send,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import {
+  LearningRequestFormDialog,
+  type LearningRequestModalTarget,
+} from '@/components/learning-requests/LearningRequestFormDialog';
 import { MatchDecisionDialog } from '@/components/matches/MatchDecisionDialog';
 import { MatchStatusBadge } from '@/components/matches/MatchStatusBadge';
 import { SkillExchangePreview } from '@/components/matches/SkillExchangePreview';
@@ -49,6 +54,7 @@ export function MatchDetailsPage() {
   const { id = '' } = useParams<{ id: string }>();
   const { user } = useAuthState();
   const [confirmDismissOpen, setConfirmDismissOpen] = useState(false);
+  const [requestTarget, setRequestTarget] = useState<LearningRequestModalTarget | null>(null);
 
   const matchQuery = useMatchDetailQuery(id);
   const acceptMutation = useAcceptMatchMutation();
@@ -174,17 +180,44 @@ export function MatchDetailsPage() {
               </div>
 
               {match.status === 'MUTUALLY_ACCEPTED' && (
-                <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-950">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-                  <div>
-                    <p className="font-bold">
-                      Both members are interested in this skill exchange.
-                    </p>
-                    <p className="mt-0.5 text-xs text-emerald-900/85">
-                      Real-time private messaging (STEP 07) and meeting scheduling (STEP 08) will
-                      soon let you coordinate your live session directly from here.
-                    </p>
+                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-950 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                    <div>
+                      <p className="font-bold">
+                        Both members are interested in this skill exchange.
+                      </p>
+                      <p className="mt-0.5 text-xs text-emerald-900/85">
+                        Start learning explicitly by submitting a credit-backed request for{' '}
+                        <strong>{match.otherSharedSkill.title}</strong>. No credits are charged
+                        until a request is accepted.
+                      </p>
+                    </div>
                   </div>
+                  {match.isEligible && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="shrink-0"
+                      onClick={() =>
+                        setRequestTarget({
+                          skillId: match.otherSharedSkill.id,
+                          skillTitle: match.otherSharedSkill.title,
+                          categoryName: match.otherSharedSkill.category.name,
+                          preferredLearningMethod: match.otherSharedSkill.preferredLearningMethod,
+                          ownerId: match.otherMember.id,
+                          ownerName: match.otherMember.fullName,
+                          ownerAvatarUrl: match.otherMember.avatarUrl,
+                          ownerOccupation: match.otherMember.occupation,
+                          requestType: 'REQUEST_TO_LEARN',
+                          matchId: match.id,
+                        })
+                      }
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      Request to Learn
+                    </Button>
+                  )}
                 </div>
               )}
 
@@ -342,6 +375,11 @@ export function MatchDetailsPage() {
         isSubmitting={dismissMutation.isPending}
         onClose={() => setConfirmDismissOpen(false)}
         onConfirmDismiss={() => void handleDismiss()}
+      />
+
+      <LearningRequestFormDialog
+        target={requestTarget}
+        onClose={() => setRequestTarget(null)}
       />
     </div>
   );

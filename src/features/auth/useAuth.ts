@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clearSession, setAuthUser, setSession } from '@/features/auth/authSlice';
+import { dashboardKeys } from '@/features/dashboard/dashboardKeys';
 import { matchKeys } from '@/features/matches/useMatchesQuery';
 import { notificationKeys } from '@/features/notifications/useNotificationsQuery';
 import { useAppDispatch, useAppSelector } from '@/hooks/useAppStore';
+import { broadcastAuthClear } from '@/lib/apiClient';
 import {
   changePassword,
   loginUser,
@@ -40,6 +42,9 @@ export function useLoginMutation() {
       dispatch(setSession(session));
       queryClient.removeQueries({ queryKey: matchKeys.all });
       queryClient.removeQueries({ queryKey: notificationKeys.all });
+      queryClient.removeQueries({ queryKey: ['learning-requests'] });
+      queryClient.removeQueries({ queryKey: ['credits'] });
+      queryClient.removeQueries({ queryKey: dashboardKeys.all });
       queryClient.setQueryData(authQueryKeys.myProfile, session.user);
     },
   });
@@ -55,6 +60,9 @@ export function useRegisterMutation() {
       dispatch(setSession(session));
       queryClient.removeQueries({ queryKey: matchKeys.all });
       queryClient.removeQueries({ queryKey: notificationKeys.all });
+      queryClient.removeQueries({ queryKey: ['learning-requests'] });
+      queryClient.removeQueries({ queryKey: ['credits'] });
+      queryClient.removeQueries({ queryKey: dashboardKeys.all });
       queryClient.setQueryData(authQueryKeys.myProfile, session.user);
     },
   });
@@ -68,9 +76,13 @@ export function useLogoutMutation() {
     mutationFn: () => logoutUser(),
     onSettled: () => {
       dispatch(clearSession());
+      broadcastAuthClear();
       queryClient.removeQueries({ queryKey: authQueryKeys.myProfile });
       queryClient.removeQueries({ queryKey: matchKeys.all });
       queryClient.removeQueries({ queryKey: notificationKeys.all });
+      queryClient.removeQueries({ queryKey: ['learning-requests'] });
+      queryClient.removeQueries({ queryKey: ['credits'] });
+      queryClient.removeQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -96,6 +108,7 @@ export function useUpdateProfileMutation() {
       dispatch(setAuthUser(updatedUser));
       queryClient.setQueryData(authQueryKeys.myProfile, updatedUser);
       queryClient.invalidateQueries({ queryKey: authQueryKeys.publicProfile(updatedUser.id) });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -108,7 +121,9 @@ export function useChangePasswordMutation() {
     mutationFn: (payload: ChangePasswordPayload) => changePassword(payload),
     onSuccess: () => {
       dispatch(clearSession());
+      broadcastAuthClear();
       queryClient.removeQueries({ queryKey: authQueryKeys.myProfile });
+      queryClient.removeQueries({ queryKey: dashboardKeys.all });
     },
   });
 }

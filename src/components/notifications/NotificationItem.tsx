@@ -1,4 +1,18 @@
-import { AlertTriangle, Check, CheckCheck, Sparkles, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCheck,
+  CheckCircle2,
+  Coins,
+  GraduationCap,
+  Inbox,
+  Lock,
+  Play,
+  ShieldAlert,
+  Sparkles,
+  Unlock,
+  XCircle,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { NotificationItem as NotificationRecord, NotificationType } from '@/types/notification.types';
 import { formatRelativeTime } from '@/utils/formatters';
@@ -24,6 +38,8 @@ function NotificationIcon({ type }: { type: NotificationType }) {
         </span>
       );
     case 'MATCH_DISMISSED':
+    case 'LEARNING_REQUEST_REJECTED':
+    case 'LEARNING_REQUEST_CANCELLED':
       return (
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
           <XCircle className="h-4 w-4" />
@@ -33,6 +49,67 @@ function NotificationIcon({ type }: { type: NotificationType }) {
       return (
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
           <AlertTriangle className="h-4 w-4" />
+        </span>
+      );
+    case 'LEARNING_REQUEST_RECEIVED':
+    case 'TEACHING_OFFER_RECEIVED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <Inbox className="h-4 w-4" />
+        </span>
+      );
+    case 'LEARNING_REQUEST_ACCEPTED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <Check className="h-4 w-4" />
+        </span>
+      );
+    case 'LEARNING_STARTED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+          <Play className="h-4 w-4" />
+        </span>
+      );
+    case 'COMPLETION_CONFIRMATION_REQUESTED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <CheckCircle2 className="h-4 w-4" />
+        </span>
+      );
+    case 'LEARNING_COMPLETED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+          <GraduationCap className="h-4 w-4" />
+        </span>
+      );
+    case 'LEARNING_DISPUTED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+          <ShieldAlert className="h-4 w-4" />
+        </span>
+      );
+    case 'CREDITS_RESERVED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <Lock className="h-4 w-4" />
+        </span>
+      );
+    case 'CREDITS_RELEASED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+          <Unlock className="h-4 w-4" />
+        </span>
+      );
+    case 'CREDITS_EARNED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+          <Coins className="h-4 w-4" />
+        </span>
+      );
+    case 'CREDITS_SPENT':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+          <Coins className="h-4 w-4" />
         </span>
       );
   }

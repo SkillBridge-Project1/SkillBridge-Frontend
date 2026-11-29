@@ -3,17 +3,24 @@ import {
   BookOpenCheck,
   CheckCircle2,
   Clock,
+  Coins,
   Compass,
   Info,
   ListChecks,
   MapPin,
   Monitor,
   Pencil,
+  Send,
   Settings2,
   Tag,
   UserCheck,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
+import {
+  LearningRequestFormDialog,
+  type LearningRequestModalTarget,
+} from '@/components/learning-requests/LearningRequestFormDialog';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { ErrorState } from '@/components/shared/QueryState';
 import { SkillCard } from '@/components/shared/SkillCard';
@@ -23,6 +30,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuthState } from '@/features/auth/useAuth';
+import { useCreditPolicyQuery } from '@/features/credits/useCreditsQuery';
 import { useSkillDetailQuery, useSkillsQuery } from '@/features/skills/useSkillsQuery';
 import { extractApiErrorMessage } from '@/lib/apiClient';
 import {
@@ -37,6 +45,10 @@ export function SkillDetailPage() {
   const location = useLocation();
   const { user, accessToken } = useAuthState();
   const isAuthenticated = Boolean(user && accessToken);
+  const [requestTarget, setRequestTarget] = useState<LearningRequestModalTarget | null>(null);
+
+  const policyQuery = useCreditPolicyQuery();
+  const requestCost = policyQuery.data?.standardRequestCost ?? 20;
 
   const { data: skill, isLoading, isError, error, refetch } = useSkillDetailQuery(id);
 
@@ -263,27 +275,55 @@ export function SkillDetailPage() {
                   </Button>
                 </div>
               </div>
+            ) : !skill.isActive ? (
+              <div className="mt-8 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+                <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                <div>
+                  <p className="font-semibold">Skill Listing Unavailable</p>
+                  <p className="mt-0.5 text-xs text-amber-900/80">
+                    This skill is currently inactive and cannot accept learning requests or teaching offers.
+                  </p>
+                </div>
+              </div>
             ) : (
               <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
-                  <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
+                  <Coins className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
                   <div className="text-sm text-indigo-950">
                     <p className="font-semibold">
                       {skill.skillType === 'SHARED'
-                        ? 'Request to Learn — Coming in STEP 05'
-                        : 'Offer to Teach — Coming in STEP 05'}
+                        ? `Ready to learn from ${skill.owner.fullName}?`
+                        : `Can you teach ${skill.title} to ${skill.owner.fullName}?`}
                     </p>
                     <p className="mt-0.5 text-xs text-indigo-900/80">
-                      Automatic reciprocal matching (STEP 04) and credit-based learning requests
-                      (STEP 05) will activate direct session requests for this skill.
+                      {skill.skillType === 'SHARED'
+                        ? `Submitting a request is free. Upon acceptance, ${requestCost} credits are reserved and settled only after both members confirm completion.`
+                        : `Submitting an offer to teach is free. Upon acceptance, ${requestCost} credits are reserved from ${skill.owner.fullName} and awarded to you after dual completion confirmation.`}
                     </p>
                   </div>
                 </div>
                 {isAuthenticated ? (
-                  <Button variant="outline" size="sm" disabled className="shrink-0">
-                    {skill.skillType === 'SHARED'
-                      ? 'Request to Learn (Soon)'
-                      : 'Offer to Teach (Soon)'}
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() =>
+                      setRequestTarget({
+                        skillId: skill.id,
+                        skillTitle: skill.title,
+                        categoryName: skill.category.name,
+                        preferredLearningMethod: skill.preferredLearningMethod,
+                        ownerId: skill.owner.id,
+                        ownerName: skill.owner.fullName,
+                        ownerAvatarUrl: skill.owner.avatarUrl,
+                        ownerOccupation: skill.owner.occupation ?? skill.owner.headline,
+                        requestType:
+                          skill.skillType === 'SHARED' ? 'REQUEST_TO_LEARN' : 'OFFER_TO_TEACH',
+                      })
+                    }
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {skill.skillType === 'SHARED' ? 'Request to Learn' : 'Offer to Teach'}
                   </Button>
                 ) : (
                   <div className="flex shrink-0 flex-wrap gap-2">
@@ -302,6 +342,11 @@ export function SkillDetailPage() {
               </div>
             )}
           </div>
+
+          <LearningRequestFormDialog
+            target={requestTarget}
+            onClose={() => setRequestTarget(null)}
+          />
 
           {/* Related Active Skills */}
           {relatedSkills.length > 0 && (

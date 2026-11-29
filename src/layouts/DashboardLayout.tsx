@@ -1,186 +1,346 @@
 import {
+  Activity,
+  BarChart3,
   Bell,
   BookOpen,
   Calendar,
+  ChevronDown,
   ChevronRight,
   Coins,
+  Compass,
   GitCompare,
+  GraduationCap,
+  History,
   Home,
   Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Presentation,
   Settings,
   User,
+  Video,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { useAuthState, useLogoutMutation } from '@/features/auth/useAuth';
+import { useCreditWalletQuery } from '@/features/credits/useCreditsQuery';
 import { useUnreadNotificationCountQuery } from '@/features/notifications/useNotificationsQuery';
 import { cn } from '@/lib/utils';
 
-const ACTIVE_NAV_ITEMS = [
-  { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
-  { label: 'My Profile', to: '/dashboard/profile', icon: User, end: false },
-  { label: 'My Skills', to: '/dashboard/my-skills', icon: BookOpen, end: false },
-  { label: 'Matches', to: '/dashboard/matches', icon: GitCompare, end: false },
-  { label: 'Notifications', to: '/dashboard/notifications', icon: Bell, end: false },
-  { label: 'Settings', to: '/dashboard/settings', icon: Settings, end: false },
-] as const;
+interface SidebarGroup {
+  title: string;
+  items: Array<{
+    label: string;
+    to: string;
+    icon: typeof LayoutDashboard;
+    end?: boolean;
+  }>;
+}
+
+const SIDEBAR_GROUPS: SidebarGroup[] = [
+  {
+    title: 'Overview',
+    items: [
+      { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, end: true },
+      { label: 'Analytics', to: '/dashboard/analytics', icon: BarChart3, end: false },
+      { label: 'Activity', to: '/dashboard/activity', icon: Activity, end: false },
+    ],
+  },
+  {
+    title: 'Skill Management',
+    items: [
+      { label: 'My Skills', to: '/dashboard/my-skills', icon: BookOpen, end: false },
+      { label: 'Explore Skills', to: '/explore-skills', icon: Compass, end: false },
+      { label: 'Matches', to: '/dashboard/matches', icon: GitCompare, end: false },
+    ],
+  },
+  {
+    title: 'Learning Management',
+    items: [
+      { label: 'Learning Requests', to: '/dashboard/learning-requests', icon: Inbox, end: false },
+      { label: 'My Learning', to: '/dashboard/my-learning', icon: GraduationCap, end: false },
+      { label: 'My Teaching', to: '/dashboard/my-teaching', icon: Presentation, end: false },
+    ],
+  },
+  {
+    title: 'Account & Credits',
+    items: [
+      { label: 'Credit Wallet', to: '/dashboard/credits', icon: Coins, end: true },
+      {
+        label: 'Transaction History',
+        to: '/dashboard/credits/transactions',
+        icon: History,
+        end: false,
+      },
+      { label: 'Notifications', to: '/dashboard/notifications', icon: Bell, end: false },
+      { label: 'My Profile', to: '/dashboard/profile', icon: User, end: false },
+      { label: 'Settings', to: '/dashboard/settings', icon: Settings, end: false },
+    ],
+  },
+];
 
 const UPCOMING_NAV_ITEMS = [
-  { label: 'Learning Requests', icon: Inbox, step: 'STEP 05' },
   { label: 'Messages', icon: MessageSquare, step: 'STEP 07' },
   { label: 'Sessions', icon: Calendar, step: 'STEP 08' },
-  { label: 'Credits', icon: Coins, step: 'STEP 05' },
+  { label: 'Learning Videos', icon: Video, step: 'STEP 09' },
 ] as const;
 
-function getBreadcrumbLabel(pathname: string): string {
-  if (pathname === '/dashboard/profile') return 'My Profile';
-  if (pathname === '/dashboard/settings') return 'Account Settings';
-  if (pathname === '/dashboard/my-skills') return 'My Skills';
-  if (pathname === '/dashboard/my-skills/create') return 'Create Skill';
-  if (pathname.startsWith('/dashboard/my-skills/') && pathname.endsWith('/edit')) {
-    return 'Edit Skill';
+function getPageHeaderMeta(pathname: string): { title: string; breadcrumb: string } {
+  if (pathname === '/dashboard/analytics') {
+    return { title: 'Learning & Credit Analytics', breadcrumb: 'Analytics' };
   }
-  if (pathname === '/dashboard/matches') return 'Matches';
-  if (pathname.startsWith('/dashboard/matches/')) return 'Match Details';
-  if (pathname === '/dashboard/notifications') return 'Notifications';
-  return 'Overview';
+  if (pathname === '/dashboard/activity') {
+    return { title: 'Personal Activity Timeline', breadcrumb: 'Activity' };
+  }
+  if (pathname === '/dashboard/my-learning') {
+    return { title: 'My Learning', breadcrumb: 'My Learning' };
+  }
+  if (pathname === '/dashboard/my-teaching') {
+    return { title: 'My Teaching', breadcrumb: 'My Teaching' };
+  }
+  if (pathname === '/dashboard/profile') {
+    return { title: 'My Profile', breadcrumb: 'My Profile' };
+  }
+  if (pathname === '/dashboard/settings') {
+    return { title: 'Account Settings', breadcrumb: 'Settings' };
+  }
+  if (pathname === '/dashboard/my-skills') {
+    return { title: 'My Skills', breadcrumb: 'My Skills' };
+  }
+  if (pathname === '/dashboard/my-skills/create') {
+    return { title: 'Post a New Skill', breadcrumb: 'Create Skill' };
+  }
+  if (pathname.startsWith('/dashboard/my-skills/') && pathname.endsWith('/edit')) {
+    return { title: 'Edit Skill Listing', breadcrumb: 'Edit Skill' };
+  }
+  if (pathname === '/dashboard/matches') {
+    return { title: 'Reciprocal Skill Matches', breadcrumb: 'Matches' };
+  }
+  if (pathname.startsWith('/dashboard/matches/')) {
+    return { title: 'Match Details', breadcrumb: 'Match Details' };
+  }
+  if (pathname === '/dashboard/learning-requests') {
+    return { title: 'Learning Requests', breadcrumb: 'Learning Requests' };
+  }
+  if (pathname.startsWith('/dashboard/learning-requests/')) {
+    return { title: 'Learning Arrangement Details', breadcrumb: 'Request Details' };
+  }
+  if (pathname === '/dashboard/credits') {
+    return { title: 'Credit Wallet', breadcrumb: 'Credit Wallet' };
+  }
+  if (pathname === '/dashboard/credits/transactions') {
+    return { title: 'Transaction History', breadcrumb: 'Transaction History' };
+  }
+  if (pathname === '/dashboard/notifications') {
+    return { title: 'Notifications', breadcrumb: 'Notifications' };
+  }
+  return { title: 'Member Dashboard', breadcrumb: 'Overview' };
 }
 
 export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+
   const { user } = useAuthState();
   const logoutMutation = useLogoutMutation();
   const unreadQuery = useUnreadNotificationCountQuery();
+  const walletQuery = useCreditWalletQuery();
   const location = useLocation();
   const navigate = useNavigate();
 
   const unreadCount = unreadQuery.data ?? 0;
-  const breadcrumbCurrent = getBreadcrumbLabel(location.pathname);
+  const availableCredits = walletQuery.data?.availableCredits ?? user?.creditBalance ?? 0;
+  const pageMeta = getPageHeaderMeta(location.pathname);
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setUserMenuOpen(false);
+        setMobileOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   async function handleLogout() {
     setMobileOpen(false);
+    setUserMenuOpen(false);
     await logoutMutation.mutateAsync();
     toast.success('Signed out successfully.');
     navigate('/');
   }
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between px-4 py-6">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between px-2">
-          <BrandLogo />
+  function renderSidebar(compact: boolean) {
+    return (
+      <div className={cn('flex h-full flex-col justify-between py-5', compact ? 'px-2.5' : 'px-4')}>
+        <div className="space-y-5">
+          <div className={cn('flex items-center', compact ? 'justify-center' : 'justify-between px-1')}>
+            {compact ? (
+              <Link
+                to="/"
+                title="SkillBridge Home"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-extrabold text-white"
+              >
+                SB
+              </Link>
+            ) : (
+              <BrandLogo />
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close sidebar"
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <nav className="space-y-5" aria-label="Dashboard navigation">
+            {SIDEBAR_GROUPS.map((group) => (
+              <div key={group.title} className="space-y-1">
+                {!compact && (
+                  <p className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    {group.title}
+                  </p>
+                )}
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const showUnread = item.to === '/dashboard/notifications' && unreadCount > 0;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      title={compact ? item.label : undefined}
+                      onClick={() => setMobileOpen(false)}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center rounded-xl py-2 text-sm font-medium transition-colors',
+                          compact ? 'justify-center px-2' : 'justify-between px-3',
+                          isActive
+                            ? 'bg-indigo-50 font-semibold text-indigo-700'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        )
+                      }
+                    >
+                      <span className="flex items-center gap-3 min-w-0">
+                        <Icon className="h-4 w-4 shrink-0" />
+                        {!compact && <span className="truncate">{item.label}</span>}
+                      </span>
+                      {!compact && showUnread && (
+                        <Badge variant="indigo" className="px-2 py-0 text-[11px]">
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </Badge>
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+
+          <div className="space-y-1 border-t border-slate-100 pt-4">
+            {!compact && (
+              <p className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Upcoming Features
+              </p>
+            )}
+            {UPCOMING_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  aria-disabled="true"
+                  title={`${item.label} — unavailable until ${item.step}`}
+                  className={cn(
+                    'flex items-center rounded-xl py-2 text-sm text-slate-400 select-none',
+                    compact ? 'justify-center px-2' : 'justify-between px-3'
+                  )}
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {!compact && <span className="truncate">{item.label}</span>}
+                  </span>
+                  {!compact && (
+                    <Badge variant="slate" className="px-2 py-0 text-[10px]">
+                      Soon
+                    </Badge>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1.5 border-t border-slate-200 pt-4">
+          <Link
+            to="/"
+            title={compact ? 'Back to Website' : undefined}
+            className={cn(
+              'flex items-center rounded-xl py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+              compact ? 'justify-center px-2' : 'gap-3 px-3'
+            )}
+          >
+            <Home className="h-4 w-4 shrink-0" />
+            {!compact && <span>Back to Website</span>}
+          </Link>
           <button
             type="button"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close sidebar"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden cursor-pointer"
+            onClick={() => void handleLogout()}
+            disabled={logoutMutation.isPending}
+            title={compact ? 'Logout' : undefined}
+            className={cn(
+              'flex w-full items-center rounded-xl py-2 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer',
+              compact ? 'justify-center px-2' : 'gap-3 px-3'
+            )}
           >
-            <X className="h-5 w-5" />
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!compact && <span>Logout</span>}
           </button>
         </div>
-
-        <nav className="space-y-1" aria-label="Dashboard navigation">
-          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Workspace
-          </p>
-          {ACTIVE_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const showUnread = item.to === '/dashboard/notifications' && unreadCount > 0;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-indigo-50 font-semibold text-indigo-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  )
-                }
-              >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {item.label}
-                </span>
-                {showUnread && (
-                  <Badge variant="indigo" className="px-2 py-0 text-[11px]">
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </Badge>
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        <div className="space-y-1">
-          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Upcoming Modules
-          </p>
-          {UPCOMING_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.label}
-                aria-disabled="true"
-                title={`Planned for ${item.step}`}
-                className="flex items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400 select-none"
-              >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {item.label}
-                </span>
-                <Badge variant="slate" className="px-2 py-0 text-[10px]">
-                  Soon
-                </Badge>
-              </div>
-            );
-          })}
-        </div>
       </div>
-
-      <div className="space-y-2 border-t border-slate-200 pt-4">
-        <Link
-          to="/"
-          className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-        >
-          <Home className="h-4 w-4" />
-          Back to Website
-        </Link>
-        <button
-          type="button"
-          onClick={() => void handleLogout()}
-          disabled={logoutMutation.isPending}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
-        >
-          <LogOut className="h-4 w-4" />
-          Logout
-        </button>
-      </div>
-    </div>
-  );
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-slate-50/80 text-slate-900">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-68 shrink-0 border-r border-slate-200 bg-white lg:block">
-        <div className="sticky top-0 h-screen overflow-y-auto">{sidebarContent}</div>
+      {/* Desktop & Tablet Collapsible Sidebar */}
+      <aside
+        className={cn(
+          'hidden shrink-0 border-r border-slate-200 bg-white transition-[width] duration-200 lg:block',
+          sidebarCollapsed ? 'w-20' : 'w-68'
+        )}
+      >
+        <div className="sticky top-0 h-screen overflow-y-auto">
+          {renderSidebar(sidebarCollapsed)}
+        </div>
       </aside>
 
-      {/* Mobile Sidebar Drawer */}
+      {/* Mobile Drawer Sidebar */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
@@ -188,56 +348,146 @@ export function DashboardLayout() {
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative z-10 w-72 max-w-[85vw] overflow-y-auto bg-white shadow-xl">
-            {sidebarContent}
+            {renderSidebar(false)}
           </aside>
         </div>
       )}
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            {/* Mobile Drawer Trigger */}
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open dashboard menu"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 lg:hidden cursor-pointer"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 lg:hidden cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm">
-              <Link to="/dashboard" className="font-medium text-slate-500 hover:text-slate-900">
-                Dashboard
-              </Link>
-              <ChevronRight className="h-4 w-4 text-slate-400" />
-              <span className="font-semibold text-slate-900">{breadcrumbCurrent}</span>
-            </nav>
+            {/* Desktop Collapse Toggle */}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 lg:inline-flex cursor-pointer"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-slate-900 leading-tight">
+                {pageMeta.title}
+              </p>
+              <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-xs sm:flex">
+                <Link to="/dashboard" className="font-medium text-slate-500 hover:text-slate-900">
+                  Dashboard
+                </Link>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                <span className="truncate font-semibold text-indigo-700">
+                  {pageMeta.breadcrumb}
+                </span>
+              </nav>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
-              <Link to="/explore-skills">Explore Skills</Link>
-            </Button>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <Link
+              to="/dashboard/credits"
+              title="Available Credit Balance"
+              className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 sm:px-3"
+            >
+              <Coins className="h-3.5 w-3.5 text-indigo-600" />
+              <span>{availableCredits}</span>
+              <span className="hidden sm:inline">Credits</span>
+            </Link>
+
             <NotificationBell />
+
             {user && (
-              <Link
-                to="/dashboard/profile"
-                className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50/70 py-1 pr-3 pl-1.5 hover:border-indigo-200"
-              >
-                <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="sm" />
-                <span className="hidden max-w-[140px] truncate text-sm font-semibold text-slate-800 sm:inline">
-                  {user.fullName}
-                </span>
-              </Link>
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={userMenuOpen}
+                  aria-label="Account menu"
+                  onClick={() => setUserMenuOpen((prev) => !prev)}
+                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/70 py-1 pr-2.5 pl-1.5 hover:border-indigo-200 cursor-pointer"
+                >
+                  <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="sm" />
+                  <span className="hidden max-w-[130px] truncate text-sm font-semibold text-slate-800 sm:inline">
+                    {user.fullName}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+                </button>
+
+                {userMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="User account actions"
+                    className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg z-50"
+                  >
+                    <div className="border-b border-slate-100 px-3 py-2">
+                      <p className="truncate text-sm font-bold text-slate-900">{user.fullName}</p>
+                      <p className="truncate text-xs text-slate-500">{user.email}</p>
+                    </div>
+                    <Link
+                      to="/dashboard/profile"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                    >
+                      <User className="h-4 w-4 text-slate-500" />
+                      My Profile
+                    </Link>
+                    <Link
+                      to="/dashboard/credits"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Coins className="h-4 w-4 text-indigo-600" />
+                        Credit Wallet
+                      </span>
+                      <span className="text-xs font-bold text-indigo-700">{availableCredits}</span>
+                    </Link>
+                    <Link
+                      to="/dashboard/settings"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                    >
+                      <Settings className="h-4 w-4 text-slate-500" />
+                      Settings
+                    </Link>
+                    <div className="my-1 border-t border-slate-100" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void handleLogout()}
+                      disabled={logoutMutation.isPending}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-5xl">
-            <Outlet />
-          </div>
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+          <Outlet />
         </main>
       </div>
     </div>

@@ -56,3 +56,31 @@ export function getInitials(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
+
+export function formatCreditDeltaLabel(
+  amount: number,
+  direction: 'CREDIT' | 'DEBIT' | 'HOLD' | 'RELEASE'
+): { text: string; className: string } {
+  switch (direction) {
+    case 'CREDIT':
+      return {
+        text: `+${amount} Credits`,
+        className: 'font-bold text-emerald-700',
+      };
+    case 'DEBIT':
+      return {
+        text: `-${amount} Credits`,
+        className: 'font-bold text-rose-700',
+      };
+    case 'HOLD':
+      return {
+        text: `${amount} Held`,
+        className: 'font-bold text-amber-700',
+      };
+    case 'RELEASE':
+      return {
+        text: `${amount} Unheld`,
+        className: 'font-bold text-slate-700',
+      };
+  }
+}

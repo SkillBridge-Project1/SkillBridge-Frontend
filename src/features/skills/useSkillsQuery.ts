@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authQueryKeys, useAuthState } from '@/features/auth/useAuth';
 import { categoryKeys } from '@/features/categories/useCategoriesQuery';
+import { dashboardKeys } from '@/features/dashboard/dashboardKeys';
 import { matchKeys } from '@/features/matches/useMatchesQuery';
 import { notificationKeys } from '@/features/notifications/useNotificationsQuery';
 import {
@@ -73,6 +74,7 @@ export function useCreateSkillMutation() {
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
       void queryClient.invalidateQueries({ queryKey: matchKeys.all });
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
       if (user?.id) {
         void queryClient.invalidateQueries({ queryKey: authQueryKeys.publicProfile(user.id) });
       }
@@ -92,6 +94,7 @@ export function useUpdateSkillMutation(skillId: string) {
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
       void queryClient.invalidateQueries({ queryKey: matchKeys.all });
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
       if (user?.id) {
         void queryClient.invalidateQueries({ queryKey: authQueryKeys.publicProfile(user.id) });
       }
@@ -112,6 +115,7 @@ export function useUpdateSkillStatusMutation() {
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
       void queryClient.invalidateQueries({ queryKey: matchKeys.all });
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
       if (user?.id) {
         void queryClient.invalidateQueries({ queryKey: authQueryKeys.publicProfile(user.id) });
       }
@@ -131,6 +135,7 @@ export function useDeleteSkillMutation() {
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
       void queryClient.invalidateQueries({ queryKey: matchKeys.all });
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
       if (user?.id) {
         void queryClient.invalidateQueries({ queryKey: authQueryKeys.publicProfile(user.id) });
       }

@@ -55,6 +55,15 @@ export function NotificationsPage() {
       UUID_REGEX.test(notification.entityId)
     ) {
       navigate(`/dashboard/matches/${notification.entityId}`);
+      return;
+    }
+
+    if (
+      notification.entityType === 'LEARNING_REQUEST' &&
+      notification.entityId &&
+      UUID_REGEX.test(notification.entityId)
+    ) {
+      navigate(`/dashboard/learning-requests/${notification.entityId}`);
     }
   }
 
@@ -169,6 +178,19 @@ export function NotificationsPage() {
             <option value="MATCH_MUTUALLY_ACCEPTED">Mutual Match Confirmed</option>
             <option value="MATCH_DISMISSED">Match Dismissed</option>
             <option value="MATCH_INVALIDATED">Match Invalidated</option>
+            <option value="LEARNING_REQUEST_RECEIVED">Learning Request Received</option>
+            <option value="TEACHING_OFFER_RECEIVED">Teaching Offer Received</option>
+            <option value="LEARNING_REQUEST_ACCEPTED">Request Accepted</option>
+            <option value="LEARNING_REQUEST_REJECTED">Request Declined</option>
+            <option value="LEARNING_REQUEST_CANCELLED">Request Cancelled</option>
+            <option value="LEARNING_STARTED">Learning Started</option>
+            <option value="COMPLETION_CONFIRMATION_REQUESTED">Completion Confirmation</option>
+            <option value="LEARNING_COMPLETED">Learning Completed</option>
+            <option value="LEARNING_DISPUTED">Learning Disputed</option>
+            <option value="CREDITS_RESERVED">Credits Reserved</option>
+            <option value="CREDITS_RELEASED">Credits Released</option>
+            <option value="CREDITS_EARNED">Credits Earned</option>
+            <option value="CREDITS_SPENT">Credits Spent</option>
           </Select>
         </div>
       </div>

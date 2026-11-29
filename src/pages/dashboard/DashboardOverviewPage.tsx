@@ -1,498 +1,423 @@
+import { lazy, Suspense } from 'react';
 import {
   ArrowRight,
   Bell,
   BookOpenCheck,
   CheckCheck,
-  CheckCircle2,
   Clock,
   Coins,
-  Compass,
   GitCompare,
-  Info,
-  Layers,
-  Plus,
-  Settings,
-  UserPen,
+  GraduationCap,
+  Inbox,
+  Presentation,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { CreditTransactionTypeBadge } from '@/components/credits/CreditTransactionBadge';
+import { ActivityTimeline } from '@/components/dashboard/ActivityTimeline';
+import { DashboardQuickActions } from '@/components/dashboard/DashboardQuickActions';
+import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
+import { DashboardWelcome } from '@/components/dashboard/DashboardWelcome';
+import { LearningProgress } from '@/components/dashboard/LearningProgress';
+import { ProfileCompletionCard } from '@/components/dashboard/ProfileCompletionCard';
+import { RecommendedSkills } from '@/components/dashboard/RecommendedSkills';
+import { LearningRequestStatusBadge } from '@/components/learning-requests/LearningRequestStatusBadge';
 import { MatchStatusBadge } from '@/components/matches/MatchStatusBadge';
-import { NotificationItemRow } from '@/components/notifications/NotificationItem';
-import { SkillStatusBadge } from '@/components/skills/SkillStatusBadge';
+import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useMyProfileQuery } from '@/features/auth/useAuth';
-import { useMatchesQuery, useMatchStatsQuery } from '@/features/matches/useMatchesQuery';
 import {
-  useMarkNotificationReadMutation,
-  useNotificationsQuery,
-  useUnreadNotificationCountQuery,
-} from '@/features/notifications/useNotificationsQuery';
-import { useMySkillsQuery } from '@/features/skills/useSkillsQuery';
-import { formatSkillLevelLabel, formatSkillTypeLabel } from '@/utils/formatters';
+  useDashboardActivityQuery,
+  useDashboardAnalyticsQuery,
+  useDashboardOverviewQuery,
+  useDashboardRecommendationsQuery,
+} from '@/features/dashboard/useDashboardQuery';
+import { formatCreditDeltaLabel, formatRelativeTime } from '@/utils/formatters';
+
+const LazyLearningActivityChart = lazy(() =>
+  import('@/components/dashboard/LearningActivityChart').then((mod) => ({
+    default: mod.LearningActivityChart,
+  }))
+);
+
+const LazyCreditActivityChart = lazy(() =>
+  import('@/components/dashboard/CreditActivityChart').then((mod) => ({
+    default: mod.CreditActivityChart,
+  }))
+);
 
 export function DashboardOverviewPage() {
   const navigate = useNavigate();
-  const { data: user } = useMyProfileQuery();
-  const mySkillsQuery = useMySkillsQuery({ page: 1, limit: 3, sortBy: 'newest' });
-  const matchStatsQuery = useMatchStatsQuery();
-  const recentMatchesQuery = useMatchesQuery({ page: 1, limit: 3, sortBy: 'newest' });
-  const unreadQuery = useUnreadNotificationCountQuery();
-  const recentNotificationsQuery = useNotificationsQuery({ page: 1, limit: 3, isRead: 'all' });
-  const markReadMutation = useMarkNotificationReadMutation();
+  const overviewQuery = useDashboardOverviewQuery();
+  const analyticsQuery = useDashboardAnalyticsQuery({ range: '30d' });
+  const recommendationsQuery = useDashboardRecommendationsQuery(6);
+  const activityQuery = useDashboardActivityQuery({ page: 1, limit: 5, sortOrder: 'desc' });
 
-  if (!user) {
-    return null;
+  if (overviewQuery.isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-36 w-full rounded-3xl" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((idx) => (
+            <Skeleton key={idx} className="h-28 rounded-2xl" />
+          ))}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Skeleton className="h-64 rounded-2xl" />
+          <Skeleton className="h-64 rounded-2xl" />
+        </div>
+      </div>
+    );
   }
 
-  const completionChecks = [
-    { label: 'Full Name', completed: Boolean(user.fullName?.trim()) },
-    { label: 'Occupation', completed: Boolean(user.occupation?.trim()) },
-    { label: 'Bio', completed: Boolean(user.bio?.trim()) },
-    { label: 'Location / Timezone', completed: Boolean(user.location?.trim()) },
-    { label: 'Avatar URL', completed: Boolean(user.avatarUrl?.trim()) },
-  ];
+  if (overviewQuery.isError || !overviewQuery.data) {
+    return (
+      <ErrorState
+        title="Unable to load your dashboard overview"
+        message="Could not fetch centralized member dashboard metrics."
+        onRetry={() => void overviewQuery.refetch()}
+      />
+    );
+  }
 
-  const completedCount = completionChecks.filter((item) => item.completed).length;
-  const completionPct = Math.round((completedCount / completionChecks.length) * 100);
-  const skillCounts = mySkillsQuery.data?.meta.counts;
-  const recentSkills = mySkillsQuery.data?.skills ?? [];
-  const matchStats = matchStatsQuery.data;
-  const recentMatches = recentMatchesQuery.data?.matches ?? [];
-  const recentNotifications = recentNotificationsQuery.data?.notifications ?? [];
+  const overview = overviewQuery.data;
+  const analytics = analyticsQuery.data;
+  const activeOrPendingArrangements = overview.recentRequests
+    .filter((r) => ['PENDING', 'ACCEPTED', 'IN_PROGRESS', 'DISPUTED'].includes(r.status))
+    .slice(0, 3);
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl border border-indigo-200/80 bg-white p-6 shadow-xs sm:p-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2">
-              <Badge variant="indigo">{user.role} ACCOUNT</Badge>
-              <Badge variant="emerald">Active</Badge>
-            </div>
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              Welcome, {user.fullName}
-            </h1>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Manage your skills, track automatic reciprocal matches, and stay updated with live
-              notifications.
-            </p>
-          </div>
+      {/* Section 1: Welcome Header */}
+      <DashboardWelcome overview={overview} />
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Button asChild size="md">
-              <Link to="/dashboard/my-skills/create">
-                <Plus className="h-4 w-4" />
-                Add New Skill
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="md">
-              <Link to="/dashboard/matches">View All Matches</Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Match & Notification Summary Metrics */}
+      {/* Section 2: Primary Statistics */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Active Matches
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-indigo-700">
-                {matchStatsQuery.isLoading ? '—' : (matchStats?.totalActiveMatches ?? 0)}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <GitCompare className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Pending Matches
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-violet-700">
-                {matchStatsQuery.isLoading ? '—' : (matchStats?.pendingMatches ?? 0)}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <Clock className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Mutually Accepted
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-emerald-700">
-                {matchStatsQuery.isLoading ? '—' : (matchStats?.mutuallyAcceptedMatches ?? 0)}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCheck className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Unread Alerts
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-slate-900">
-                {unreadQuery.isLoading ? '—' : (unreadQuery.data ?? 0)}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Bell className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
+        <DashboardStatCard
+          label="Available Credits"
+          value={overview.credits.availableCredits}
+          hint={`${overview.credits.reservedCredits} reserved • ${overview.credits.totalOwnedCredits} total`}
+          icon={Coins}
+          tone="indigo"
+          to="/dashboard/credits"
+        />
+        <DashboardStatCard
+          label="My Shared Skills"
+          value={overview.skills.totalSharedSkills}
+          hint={`${overview.skills.activeSkills} active • ${overview.skills.totalNeededSkills} needed`}
+          icon={BookOpenCheck}
+          tone="violet"
+          to="/dashboard/my-skills"
+        />
+        <DashboardStatCard
+          label="Active Matches"
+          value={overview.matches.activeMatches}
+          hint={`${overview.matches.mutuallyAcceptedMatches} mutually accepted`}
+          icon={GitCompare}
+          tone="emerald"
+          to="/dashboard/matches"
+        />
+        <DashboardStatCard
+          label="Active Arrangements"
+          value={overview.learning.activeArrangements}
+          hint={`${overview.learning.activeLearningArrangements} learning • ${overview.learning.activeTeachingArrangements} teaching`}
+          icon={Inbox}
+          tone="amber"
+          to="/dashboard/learning-requests"
+        />
       </div>
 
-      {/* Skill Metrics */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Total Posted Skills
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-slate-900">
-                {mySkillsQuery.isLoading ? '—' : (skillCounts?.total ?? 0)}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Layers className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Shared Skills
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-indigo-700">
-                {mySkillsQuery.isLoading ? '—' : (skillCounts?.shared ?? 0)}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <BookOpenCheck className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Needed Skills
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-violet-700">
-                {mySkillsQuery.isLoading ? '—' : (skillCounts?.needed ?? 0)}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <Compass className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
+      {/* Section 3: Secondary Statistics */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <DashboardStatCard
+          label="Pending Requests"
+          value={overview.learning.totalPendingRequests}
+          hint={`${overview.learning.incomingPendingRequests} incoming • ${overview.learning.outgoingPendingRequests} outgoing`}
+          icon={Clock}
+          tone="slate"
+          to="/dashboard/learning-requests"
+        />
+        <DashboardStatCard
+          label="Completed Learning"
+          value={overview.learning.completedLearningArrangements}
+          hint="Verified as learner"
+          icon={GraduationCap}
+          tone="indigo"
+          to="/dashboard/my-learning"
+        />
+        <DashboardStatCard
+          label="Completed Teaching"
+          value={overview.learning.completedTeachingArrangements}
+          hint="Verified as provider"
+          icon={Presentation}
+          tone="emerald"
+          to="/dashboard/my-teaching"
+        />
+        <DashboardStatCard
+          label="Unread Notifications"
+          value={overview.notifications.unreadCount}
+          hint="Live account alerts"
+          icon={Bell}
+          tone="rose"
+          to="/dashboard/notifications"
+        />
       </div>
 
-      {/* Recent Matches & Recent Notifications */}
+      {/* Sections 4 & 5: Learning/Teaching Activity & Credit Activity Charts */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Suspense fallback={<Skeleton className="h-72 rounded-2xl" />}>
+          <LazyLearningActivityChart
+            data={analytics?.activityTrend ?? []}
+            isLoading={analyticsQuery.isLoading}
+            isError={analyticsQuery.isError}
+            onRetry={() => void analyticsQuery.refetch()}
+            rangeLabel="Last 30 days"
+          />
+        </Suspense>
+        <Suspense fallback={<Skeleton className="h-72 rounded-2xl" />}>
+          <LazyCreditActivityChart
+            data={analytics?.creditTrend ?? []}
+            isLoading={analyticsQuery.isLoading}
+            isError={analyticsQuery.isError}
+            onRetry={() => void analyticsQuery.refetch()}
+            rangeLabel="Last 30 days"
+          />
+        </Suspense>
+      </div>
+
+      {/* Sections 6 & 7: Active Learning Arrangements + Recent Reciprocal Matches */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Recent Matches</h2>
+              <h2 className="text-lg font-bold text-slate-900">Active Learning & Requests</h2>
               <p className="mt-0.5 text-xs text-slate-500">
-                Latest reciprocal peer matches
+                Real-time learning progress and participant confirmation stages.
+              </p>
+            </div>
+            <Link
+              to="/dashboard/my-learning"
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+            >
+              My Learning &rarr;
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {activeOrPendingArrangements.length === 0 ? (
+              <EmptyState
+                title="No learning activity yet"
+                description="Explore available shared skills or respond to incoming teaching requests."
+                actionLabel="Explore Skills"
+                onAction={() => navigate('/explore-skills')}
+              />
+            ) : (
+              <div className="space-y-3.5">
+                {activeOrPendingArrangements.map((req) => (
+                  <div
+                    key={req.id}
+                    className="space-y-2.5 rounded-2xl border border-slate-200 p-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900">
+                          {req.skill.title}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {req.myRole === 'LEARNER'
+                            ? `Provider: ${req.provider.fullName}`
+                            : `Learner: ${req.learner.fullName}`}{' '}
+                          • {req.creditCost} Credits
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <LearningRequestStatusBadge status={req.status} />
+                        <Link
+                          to={`/dashboard/learning-requests/${req.id}`}
+                          className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                        >
+                          Manage &rarr;
+                        </Link>
+                      </div>
+                    </div>
+                    <LearningProgress request={req} compact />
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Recent Reciprocal Matches</h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Two-way peer skill swaps discovered from your shared and needed skills.
               </p>
             </div>
             <Link
               to="/dashboard/matches"
               className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
             >
-              View All Matches &rarr;
+              View All &rarr;
             </Link>
           </CardHeader>
           <CardContent>
-            {recentMatchesQuery.isLoading ? (
-              <div className="space-y-3">
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-14 w-full" />
-              </div>
-            ) : recentMatches.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-5 text-center">
-                <p className="text-sm font-semibold text-slate-800">No matches yet</p>
-                <p className="mt-1 text-xs text-slate-600">
-                  Post both shared and needed skills to unlock automatic reciprocal matches.
-                </p>
-              </div>
+            {overview.recentMatches.length === 0 ? (
+              <EmptyState
+                title="No matches yet"
+                description="Add both skills you can teach and skills you want to learn to unlock matches."
+                actionLabel="Post Skills"
+                onAction={() => navigate('/dashboard/my-skills/create')}
+              />
             ) : (
-              <div className="divide-y divide-slate-100">
-                {recentMatches.map((match) => (
+              <div className="space-y-3">
+                {overview.recentMatches.map((match) => (
                   <Link
                     key={match.id}
                     to={`/dashboard/matches/${match.id}`}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 hover:opacity-85"
+                    className="block rounded-xl border border-slate-200 p-3.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
                   >
-                    <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-sm font-bold text-slate-900">
                         {match.otherMember.fullName}
                       </p>
-                      <p className="truncate text-xs text-slate-600">
-                        {match.mySharedSkill.title} &harr; {match.myNeededSkill.title}
-                      </p>
+                      <MatchStatusBadge status={match.status} />
                     </div>
-                    <MatchStatusBadge status={match.status} myDecision={match.myDecision} />
+                    <p className="mt-1 text-xs text-slate-600">
+                      Teach: <strong>{match.mySharedSkill.title}</strong> • Learn:{' '}
+                      <strong>{match.otherSharedSkill.title}</strong>
+                    </p>
                   </Link>
                 ))}
               </div>
             )}
           </CardContent>
         </Card>
+      </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Recent Notifications</h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Latest updates from your matches
-              </p>
-            </div>
-            <Link
-              to="/dashboard/notifications"
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-            >
-              View All Notifications &rarr;
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {recentNotificationsQuery.isLoading ? (
-              <div className="space-y-3">
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-14 w-full" />
-              </div>
-            ) : recentNotifications.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-5 text-center">
-                <p className="text-sm font-semibold text-slate-800">All caught up</p>
-                <p className="mt-1 text-xs text-slate-600">
-                  New match alerts and peer acceptance updates will appear here.
+      {/* Section 8: Personalized Recommended Skills */}
+      <RecommendedSkills
+        skills={recommendationsQuery.data ?? []}
+        isLoading={recommendationsQuery.isLoading}
+        isError={recommendationsQuery.isError}
+        onRetry={() => void recommendationsQuery.refetch()}
+      />
+
+      {/* Sections 9 & 10: Profile Completion + Recent Activity Timeline */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <ProfileCompletionCard completion={overview.profileCompletion} />
+        </div>
+        <div className="lg:col-span-7">
+          <Card className="h-full">
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Recent Activity Timeline</h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Latest verified events across your skills, requests, matches, and wallet.
                 </p>
               </div>
-            ) : (
-              <div className="space-y-1.5">
-                {recentNotifications.map((notif) => (
-                  <NotificationItemRow
-                    key={notif.id}
-                    notification={notif}
-                    compact
-                    onClick={async (n) => {
-                      if (!n.isRead) {
-                        await markReadMutation.mutateAsync(n.id).catch(() => undefined);
-                      }
-                      if (n.entityType === 'MATCH' && n.entityId) {
-                        navigate(`/dashboard/matches/${n.entityId}`);
-                      } else {
-                        navigate('/dashboard/notifications');
-                      }
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Profile Completion & Credit Balance */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Profile Completion
-              </p>
-              <h2 className="mt-1 text-2xl font-extrabold text-slate-900">{completionPct}%</h2>
-            </div>
-            <span className="rounded-xl bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
-              {completedCount} of {completionChecks.length} fields
-            </span>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-indigo-600 transition-all duration-300"
-                style={{ width: `${completionPct}%` }}
-              />
-            </div>
-
-            <ul className="grid grid-cols-2 gap-2 text-xs text-slate-600">
-              {completionChecks.map((check) => (
-                <li key={check.label} className="flex items-center gap-1.5">
-                  <CheckCircle2
-                    className={
-                      check.completed ? 'h-3.5 w-3.5 text-emerald-600' : 'h-3.5 w-3.5 text-slate-300'
-                    }
-                  />
-                  <span className={check.completed ? 'font-medium text-slate-800' : ''}>
-                    {check.label}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Learning Credit Balance
-              </p>
-              <h2 className="mt-1 text-2xl font-extrabold text-slate-900">
-                {user.creditBalance} Credits
-              </h2>
-            </div>
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <Coins className="h-5 w-5" />
-            </span>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm leading-relaxed text-slate-600">
-              Synced live from PostgreSQL. Initial credit balance is set to <strong>0</strong>{' '}
-              until credit earning and spending rules are introduced in <strong>STEP 05</strong>.
-            </p>
-            <Link
-              to={`/users/${user.id}`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-            >
-              View my public member profile
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recently Posted Skills */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Recently Posted Skills</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Your latest shared and needed skill listings
-            </p>
-          </div>
-          <Link
-            to="/dashboard/my-skills"
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-          >
-            Manage My Skills &rarr;
-          </Link>
-        </CardHeader>
-        <CardContent>
-          {mySkillsQuery.isLoading ? (
-            <div className="space-y-3">
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
-            </div>
-          ) : recentSkills.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
-              <p className="text-sm font-semibold text-slate-800">No skills posted yet</p>
-              <p className="mt-1 text-xs text-slate-600">
-                Post your first shared or needed skill so peers can discover you.
-              </p>
-              <Button asChild size="sm" className="mt-4">
-                <Link to="/dashboard/my-skills/create">
-                  <Plus className="h-4 w-4" />
-                  Add New Skill
-                </Link>
-              </Button>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {recentSkills.map((skill) => (
-                <div
-                  key={skill.id}
-                  className="flex flex-col justify-between gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={skill.skillType === 'SHARED' ? 'indigo' : 'violet'}>
-                        {formatSkillTypeLabel(skill.skillType)}
-                      </Badge>
-                      <Badge variant="slate">{formatSkillLevelLabel(skill.skillLevel)}</Badge>
-                      <SkillStatusBadge isActive={skill.isActive} />
-                    </div>
-                    <Link
-                      to={`/skills/${skill.id}`}
-                      className="block truncate text-sm font-bold text-slate-900 hover:text-indigo-700"
-                    >
-                      {skill.title}
-                    </Link>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button asChild variant="outline" size="sm">
-                      <Link to={`/dashboard/my-skills/${skill.id}/edit`}>Edit</Link>
-                    </Button>
-                  </div>
+              <Link
+                to="/dashboard/activity"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+              >
+                Full Timeline &rarr;
+              </Link>
+            </CardHeader>
+            <CardContent>
+              {activityQuery.isLoading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((idx) => (
+                    <Skeleton key={idx} className="h-16 rounded-xl" />
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <h2 className="text-lg font-bold text-slate-900">Quick Actions</h2>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-3">
-          <Button asChild variant="outline" className="h-auto justify-start py-3.5">
-            <Link to="/dashboard/my-skills">
-              <Layers className="h-4 w-4 text-indigo-600" />
-              Manage My Skills
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="h-auto justify-start py-3.5">
-            <Link to="/dashboard/profile">
-              <UserPen className="h-4 w-4 text-indigo-600" />
-              Update Bio &amp; Occupation
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="h-auto justify-start py-3.5">
-            <Link to="/dashboard/settings">
-              <Settings className="h-4 w-4 text-indigo-600" />
-              Account Settings
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
-
-      <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 text-sm text-indigo-950">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
-        <div>
-          <p className="font-semibold">Upcoming Member Modules (STEP 05 – STEP 09)</p>
-          <p className="mt-1 text-xs leading-relaxed text-indigo-900/85">
-            One-way learning requests &amp; credits (STEP 05), real-time Socket.IO messaging (STEP
-            07), and live meeting scheduling (STEP 08) will activate directly inside this dashboard
-            sidebar in upcoming phases.
-          </p>
+              ) : activityQuery.isError ? (
+                <ErrorState
+                  title="Unable to load recent activity"
+                  message="Could not fetch activity feed."
+                  onRetry={() => void activityQuery.refetch()}
+                />
+              ) : (
+                <ActivityTimeline items={activityQuery.data?.items ?? []} />
+              )}
+            </CardContent>
+          </Card>
         </div>
+      </div>
+
+      {/* Section 11: Recent Credit Transactions + Quick Actions */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <Card className="h-full">
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Recent Credit Transactions</h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Available: {overview.credits.availableCredits} • Reserved:{' '}
+                  {overview.credits.reservedCredits}
+                </p>
+              </div>
+              <Link
+                to="/dashboard/credits/transactions"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+              >
+                Full Ledger
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </CardHeader>
+            <CardContent>
+              {overview.recentTransactions.length === 0 ? (
+                <EmptyState
+                  title="No transactions yet"
+                  description="Your credit activity will appear here as you earn or learn."
+                  actionLabel="View Credit Wallet"
+                  onAction={() => navigate('/dashboard/credits')}
+                />
+              ) : (
+                <div className="space-y-2.5">
+                  {overview.recentTransactions.map((tx) => (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CreditTransactionTypeBadge type={tx.transactionType} />
+                          <span className="truncate text-xs font-medium text-slate-700">
+                            {tx.description}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {formatRelativeTime(tx.createdAt)} • Balance after:{' '}
+                          {tx.availableBalanceAfter} avail / {tx.reservedBalanceAfter} reserved
+                        </p>
+                      </div>
+                      <Badge
+                        variant={
+                          tx.amount > 0 ? 'emerald' : tx.amount < 0 ? 'rose' : 'slate'
+                        }
+                        className="shrink-0 font-bold"
+                      >
+                        {formatCreditDeltaLabel(tx.amount, tx.direction).text}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-6">
+          <DashboardQuickActions />
+        </div>
+      </div>
+
+      {/* Preserve unread badge hint link clearly for Screen Readers / Overview */}
+      <div className="sr-only" aria-live="polite">
+        <CheckCheck className="h-4 w-4" />
+        Dashboard loaded for {overview.user.fullName}.
       </div>
     </div>
   );
