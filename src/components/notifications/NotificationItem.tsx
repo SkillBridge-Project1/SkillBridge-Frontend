@@ -13,6 +13,7 @@ import {
   Play,
   ShieldAlert,
   Sparkles,
+  Star,
   Unlock,
   XCircle,
 } from 'lucide-react';
@@ -148,6 +149,35 @@ function NotificationIcon({ type }: { type: NotificationType }) {
       return (
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
           <Film className="h-4 w-4" />
+        </span>
+      );
+    case 'REVIEW_ELIGIBLE':
+    case 'REVIEW_RECEIVED':
+    case 'REVIEW_UPDATED':
+    case 'REVIEW_RESPONSE_RECEIVED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <Star className="h-4 w-4" />
+        </span>
+      );
+    case 'ACCOUNT_SUSPENDED':
+    case 'SKILL_MODERATED':
+    case 'VIDEO_MODERATED':
+    case 'REVIEW_MODERATED':
+    case 'DISPUTE_ASSIGNED':
+    case 'DISPUTE_RESOLVED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+          <ShieldAlert className="h-4 w-4" />
+        </span>
+      );
+    case 'ACCOUNT_REACTIVATED':
+    case 'CREDIT_ADJUSTMENT':
+    case 'REPORT_STATUS_UPDATED':
+    case 'PLATFORM_ANNOUNCEMENT':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <Bell className="h-4 w-4" />
         </span>
       );
   }
