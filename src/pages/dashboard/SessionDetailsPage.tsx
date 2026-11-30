@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { StartConversationButton } from '@/components/messages/StartConversationButton';
+import { ArrangementReviewActionPanel } from '@/components/reviews/ArrangementReviewActionPanel';
 import { SessionStatusBadge } from '@/components/sessions/SessionStatusBadge';
 import { ErrorState } from '@/components/shared/QueryState';
 import { UserAvatar } from '@/components/shared/UserAvatar';
@@ -587,6 +588,14 @@ export function SessionDetailsPage() {
             </form>
           </CardContent>
         </Card>
+      )}
+
+      {session.status === 'COMPLETED' && (
+        <ArrangementReviewActionPanel
+          learningRequestId={session.learningRequestId ?? undefined}
+          matchId={session.matchId ?? undefined}
+          learningSessionId={session.id}
+        />
       )}
 
       {/* Participants + Session History */}
