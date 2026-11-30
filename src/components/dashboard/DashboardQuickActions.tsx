@@ -7,6 +7,7 @@ import {
   Inbox,
   Plus,
   Presentation,
+  Star,
   UploadCloud,
   UserPen,
 } from 'lucide-react';
@@ -61,6 +62,12 @@ const QUICK_ACTIONS = [
     description: 'Share recorded lessons',
     to: '/dashboard/videos/upload',
     icon: UploadCloud,
+  },
+  {
+    label: 'Reviews & Ratings',
+    description: 'Reputation & peer feedback',
+    to: '/dashboard/reviews',
+    icon: Star,
   },
   {
     label: 'Credit Wallet',
