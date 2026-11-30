@@ -66,6 +66,68 @@ export interface ServerToClientEvents {
   }) => void;
   'video:shared': (payload: { videoId: string; skillId: string; title: string }) => void;
   'video:updated': (payload: { videoId: string; status: string; visibility: string }) => void;
+  'review:created': (payload: {
+    reviewId: string;
+    recipientId: string;
+    skillId: string;
+    reviewDirection: string;
+    rating: number;
+  }) => void;
+  'review:updated': (payload: {
+    reviewId: string;
+    recipientId: string;
+    skillId: string;
+    reviewDirection: string;
+    rating: number;
+  }) => void;
+  'review:withdrawn': (payload: {
+    reviewId: string;
+    recipientId: string;
+    skillId: string;
+    reviewDirection: string;
+  }) => void;
+  'review:response-created': (payload: {
+    reviewId: string;
+    recipientId: string;
+    reviewerId: string;
+    responseId: string;
+  }) => void;
+  'reputation:updated': (payload: {
+    userId: string;
+    skillId?: string;
+    teachingAverageRating: number | null;
+    teachingReviewCount: number;
+    learningAverageRating: number | null;
+    learningReviewCount: number;
+  }) => void;
+  'account:status-updated': (payload: {
+    userId: string;
+    accountStatus: string;
+    reason?: string | null;
+  }) => void;
+  'credit:adjusted': (payload: {
+    userId: string;
+    direction: 'GRANT' | 'DEDUCT';
+    amount: number;
+    availableCredits: number;
+  }) => void;
+  'dispute:updated': (payload: {
+    disputeId: string;
+    learningRequestId: string;
+    status: string;
+    resolutionType?: string | null;
+  }) => void;
+  'announcement:published': (payload: {
+    announcementId: string;
+    title: string;
+    severity: string;
+    audience: string;
+  }) => void;
+  'admin:moderation-summary-updated': (payload: {
+    reason: string;
+    targetType?: string;
+    targetId?: string;
+  }) => void;
   'socket:error': (payload: SocketAckError) => void;
 }
 
