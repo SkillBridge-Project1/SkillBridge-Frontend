@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { adminKeys } from '@/features/admin/adminKeys';
 import { clearSession, setAuthUser, setSession } from '@/features/auth/authSlice';
 import { dashboardKeys } from '@/features/dashboard/dashboardKeys';
 import { matchKeys } from '@/features/matches/useMatchesQuery';
 import { messagingKeys } from '@/features/messages/messagingKeys';
 import { notificationKeys } from '@/features/notifications/useNotificationsQuery';
+import { reviewKeys } from '@/features/reviews/reviewKeys';
 import { sessionKeys } from '@/features/sessions/sessionKeys';
 import { videoKeys } from '@/features/videos/videoKeys';
 import { useAppDispatch, useAppSelector } from '@/hooks/useAppStore';
@@ -31,6 +33,29 @@ export const authQueryKeys = {
   publicProfile: (id: string) => ['users', 'public', id] as const,
 };
 
+import type { QueryClient } from '@tanstack/react-query';
+import type { AuthSessionData } from '@/types/auth.types';
+
+function applyAuthenticatedSession(
+  dispatch: ReturnType<typeof useAppDispatch>,
+  queryClient: QueryClient,
+  session: AuthSessionData
+) {
+  dispatch(setSession(session));
+  queryClient.removeQueries({ queryKey: matchKeys.all });
+  queryClient.removeQueries({ queryKey: notificationKeys.all });
+  queryClient.removeQueries({ queryKey: ['learning-requests'] });
+  queryClient.removeQueries({ queryKey: ['credits'] });
+  queryClient.removeQueries({ queryKey: dashboardKeys.all });
+  queryClient.removeQueries({ queryKey: messagingKeys.conversationsAll });
+  queryClient.removeQueries({ queryKey: messagingKeys.messagesAll });
+  queryClient.removeQueries({ queryKey: sessionKeys.all });
+  queryClient.removeQueries({ queryKey: videoKeys.all });
+  queryClient.removeQueries({ queryKey: adminKeys.all });
+  queryClient.removeQueries({ queryKey: ['announcements'] });
+  queryClient.setQueryData(authQueryKeys.myProfile, session.user);
+}
+
 export function useAuthState() {
   return useAppSelector((state) => state.auth);
 }
@@ -41,19 +66,28 @@ export function useLoginMutation() {
 
   return useMutation({
     mutationFn: (payload: LoginPayload) => loginUser(payload),
-    onSuccess: (session) => {
-      dispatch(setSession(session));
-      queryClient.removeQueries({ queryKey: matchKeys.all });
-      queryClient.removeQueries({ queryKey: notificationKeys.all });
-      queryClient.removeQueries({ queryKey: ['learning-requests'] });
-      queryClient.removeQueries({ queryKey: ['credits'] });
-      queryClient.removeQueries({ queryKey: dashboardKeys.all });
-      queryClient.removeQueries({ queryKey: messagingKeys.conversationsAll });
-      queryClient.removeQueries({ queryKey: messagingKeys.messagesAll });
-      queryClient.removeQueries({ queryKey: sessionKeys.all });
-      queryClient.removeQueries({ queryKey: videoKeys.all });
-      queryClient.setQueryData(authQueryKeys.myProfile, session.user);
+    onSuccess: (session) => applyAuthenticatedSession(dispatch, queryClient, session),
+  });
+}
+
+export function useAdminLoginMutation() {
+  const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: LoginPayload) => {
+      const session = await loginUser(payload);
+      if (session.user.role !== 'ADMIN') {
+        await logoutUser().catch(() => {});
+        const err = new Error(
+          'Access denied. This portal is restricted strictly to verified SkillBridge administrators.'
+        );
+        err.name = 'AdminPortalRoleError';
+        throw err;
+      }
+      return session;
     },
+    onSuccess: (session) => applyAuthenticatedSession(dispatch, queryClient, session),
   });
 }
 
@@ -63,19 +97,7 @@ export function useRegisterMutation() {
 
   return useMutation({
     mutationFn: (payload: RegisterPayload) => registerUser(payload),
-    onSuccess: (session) => {
-      dispatch(setSession(session));
-      queryClient.removeQueries({ queryKey: matchKeys.all });
-      queryClient.removeQueries({ queryKey: notificationKeys.all });
-      queryClient.removeQueries({ queryKey: ['learning-requests'] });
-      queryClient.removeQueries({ queryKey: ['credits'] });
-      queryClient.removeQueries({ queryKey: dashboardKeys.all });
-      queryClient.removeQueries({ queryKey: messagingKeys.conversationsAll });
-      queryClient.removeQueries({ queryKey: messagingKeys.messagesAll });
-      queryClient.removeQueries({ queryKey: sessionKeys.all });
-      queryClient.removeQueries({ queryKey: videoKeys.all });
-      queryClient.setQueryData(authQueryKeys.myProfile, session.user);
-    },
+    onSuccess: (session) => applyAuthenticatedSession(dispatch, queryClient, session),
   });
 }
 
@@ -98,6 +120,10 @@ export function useLogoutMutation() {
       queryClient.removeQueries({ queryKey: messagingKeys.messagesAll });
       queryClient.removeQueries({ queryKey: sessionKeys.all });
       queryClient.removeQueries({ queryKey: videoKeys.all });
+      queryClient.removeQueries({ queryKey: reviewKeys.all });
+      queryClient.removeQueries({ queryKey: ['reputation'] });
+      queryClient.removeQueries({ queryKey: adminKeys.all });
+      queryClient.removeQueries({ queryKey: ['announcements'] });
     },
   });
 }
@@ -143,6 +169,10 @@ export function useChangePasswordMutation() {
       queryClient.removeQueries({ queryKey: messagingKeys.messagesAll });
       queryClient.removeQueries({ queryKey: sessionKeys.all });
       queryClient.removeQueries({ queryKey: videoKeys.all });
+      queryClient.removeQueries({ queryKey: reviewKeys.all });
+      queryClient.removeQueries({ queryKey: ['reputation'] });
+      queryClient.removeQueries({ queryKey: adminKeys.all });
+      queryClient.removeQueries({ queryKey: ['announcements'] });
     },
   });
 }
