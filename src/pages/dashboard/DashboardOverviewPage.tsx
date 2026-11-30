@@ -13,6 +13,7 @@ import {
   Inbox,
   MessageSquare,
   Presentation,
+  Star,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CreditTransactionTypeBadge } from '@/components/credits/CreditTransactionBadge';
@@ -25,6 +26,8 @@ import { ProfileCompletionCard } from '@/components/dashboard/ProfileCompletionC
 import { RecommendedSkills } from '@/components/dashboard/RecommendedSkills';
 import { LearningRequestStatusBadge } from '@/components/learning-requests/LearningRequestStatusBadge';
 import { MatchStatusBadge } from '@/components/matches/MatchStatusBadge';
+import { ReputationBadge } from '@/components/reviews/ReputationBadge';
+import { ReviewCard } from '@/components/reviews/ReviewCard';
 import { SessionStatusBadge } from '@/components/sessions/SessionStatusBadge';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { VideoCard } from '@/components/videos/VideoCard';
@@ -620,6 +623,76 @@ export function DashboardOverviewPage() {
                   video={video}
                   watchTo={`/dashboard/videos/${video.id}`}
                 />
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Section 15: Reputation & Recent Reviews */}
+      <Card data-testid="dashboard-reputation-reviews">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <Star className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold text-slate-900">Reputation &amp; Recent Reviews</h2>
+                <Badge variant="indigo">
+                  Teaching:{' '}
+                  {overview.reviews?.teachingAverageRating !== null &&
+                  overview.reviews?.teachingAverageRating !== undefined
+                    ? `${overview.reviews.teachingAverageRating.toFixed(1)}★ (${overview.reviews.teachingReviewCount})`
+                    : 'Unrated'}
+                </Badge>
+                <Badge variant="violet">
+                  Learning:{' '}
+                  {overview.reviews?.learningAverageRating !== null &&
+                  overview.reviews?.learningAverageRating !== undefined
+                    ? `${overview.reviews.learningAverageRating.toFixed(1)}★ (${overview.reviews.learningReviewCount})`
+                    : 'Unrated'}
+                </Badge>
+                {(overview.reviews?.pendingEligibleCount ?? 0) > 0 && (
+                  <Badge variant="amber">
+                    {overview.reviews?.pendingEligibleCount} Pending Reviews
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Received reviews: {overview.reviews?.receivedCount ?? 0} &bull; Written:{' '}
+                {overview.reviews?.writtenCount ?? 0}
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/dashboard/reviews"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          >
+            Reviews Dashboard
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {(overview.reviews?.badges.length ?? 0) > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {overview.reviews?.badges.map((badge) => (
+                <ReputationBadge key={badge.id} badge={badge} />
+              ))}
+            </div>
+          )}
+
+          {(overview.recentReviews?.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No received reviews yet"
+              description="Complete learning requests or reciprocal sessions with peers to earn verified ratings and reputation badges."
+              actionLabel="Open Reviews"
+              onAction={() => navigate('/dashboard/reviews')}
+            />
+          ) : (
+            <div className="space-y-3">
+              {overview.recentReviews?.map((review) => (
+                <ReviewCard key={review.id} review={review} />
               ))}
             </div>
           )}
