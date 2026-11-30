@@ -1,4 +1,4 @@
-# SkillBridge UI Design System (STEP 01 – STEP 08)
+# SkillBridge UI Design System (STEP 01 – STEP 09)
 
 ## Visual Identity
 - **Primary Brand Color:** Indigo (`#4F46E5` / `indigo-600`)
@@ -19,6 +19,7 @@
 ## Dashboard & Analytics Architecture (`src/components/dashboard/`)
 - **Collapsible Shell:** `DashboardLayout` groups routes under Overview, Skill Management, Learning Management (including `Sessions`, `Learning Videos`, and `Messages`), and Account & Credits, paired with desktop collapse toggle, mobile drawer, dynamic page header/breadcrumb, live credit pill, compact `Messages` link, `NotificationBell`, and user account menu.
 - **Sessions & Video Learning Components (`src/components/sessions/`, `src/components/videos/`):** `SessionCalendar` (responsive Month & Week grids with color-coded status dots), `SessionCard` (timezone-formatted dates, `Join Meeting` action, quick accept/reject), `VideoCard` (visibility/status badges, real progress bars), and `VideoPlayerPanel` (HTML5 native controls, saved resume prompt, throttled watch-time sync).
+- **Ratings & Reputation Components (`src/components/reviews/`):** Accessible `StarRating` (amber star palette, keyboard navigation, ARIA live labels), `RatingDistribution` bars, `ReputationBadge` milestone pills, `ReviewSummary` cards with explicit Unrated states, `ReviewForm` modal, `ReviewCard`, `ReportReviewDialog`, and `ArrangementReviewActionPanel`.
 - **Private Messaging Workspace (`src/components/messages/`):** Split-pane desktop layout (`ConversationListPanel` + `MessageThreadPanel`) adapting on mobile (`< lg`) between full-screen inbox and focused conversation view with explicit Back navigation, semantic receipt icons (`MessageStatusIcon`: `Clock`, `Check`, double `CheckCheck` slate/sky, `FAILED` retry pill), read-only eligibility banner, typing dots, and presence indicators.
 - **Responsive Accessible SVG Charts:** `LearningActivityChart`, `TeachingActivityChart`, `CreditActivityChart`, `RequestStatusChart` (donut), and `SkillCategoryChart` (horizontal stacked bars) built on `ChartCardFrame` with loading skeletons, explicit empty states, keyboard/hover tooltips, and zero fake data.
 - **Progress & Recommendations:** `LearningProgress` maps real lifecycle stage + participant confirmation timestamps without fabricated completion percentages; `ProfileCompletionCard` tracks weighted completion milestones; `RecommendedSkills` displays rule-based explanations.
@@ -26,3 +27,7 @@
 ## State Feedback Standards
 - Every backend-connected view provides a loading skeleton, an explicit empty state, and a recoverable error state with retry action.
 - Zero fake statistics, fake user counts, or fake ratings are rendered.
+
+## Administrator Console Design System (STEP 10 — `src/layouts/AdminLayout.tsx`, `src/components/admin/`)
+- **Separated Shell:** Dark slate sidebar (`bg-slate-950`) paired with a crisp light governance surface (`bg-slate-50`), indigo/violet brand accents, collapsible sidebar/mobile drawer, breadcrumb bar, pending moderation counter, notification bell, and admin profile menu.
+- **Reusable Primitives:** `AdminStatCard`, `AdminDataTable` (`overflow-x-auto` localized scrolling + server pagination), `AdminStatusBadge`, `AdminReasonModal`, `AdminAnalyticsCharts`, `AnnouncementBanner`, and `ReportTargetModal`.
