@@ -126,6 +126,7 @@ export function SkillFilters({
             onChange={(e) => onSortByChange(e.target.value)}
           >
             <option value="newest">Newest</option>
+            <option value="top_rated">Top Rated</option>
             <option value="oldest">Oldest</option>
             <option value="title_asc">A-Z</option>
             <option value="title_desc">Z-A</option>
