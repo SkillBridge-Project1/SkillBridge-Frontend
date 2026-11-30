@@ -1,7 +1,7 @@
 export type SkillType = 'SHARED' | 'NEEDED';
 export type SkillLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type LearningMethod = 'ONLINE' | 'IN_PERSON' | 'BOTH';
-export type SkillSortOption = 'newest' | 'oldest' | 'title_asc' | 'title_desc';
+export type SkillSortOption = 'newest' | 'oldest' | 'title_asc' | 'title_desc' | 'top_rated';
 
 export interface PublicSkillCategory {
   id: string;
@@ -18,6 +18,8 @@ export interface PublicSkillOwner {
   occupation: string | null;
   location: string | null;
   isDemo: boolean;
+  teachingAvgRating?: number | null;
+  teachingReviewCount?: number;
 }
 
 export interface Skill {
@@ -37,6 +39,8 @@ export interface Skill {
   isActive: boolean;
   isFeatured: boolean;
   isDemo: boolean;
+  averageRating?: number | null;
+  reviewCount?: number;
   category: PublicSkillCategory;
   owner: PublicSkillOwner;
   createdAt: string;
