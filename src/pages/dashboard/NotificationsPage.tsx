@@ -82,6 +82,11 @@ export function NotificationsPage() {
       UUID_REGEX.test(notification.entityId)
     ) {
       navigate(`/dashboard/videos/${notification.entityId}`);
+      return;
+    }
+
+    if (notification.entityType === 'REVIEW') {
+      navigate('/dashboard/reviews');
     }
   }
 
