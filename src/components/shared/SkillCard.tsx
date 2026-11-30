@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenCheck, Compass, Monitor } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Compass, Monitor, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
@@ -66,6 +66,21 @@ export function SkillCard({ skill }: SkillCardProps) {
             {formatLearningMethodLabel(skill.preferredLearningMethod)}
           </span>
           {durationLabel && <span>&middot; {durationLabel}</span>}
+          {isShared && (
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+              &middot;{' '}
+              <Star
+                className={
+                  (skill.reviewCount ?? 0) > 0
+                    ? 'h-3.5 w-3.5 fill-amber-400 text-amber-500'
+                    : 'h-3.5 w-3.5 text-slate-300'
+                }
+              />
+              {(skill.reviewCount ?? 0) > 0 && skill.averageRating !== null && skill.averageRating !== undefined
+                ? `${skill.averageRating.toFixed(1)} (${skill.reviewCount})`
+                : 'Unrated'}
+            </span>
+          )}
         </div>
 
         {skill.tags.length > 0 && (
