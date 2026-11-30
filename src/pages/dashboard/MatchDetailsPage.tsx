@@ -24,6 +24,7 @@ import { MatchDecisionDialog } from '@/components/matches/MatchDecisionDialog';
 import { MatchStatusBadge } from '@/components/matches/MatchStatusBadge';
 import { SkillExchangePreview } from '@/components/matches/SkillExchangePreview';
 import { StartConversationButton } from '@/components/messages/StartConversationButton';
+import { ArrangementReviewActionPanel } from '@/components/reviews/ArrangementReviewActionPanel';
 import { ArrangementSessionsAndVideosPanel } from '@/components/sessions/ArrangementSessionsAndVideosPanel';
 import { ErrorState } from '@/components/shared/QueryState';
 import { UserAvatar } from '@/components/shared/UserAvatar';
@@ -376,6 +377,10 @@ export function MatchDetailsPage() {
               canSchedule={Boolean(match.isEligible)}
               canShareVideo={Boolean(match.isEligible)}
             />
+          )}
+
+          {match.status === 'MUTUALLY_ACCEPTED' && (
+            <ArrangementReviewActionPanel matchId={match.id} />
           )}
         </div>
       )}
