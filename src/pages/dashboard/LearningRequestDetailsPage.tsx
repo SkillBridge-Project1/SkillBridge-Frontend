@@ -24,6 +24,7 @@ import {
   LearningRequestTypeBadge,
 } from '@/components/learning-requests/LearningRequestStatusBadge';
 import { StartConversationButton } from '@/components/messages/StartConversationButton';
+import { ArrangementReviewActionPanel } from '@/components/reviews/ArrangementReviewActionPanel';
 import { ArrangementSessionsAndVideosPanel } from '@/components/sessions/ArrangementSessionsAndVideosPanel';
 import { ErrorState } from '@/components/shared/QueryState';
 import { UserAvatar } from '@/components/shared/UserAvatar';
@@ -327,6 +328,21 @@ export function LearningRequestDetailsPage() {
                     {req.status === 'DISPUTED' &&
                       `Disputed: ${req.disputeReason ?? 'Reserved credits remain protected until resolution.'}`}
                   </p>
+                  {req.dispute ? (
+                    <div className="mt-2 rounded-lg border border-indigo-200/80 bg-white/80 p-2.5 text-xs text-slate-700">
+                      <p>
+                        <strong>Dispute Status:</strong> {req.dispute.status.replace(/_/g, ' ')}
+                        {req.dispute.resolutionType
+                          ? ` · Outcome: ${req.dispute.resolutionType.replace(/_/g, ' ')}`
+                          : ''}
+                      </p>
+                      {req.dispute.resolutionNote ? (
+                        <p className="mt-1 text-slate-600">
+                          <strong>Admin Note:</strong> {req.dispute.resolutionNote}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
@@ -495,6 +511,10 @@ export function LearningRequestDetailsPage() {
               canSchedule={req.status === 'ACCEPTED' || req.status === 'IN_PROGRESS'}
               canShareVideo={!isLearner && (req.status === 'ACCEPTED' || req.status === 'IN_PROGRESS' || req.status === 'COMPLETED')}
             />
+          )}
+
+          {req.status === 'COMPLETED' && (
+            <ArrangementReviewActionPanel learningRequestId={req.id} />
           )}
         </div>
       )}
