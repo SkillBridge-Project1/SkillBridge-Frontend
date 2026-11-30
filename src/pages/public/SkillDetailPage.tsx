@@ -2,9 +2,12 @@ import {
   ArrowLeft,
   BookOpenCheck,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Coins,
   Compass,
+  Flag,
   Info,
   ListChecks,
   MapPin,
@@ -12,27 +15,38 @@ import {
   Pencil,
   Send,
   Settings2,
+  Star,
   Tag,
   UserCheck,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
+import { ReportTargetModal } from '@/components/admin/ReportTargetModal';
 import {
   LearningRequestFormDialog,
   type LearningRequestModalTarget,
 } from '@/components/learning-requests/LearningRequestFormDialog';
+import { ReportReviewDialog } from '@/components/reviews/ReportReviewDialog';
+import { ReviewCard } from '@/components/reviews/ReviewCard';
+import { ReviewSummary } from '@/components/reviews/ReviewSummary';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
-import { ErrorState } from '@/components/shared/QueryState';
+import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { SkillCard } from '@/components/shared/SkillCard';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { SkillStatusBadge } from '@/components/skills/SkillStatusBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuthState } from '@/features/auth/useAuth';
 import { useCreditPolicyQuery } from '@/features/credits/useCreditsQuery';
+import {
+  useSkillPublicReviewsQuery,
+  useSkillReputationQuery,
+} from '@/features/reviews/useReviewsQuery';
 import { useSkillDetailQuery, useSkillsQuery } from '@/features/skills/useSkillsQuery';
 import { extractApiErrorMessage } from '@/lib/apiClient';
+import type { ReviewSortBy } from '@/types/review.types';
 import {
   formatDurationLabel,
   formatLearningMethodLabel,
@@ -46,11 +60,23 @@ export function SkillDetailPage() {
   const { user, accessToken } = useAuthState();
   const isAuthenticated = Boolean(user && accessToken);
   const [requestTarget, setRequestTarget] = useState<LearningRequestModalTarget | null>(null);
+  const [reviewRating, setReviewRating] = useState<string>('');
+  const [reviewSort, setReviewSort] = useState<ReviewSortBy>('newest');
+  const [reviewPage, setReviewPage] = useState(1);
+  const [reportReviewId, setReportReviewId] = useState<string | null>(null);
+  const [reportSkillOpen, setReportSkillOpen] = useState(false);
 
   const policyQuery = useCreditPolicyQuery();
   const requestCost = policyQuery.data?.standardRequestCost ?? 20;
 
   const { data: skill, isLoading, isError, error, refetch } = useSkillDetailQuery(id);
+  const skillReputationQuery = useSkillReputationQuery(id);
+  const skillReviewsQuery = useSkillPublicReviewsQuery(id, {
+    page: reviewPage,
+    limit: 6,
+    rating: reviewRating ? Number(reviewRating) : undefined,
+    sortBy: reviewSort,
+  });
 
   const relatedQuery = useSkillsQuery({
     category: skill?.category.slug,
@@ -117,6 +143,22 @@ export function SkillDetailPage() {
                   {skill.category.name}
                 </Link>
                 {skill.isDemo && <Badge variant="amber">Demo Seed Entry</Badge>}
+                {skill.skillType === 'SHARED' && (
+                  <Badge variant="slate" className="gap-1">
+                    <Star
+                      className={
+                        (skillReputationQuery.data?.totalReviews ?? skill.reviewCount ?? 0) > 0
+                          ? 'h-3.5 w-3.5 fill-amber-400 text-amber-500'
+                          : 'h-3.5 w-3.5 text-slate-400'
+                      }
+                    />
+                    {(skillReputationQuery.data?.totalReviews ?? skill.reviewCount ?? 0) > 0 &&
+                    (skillReputationQuery.data?.averageRating ?? skill.averageRating) !== null &&
+                    (skillReputationQuery.data?.averageRating ?? skill.averageRating) !== undefined
+                      ? `${(skillReputationQuery.data?.averageRating ?? skill.averageRating)!.toFixed(1)} (${skillReputationQuery.data?.totalReviews ?? skill.reviewCount ?? 0} reviews)`
+                      : 'Unrated'}
+                  </Badge>
+                )}
               </div>
 
               {isOwner && <SkillStatusBadge isActive={skill.isActive} />}
@@ -303,28 +345,39 @@ export function SkillDetailPage() {
                   </div>
                 </div>
                 {isAuthenticated ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="shrink-0"
-                    onClick={() =>
-                      setRequestTarget({
-                        skillId: skill.id,
-                        skillTitle: skill.title,
-                        categoryName: skill.category.name,
-                        preferredLearningMethod: skill.preferredLearningMethod,
-                        ownerId: skill.owner.id,
-                        ownerName: skill.owner.fullName,
-                        ownerAvatarUrl: skill.owner.avatarUrl,
-                        ownerOccupation: skill.owner.occupation ?? skill.owner.headline,
-                        requestType:
-                          skill.skillType === 'SHARED' ? 'REQUEST_TO_LEARN' : 'OFFER_TO_TEACH',
-                      })
-                    }
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    {skill.skillType === 'SHARED' ? 'Request to Learn' : 'Offer to Teach'}
-                  </Button>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() =>
+                        setRequestTarget({
+                          skillId: skill.id,
+                          skillTitle: skill.title,
+                          categoryName: skill.category.name,
+                          preferredLearningMethod: skill.preferredLearningMethod,
+                          ownerId: skill.owner.id,
+                          ownerName: skill.owner.fullName,
+                          ownerAvatarUrl: skill.owner.avatarUrl,
+                          ownerOccupation: skill.owner.occupation ?? skill.owner.headline,
+                          requestType:
+                            skill.skillType === 'SHARED' ? 'REQUEST_TO_LEARN' : 'OFFER_TO_TEACH',
+                        })
+                      }
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {skill.skillType === 'SHARED' ? 'Request to Learn' : 'Offer to Teach'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-testid="report-skill-button"
+                      onClick={() => setReportSkillOpen(true)}
+                      className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                    >
+                      <Flag className="mr-1.5 h-3.5 w-3.5" /> Report Skill
+                    </Button>
+                  </div>
                 ) : (
                   <div className="flex shrink-0 flex-wrap gap-2">
                     <Button asChild variant="outline" size="sm">
@@ -348,6 +401,105 @@ export function SkillDetailPage() {
             onClose={() => setRequestTarget(null)}
           />
 
+          {/* Verified Skill Ratings & Reviews */}
+          <section className="space-y-5" data-testid="skill-reviews-section">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <h2 className="text-xl font-bold text-slate-900">
+                Verified Skill Ratings &amp; Learner Reviews
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  aria-label="Filter skill reviews by rating"
+                  value={reviewRating}
+                  onChange={(e) => {
+                    setReviewRating(e.target.value);
+                    setReviewPage(1);
+                  }}
+                >
+                  <option value="">All Ratings</option>
+                  {[5, 4, 3, 2, 1].map((s) => (
+                    <option key={s} value={String(s)}>
+                      {s} Stars
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  aria-label="Sort skill reviews"
+                  value={reviewSort}
+                  onChange={(e) => {
+                    setReviewSort(e.target.value as ReviewSortBy);
+                    setReviewPage(1);
+                  }}
+                >
+                  <option value="newest">Most Recent</option>
+                  <option value="highest">Highest Rating</option>
+                  <option value="lowest">Lowest Rating</option>
+                </Select>
+              </div>
+            </div>
+
+            {skillReputationQuery.data && (
+              <ReviewSummary
+                title={`Rating Breakdown for ${skill.title}`}
+                subtitle="Calculated strictly from verified learner-to-provider reviews"
+                averageRating={skillReputationQuery.data.averageRating}
+                totalReviews={skillReputationQuery.data.totalReviews}
+                distribution={skillReputationQuery.data.distribution}
+                emptyMessage="No verified reviews for this skill yet"
+              />
+            )}
+
+            {skillReviewsQuery.isLoading ? (
+              <Skeleton className="h-36 rounded-2xl" />
+            ) : (skillReviewsQuery.data?.reviews.length ?? 0) === 0 ? (
+              <EmptyState
+                title="No learner reviews yet"
+                description="Reviews appear once learners complete a request or session for this skill."
+              />
+            ) : (
+              <div className="space-y-4">
+                {skillReviewsQuery.data?.reviews.map((rev) => (
+                  <ReviewCard
+                    key={rev.id}
+                    review={rev}
+                    onReport={isAuthenticated ? (rid) => setReportReviewId(rid) : undefined}
+                  />
+                ))}
+
+                {skillReviewsQuery.data?.meta && skillReviewsQuery.data.meta.totalPages > 1 && (
+                  <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+                    <span>
+                      Page {skillReviewsQuery.data.meta.page} of{' '}
+                      {skillReviewsQuery.data.meta.totalPages}
+                    </span>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!skillReviewsQuery.data.meta.hasPrevPage}
+                        onClick={() => setReviewPage((p) => Math.max(1, p - 1))}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                        Prev
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!skillReviewsQuery.data.meta.hasNextPage}
+                        onClick={() => setReviewPage((p) => p + 1)}
+                      >
+                        Next
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
           {/* Related Active Skills */}
           {relatedSkills.length > 0 && (
             <section className="space-y-5">
@@ -363,6 +515,17 @@ export function SkillDetailPage() {
           )}
         </div>
       )}
+
+      <ReportReviewDialog reviewId={reportReviewId} onClose={() => setReportReviewId(null)} />
+      {skill ? (
+        <ReportTargetModal
+          open={reportSkillOpen}
+          targetType="SKILL"
+          targetId={skill.id}
+          targetLabel={skill.title}
+          onClose={() => setReportSkillOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }
