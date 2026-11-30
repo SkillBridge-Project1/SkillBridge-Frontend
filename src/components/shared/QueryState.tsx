@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 interface ErrorStateProps {
   title?: string;
@@ -54,4 +56,34 @@ export function EmptyState({ title, description, actionLabel, onAction }: EmptyS
       )}
     </div>
   );
+}
+
+interface QueryStateProps {
+  isLoading: boolean;
+  isError: boolean;
+  onRetry?: () => void;
+  loadingMessage?: string;
+  children: ReactNode;
+}
+
+export function QueryState({
+  isLoading,
+  isError,
+  onRetry,
+  loadingMessage,
+  children,
+}: QueryStateProps) {
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        {loadingMessage ? <p className="text-xs font-medium text-slate-500">{loadingMessage}</p> : null}
+        <Skeleton className="h-32 w-full rounded-2xl" />
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      </div>
+    );
+  }
+  if (isError) {
+    return <ErrorState message="Unable to load requested data." onRetry={onRetry} />;
+  }
+  return <>{children}</>;
 }
