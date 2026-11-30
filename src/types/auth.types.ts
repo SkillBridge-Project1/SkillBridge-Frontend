@@ -12,6 +12,9 @@ export interface AuthUser {
   creditBalance: number;
   reservedCredits?: number;
   isActive: boolean;
+  accountStatus?: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+  suspensionReason?: string | null;
+  suspendedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,6 +64,8 @@ export interface PublicProfileSkill {
   preferredLearningMethod: LearningMethod;
   estimatedDurationMinutes: number | null;
   sessionFormat: string | null;
+  averageRating?: number | null;
+  reviewCount?: number;
   category: {
     id: string;
     name: string;
@@ -78,6 +83,10 @@ export interface PublicUserProfile {
   occupation: string | null;
   location: string | null;
   isDemo: boolean;
+  teachingAvgRating?: number | null;
+  teachingReviewCount?: number;
+  learningAvgRating?: number | null;
+  learningReviewCount?: number;
   createdAt: string;
   sharedSkills: PublicProfileSkill[];
   neededSkills: PublicProfileSkill[];
