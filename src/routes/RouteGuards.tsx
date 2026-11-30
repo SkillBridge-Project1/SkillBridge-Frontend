@@ -43,7 +43,40 @@ export function GuestOnlyRoute() {
   }
 
   if (user && accessToken) {
+    return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/dashboard'} replace />;
+  }
+
+  return <Outlet />;
+}
+
+export function AdminProtectedRoute() {
+  const { user, accessToken, isInitialized } = useAuthState();
+  const location = useLocation();
+
+  if (!isInitialized) {
+    return <AuthLoadingScreen />;
+  }
+
+  if (!user || !accessToken) {
+    return <Navigate to="/admin/login" state={{ from: location }} replace />;
+  }
+
+  if (user.role !== 'ADMIN') {
     return <Navigate to="/dashboard" replace />;
+  }
+
+  return <Outlet />;
+}
+
+export function AdminGuestOnlyRoute() {
+  const { user, accessToken, isInitialized } = useAuthState();
+
+  if (!isInitialized) {
+    return <AuthLoadingScreen />;
+  }
+
+  if (user && accessToken) {
+    return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/dashboard'} replace />;
   }
 
   return <Outlet />;
