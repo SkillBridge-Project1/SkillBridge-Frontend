@@ -84,3 +84,23 @@ export function formatCreditDeltaLabel(
       };
   }
 }
+
+export function formatDate(isoDate?: string | null): string {
+  if (!isoDate) return '—';
+  return new Date(isoDate).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function formatDateTime(isoDate?: string | null): string {
+  if (!isoDate) return '—';
+  return new Date(isoDate).toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
