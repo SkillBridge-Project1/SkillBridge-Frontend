@@ -1,5 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
+import { adminKeys } from '@/features/admin/adminKeys';
+import { clearSession } from '@/features/auth/authSlice';
 import { dashboardKeys } from '@/features/dashboard/dashboardKeys';
 import {
   type MessagesInfiniteData,
@@ -8,11 +11,13 @@ import {
   upsertMessageInThreadCache,
 } from '@/features/messages/messagingKeys';
 import { notificationKeys } from '@/features/notifications/useNotificationsQuery';
+import { reviewKeys } from '@/features/reviews/reviewKeys';
 import { sessionKeys } from '@/features/sessions/sessionKeys';
+import { skillKeys } from '@/features/skills/useSkillsQuery';
 import { SocketContext } from '@/features/socket/socketContext';
 import { videoKeys } from '@/features/videos/videoKeys';
-import { useAppSelector } from '@/hooks/useAppStore';
-import { refreshAuthSession } from '@/lib/apiClient';
+import { useAppDispatch, useAppSelector } from '@/hooks/useAppStore';
+import { broadcastAuthClear, refreshAuthSession } from '@/lib/apiClient';
 import {
   getSharedSocket,
   setSharedSocketAuth,
@@ -24,6 +29,7 @@ import type { SocketConnectionStatus } from '@/types/socket.types';
 
 export function SocketProvider({ children }: { children: ReactNode }) {
   const { user, accessToken } = useAppSelector((state) => state.auth);
+  const dispatch = useAppDispatch();
   const queryClient = useQueryClient();
 
   const isAuthenticated = Boolean(user?.id && accessToken);
@@ -306,6 +312,45 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: dashboardKeys.overview(user.id) });
     };
 
+    const handleReviewOrReputationEvent = () => {
+      void queryClient.invalidateQueries({ queryKey: reviewKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['reputation'] });
+      void queryClient.invalidateQueries({ queryKey: skillKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.overview(user.id) });
+    };
+
+    const handleCreditAdjusted = () => {
+      void queryClient.invalidateQueries({ queryKey: ['credits'] });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
+    };
+
+    const handleDisputeUpdated = () => {
+      void queryClient.invalidateQueries({ queryKey: ['learning-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['credits'] });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+    };
+
+    const handleAnnouncementPublished = () => {
+      void queryClient.invalidateQueries({ queryKey: ['announcements'] });
+    };
+
+    const handleAdminSummaryUpdated = () => {
+      if (user.role === 'ADMIN') {
+        void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+      }
+    };
+
+    const handleAccountStatusUpdated = (payload: { accountStatus: string; reason?: string | null }) => {
+      if (payload.accountStatus !== 'ACTIVE') {
+        toast.error(payload.reason || 'Your account status has changed. Signing out.');
+        dispatch(clearSession());
+        broadcastAuthClear();
+        queryClient.clear();
+      }
+    };
+
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.io.on('reconnect_attempt', handleReconnectAttempt);
@@ -326,6 +371,16 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     socket.on('session:reminder', handleSessionEvent);
     socket.on('video:shared', handleVideoEvent);
     socket.on('video:updated', handleVideoEvent);
+    socket.on('review:created', handleReviewOrReputationEvent);
+    socket.on('review:updated', handleReviewOrReputationEvent);
+    socket.on('review:withdrawn', handleReviewOrReputationEvent);
+    socket.on('review:response-created', handleReviewOrReputationEvent);
+    socket.on('reputation:updated', handleReviewOrReputationEvent);
+    socket.on('credit:adjusted', handleCreditAdjusted);
+    socket.on('dispute:updated', handleDisputeUpdated);
+    socket.on('announcement:published', handleAnnouncementPublished);
+    socket.on('admin:moderation-summary-updated', handleAdminSummaryUpdated);
+    socket.on('account:status-updated', handleAccountStatusUpdated);
 
     if (!socket.connected) {
       queueMicrotask(() => setConnectionStatus('connecting'));
@@ -355,8 +410,18 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       socket.off('session:reminder', handleSessionEvent);
       socket.off('video:shared', handleVideoEvent);
       socket.off('video:updated', handleVideoEvent);
+      socket.off('review:created', handleReviewOrReputationEvent);
+      socket.off('review:updated', handleReviewOrReputationEvent);
+      socket.off('review:withdrawn', handleReviewOrReputationEvent);
+      socket.off('review:response-created', handleReviewOrReputationEvent);
+      socket.off('reputation:updated', handleReviewOrReputationEvent);
+      socket.off('credit:adjusted', handleCreditAdjusted);
+      socket.off('dispute:updated', handleDisputeUpdated);
+      socket.off('announcement:published', handleAnnouncementPublished);
+      socket.off('admin:moderation-summary-updated', handleAdminSummaryUpdated);
+      socket.off('account:status-updated', handleAccountStatusUpdated);
     };
-  }, [accessToken, isAuthenticated, queryClient, user]);
+  }, [accessToken, dispatch, isAuthenticated, queryClient, user]);
 
   const contextValue = useMemo(
     () => ({
