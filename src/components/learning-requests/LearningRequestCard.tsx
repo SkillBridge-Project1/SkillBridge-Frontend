@@ -6,6 +6,7 @@ import {
   LearningRequestStatusBadge,
   LearningRequestTypeBadge,
 } from '@/components/learning-requests/LearningRequestStatusBadge';
+import { ArrangementReviewActionPanel } from '@/components/reviews/ArrangementReviewActionPanel';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -103,6 +104,12 @@ export function LearningRequestCard({
 
         {showProgress && <LearningProgress request={request} compact />}
       </CardContent>
+
+      {showProgress && request.status === 'COMPLETED' && (
+        <div className="px-6 pb-3">
+          <ArrangementReviewActionPanel learningRequestId={request.id} compact />
+        </div>
+      )}
 
       <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
         <Button asChild variant="soft" size="sm">
