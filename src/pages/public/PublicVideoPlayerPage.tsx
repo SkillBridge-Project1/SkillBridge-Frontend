@@ -1,6 +1,7 @@
-import { ArrowLeft, Clock } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { ArrowLeft, Clock, Flag } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ReportTargetModal } from '@/components/admin/ReportTargetModal';
 import { ErrorState } from '@/components/shared/QueryState';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
@@ -22,6 +23,7 @@ export function PublicVideoPlayerPage() {
   const { id = '' } = useParams<{ id: string }>();
   const { user, accessToken } = useAuthState();
   const isAuthenticated = Boolean(user && accessToken);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const videoQuery = useVideoDetailsQuery(id);
   const video = videoQuery.data;
@@ -108,27 +110,49 @@ export function PublicVideoPlayerPage() {
             </div>
           )}
 
-          <div className="flex items-center gap-3 border-t border-slate-100 pt-4">
-            <UserAvatar
-              fullName={video.owner.fullName}
-              avatarUrl={video.owner.avatarUrl}
-              size="sm"
-            />
-            <div>
-              <Link
-                to={`/users/${video.owner.id}`}
-                className="text-sm font-bold text-slate-900 hover:text-indigo-700"
-              >
-                {video.owner.fullName}
-              </Link>
-              <p className="text-xs text-slate-500">
-                {video.owner.occupation || 'Community Mentor'} &bull;{' '}
-                {formatRelativeTime(video.publishedAt ?? video.createdAt)}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <div className="flex items-center gap-3">
+              <UserAvatar
+                fullName={video.owner.fullName}
+                avatarUrl={video.owner.avatarUrl}
+                size="sm"
+              />
+              <div>
+                <Link
+                  to={`/users/${video.owner.id}`}
+                  className="text-sm font-bold text-slate-900 hover:text-indigo-700"
+                >
+                  {video.owner.fullName}
+                </Link>
+                <p className="text-xs text-slate-500">
+                  {video.owner.occupation || 'Community Mentor'} &bull;{' '}
+                  {formatRelativeTime(video.publishedAt ?? video.createdAt)}
+                </p>
+              </div>
             </div>
+            {isAuthenticated && user?.id !== video.owner.id ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="report-video-button"
+                onClick={() => setReportOpen(true)}
+                className="border-rose-200 text-rose-700 hover:bg-rose-50"
+              >
+                <Flag className="mr-1.5 h-3.5 w-3.5" /> Report Video
+              </Button>
+            ) : null}
           </div>
         </CardContent>
       </Card>
+
+      <ReportTargetModal
+        open={reportOpen}
+        targetType="VIDEO"
+        targetId={video.id}
+        targetLabel={video.title}
+        onClose={() => setReportOpen(false)}
+      />
 
       {relatedVideos.length > 0 && (
         <section className="space-y-4">
