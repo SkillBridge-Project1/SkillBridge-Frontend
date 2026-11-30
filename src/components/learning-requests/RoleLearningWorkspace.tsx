@@ -133,6 +133,12 @@ export function RoleLearningWorkspace({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Button asChild variant="outline" size="sm">
+            <Link to="/dashboard/sessions">Sessions</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/dashboard/videos">Videos</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
             <Link to="/dashboard/learning-requests">All Learning Requests</Link>
           </Button>
           <Button asChild size="sm">

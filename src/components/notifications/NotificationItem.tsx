@@ -1,9 +1,12 @@
 import {
   AlertTriangle,
+  Bell,
+  Calendar,
   Check,
   CheckCheck,
   CheckCircle2,
   Coins,
+  Film,
   GraduationCap,
   Inbox,
   Lock,
@@ -110,6 +113,41 @@ function NotificationIcon({ type }: { type: NotificationType }) {
       return (
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
           <Coins className="h-4 w-4" />
+        </span>
+      );
+    case 'SESSION_INVITATION':
+    case 'SESSION_ACCEPTED':
+    case 'SESSION_RESCHEDULE_REQUESTED':
+    case 'SESSION_RESCHEDULED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <Calendar className="h-4 w-4" />
+        </span>
+      );
+    case 'SESSION_REMINDER':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <Bell className="h-4 w-4" />
+        </span>
+      );
+    case 'SESSION_COMPLETED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+          <CheckCircle2 className="h-4 w-4" />
+        </span>
+      );
+    case 'SESSION_REJECTED':
+    case 'SESSION_CANCELLED':
+    case 'SESSION_MISSED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+          <XCircle className="h-4 w-4" />
+        </span>
+      );
+    case 'LEARNING_VIDEO_SHARED':
+      return (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+          <Film className="h-4 w-4" />
         </span>
       );
   }

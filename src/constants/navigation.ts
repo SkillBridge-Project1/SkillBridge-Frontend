@@ -6,6 +6,7 @@ export interface NavItem {
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
   { label: 'Home', to: '/' },
   { label: 'Explore Skills', to: '/explore-skills' },
+  { label: 'Learning Videos', to: '/learning-videos' },
   { label: 'How It Works', to: '/how-it-works' },
   { label: 'About Us', to: '/about' },
 ];
@@ -13,6 +14,7 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
 export const FOOTER_QUICK_LINKS: NavItem[] = [
   { label: 'Home', to: '/' },
   { label: 'Explore Skills', to: '/explore-skills' },
+  { label: 'Learning Videos', to: '/learning-videos' },
   { label: 'How It Works', to: '/how-it-works' },
   { label: 'About Us', to: '/about' },
 ];

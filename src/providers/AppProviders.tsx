@@ -7,6 +7,7 @@ import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { clearSession, markAuthInitialized, setSession } from '@/features/auth/authSlice';
 import { refreshAuthSession, registerAuthHandlers } from '@/lib/apiClient';
 import { queryClient } from '@/lib/queryClient';
+import { SocketProvider } from '@/providers/SocketProvider';
 
 registerAuthHandlers({
   getAccessToken: () => store.getState().auth.accessToken,
@@ -49,7 +50,9 @@ export function AppProviders({ children }: AppProvidersProps) {
     <ErrorBoundary>
       <Provider store={store}>
         <QueryClientProvider client={queryClient}>
-          <AuthBootstrap>{children}</AuthBootstrap>
+          <AuthBootstrap>
+            <SocketProvider>{children}</SocketProvider>
+          </AuthBootstrap>
           <Toaster position="top-right" richColors closeButton />
         </QueryClientProvider>
       </Provider>

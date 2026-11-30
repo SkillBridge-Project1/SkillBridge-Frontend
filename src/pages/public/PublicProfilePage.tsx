@@ -1,12 +1,14 @@
 import { ArrowLeft, BookOpenCheck, Briefcase, Calendar, Compass, MapPin } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { StartConversationButton } from '@/components/messages/StartConversationButton';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { SkillCard } from '@/components/shared/SkillCard';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { usePublicUserProfileQuery } from '@/features/auth/useAuth';
+import { useAuthState, usePublicUserProfileQuery } from '@/features/auth/useAuth';
+import { useMessagingEligibilityQuery } from '@/features/messages/useConversationsQuery';
 import { extractApiErrorMessage } from '@/lib/apiClient';
 import type { PublicUserProfile } from '@/types/auth.types';
 import type { Skill } from '@/types/skill.types';
@@ -35,7 +37,12 @@ function mapProfileSkill(
 
 export function PublicProfilePage() {
   const { id = '' } = useParams<{ id: string }>();
+  const { user, accessToken } = useAuthState();
   const { data: profile, isLoading, isError, error, refetch } = usePublicUserProfileQuery(id);
+  const canCheckEligibility = Boolean(
+    user && accessToken && profile && !profile.isDemo && user.id !== profile.id
+  );
+  const eligibilityQuery = useMessagingEligibilityQuery(profile?.id ?? '', canCheckEligibility);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
@@ -104,6 +111,18 @@ export function PublicProfilePage() {
                     })}
                   </span>
                 </div>
+
+                {canCheckEligibility && eligibilityQuery.data?.eligible && (
+                  <div className="pt-2">
+                    <StartConversationButton
+                      participantId={profile.id}
+                      label="Message Member"
+                      variant="primary"
+                      size="sm"
+                      testId="public-profile-message-button"
+                    />
+                  </div>
+                )}
               </div>
             </div>
 

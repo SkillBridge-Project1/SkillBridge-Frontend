@@ -8,7 +8,6 @@ import {
   Clock,
   Coins,
   ExternalLink,
-  Info,
   Loader2,
   Monitor,
   Play,
@@ -24,6 +23,8 @@ import {
   LearningRequestStatusBadge,
   LearningRequestTypeBadge,
 } from '@/components/learning-requests/LearningRequestStatusBadge';
+import { StartConversationButton } from '@/components/messages/StartConversationButton';
+import { ArrangementSessionsAndVideosPanel } from '@/components/sessions/ArrangementSessionsAndVideosPanel';
 import { ErrorState } from '@/components/shared/QueryState';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
@@ -270,6 +271,22 @@ export function LearningRequestDetailsPage() {
                     </Button>
                   )}
 
+                  {['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(req.status) &&
+                    (() => {
+                      const peerId = isLearner ? req.provider.id : req.learner.id;
+                      const messageLabel = isLearner ? 'Message Provider' : 'Message Learner';
+                      return (
+                        <StartConversationButton
+                          participantId={peerId}
+                          learningRequestId={req.id}
+                          label={messageLabel}
+                          variant="outline"
+                          size="sm"
+                          testId="request-send-message-button"
+                        />
+                      );
+                    })()}
+
                   {canDispute && (
                     <Button
                       type="button"
@@ -471,13 +488,14 @@ export function LearningRequestDetailsPage() {
             </Card>
           </div>
 
-          <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-600">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-            <p>
-              Real-time messaging (STEP 07) and meeting scheduling / Google Meet links (STEP 08)
-              will attach directly to accepted and in-progress learning requests.
-            </p>
-          </div>
+          {['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(req.status) && (
+            <ArrangementSessionsAndVideosPanel
+              learningRequestId={req.id}
+              skillId={req.skill.id}
+              canSchedule={req.status === 'ACCEPTED' || req.status === 'IN_PROGRESS'}
+              canShareVideo={!isLearner && (req.status === 'ACCEPTED' || req.status === 'IN_PROGRESS' || req.status === 'COMPLETED')}
+            />
+          )}
         </div>
       )}
 

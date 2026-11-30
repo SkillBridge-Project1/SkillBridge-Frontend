@@ -1,3 +1,4 @@
+import type { ConversationView } from './conversation.types';
 import type {
   CreditTransaction,
   CreditTransactionType,
@@ -9,7 +10,9 @@ import type {
 } from './learningRequest.types';
 import type { MatchView } from './match.types';
 import type { NotificationType } from './notification.types';
+import type { LearningSessionView } from './session.types';
 import type { LearningMethod, SkillLevel, SkillType } from './skill.types';
+import type { LearningVideoView } from './video.types';
 
 export interface ProfileCompletionItem {
   key: string;
@@ -101,10 +104,23 @@ export interface DashboardOverview {
   notifications: {
     unreadCount: number;
   };
+  messaging?: {
+    unreadMessagesCount: number;
+  };
+  sessions?: {
+    upcomingCount: number;
+    pendingInvitationsCount: number;
+    completedCount: number;
+    nextSession: LearningSessionView | null;
+  };
   recentRequests: LearningRequestView[];
   recentMatches: MatchView[];
   recentTransactions: CreditTransaction[];
   recentNotifications: DashboardNotificationPreview[];
+  recentConversations?: ConversationView[];
+  upcomingSessions?: LearningSessionView[];
+  continueWatching?: LearningVideoView[];
+  recentVideos?: LearningVideoView[];
 }
 
 export type DashboardAnalyticsRange = '7d' | '30d' | '90d' | 'custom';

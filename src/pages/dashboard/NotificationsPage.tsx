@@ -64,6 +64,24 @@ export function NotificationsPage() {
       UUID_REGEX.test(notification.entityId)
     ) {
       navigate(`/dashboard/learning-requests/${notification.entityId}`);
+      return;
+    }
+
+    if (
+      notification.entityType === 'LEARNING_SESSION' &&
+      notification.entityId &&
+      UUID_REGEX.test(notification.entityId)
+    ) {
+      navigate(`/dashboard/sessions/${notification.entityId}`);
+      return;
+    }
+
+    if (
+      notification.entityType === 'LEARNING_VIDEO' &&
+      notification.entityId &&
+      UUID_REGEX.test(notification.entityId)
+    ) {
+      navigate(`/dashboard/videos/${notification.entityId}`);
     }
   }
 
@@ -191,6 +209,14 @@ export function NotificationsPage() {
             <option value="CREDITS_RELEASED">Credits Released</option>
             <option value="CREDITS_EARNED">Credits Earned</option>
             <option value="CREDITS_SPENT">Credits Spent</option>
+            <option value="SESSION_INVITATION">Session Invitation</option>
+            <option value="SESSION_ACCEPTED">Session Accepted</option>
+            <option value="SESSION_RESCHEDULE_REQUESTED">Reschedule Requested</option>
+            <option value="SESSION_RESCHEDULED">Session Rescheduled</option>
+            <option value="SESSION_CANCELLED">Session Cancelled</option>
+            <option value="SESSION_REMINDER">Session Reminder</option>
+            <option value="SESSION_COMPLETED">Session Completed</option>
+            <option value="LEARNING_VIDEO_SHARED">Learning Video Shared</option>
           </Select>
         </div>
       </div>

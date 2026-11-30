@@ -1,4 +1,4 @@
-# SkillBridge UI Design System (STEP 01 – STEP 06)
+# SkillBridge UI Design System (STEP 01 – STEP 08)
 
 ## Visual Identity
 - **Primary Brand Color:** Indigo (`#4F46E5` / `indigo-600`)
@@ -17,7 +17,9 @@
 - `Accordion`: Accessible Radix UI disclosure pattern for FAQs
 
 ## Dashboard & Analytics Architecture (`src/components/dashboard/`)
-- **Collapsible Shell:** `DashboardLayout` groups routes under Overview, Skill Management, Learning Management, Account & Credits, and clearly non-interactive Upcoming Features (`Messages`, `Sessions`, `Learning Videos`), paired with desktop collapse toggle, mobile drawer, dynamic page header/breadcrumb, live credit pill, `NotificationBell`, and user account menu.
+- **Collapsible Shell:** `DashboardLayout` groups routes under Overview, Skill Management, Learning Management (including `Sessions`, `Learning Videos`, and `Messages`), and Account & Credits, paired with desktop collapse toggle, mobile drawer, dynamic page header/breadcrumb, live credit pill, compact `Messages` link, `NotificationBell`, and user account menu.
+- **Sessions & Video Learning Components (`src/components/sessions/`, `src/components/videos/`):** `SessionCalendar` (responsive Month & Week grids with color-coded status dots), `SessionCard` (timezone-formatted dates, `Join Meeting` action, quick accept/reject), `VideoCard` (visibility/status badges, real progress bars), and `VideoPlayerPanel` (HTML5 native controls, saved resume prompt, throttled watch-time sync).
+- **Private Messaging Workspace (`src/components/messages/`):** Split-pane desktop layout (`ConversationListPanel` + `MessageThreadPanel`) adapting on mobile (`< lg`) between full-screen inbox and focused conversation view with explicit Back navigation, semantic receipt icons (`MessageStatusIcon`: `Clock`, `Check`, double `CheckCheck` slate/sky, `FAILED` retry pill), read-only eligibility banner, typing dots, and presence indicators.
 - **Responsive Accessible SVG Charts:** `LearningActivityChart`, `TeachingActivityChart`, `CreditActivityChart`, `RequestStatusChart` (donut), and `SkillCategoryChart` (horizontal stacked bars) built on `ChartCardFrame` with loading skeletons, explicit empty states, keyboard/hover tooltips, and zero fake data.
 - **Progress & Recommendations:** `LearningProgress` maps real lifecycle stage + participant confirmation timestamps without fabricated completion percentages; `ProfileCompletionCard` tracks weighted completion milestones; `RecommendedSkills` displays rule-based explanations.
 

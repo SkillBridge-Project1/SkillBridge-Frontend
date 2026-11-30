@@ -2,7 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clearSession, setAuthUser, setSession } from '@/features/auth/authSlice';
 import { dashboardKeys } from '@/features/dashboard/dashboardKeys';
 import { matchKeys } from '@/features/matches/useMatchesQuery';
+import { messagingKeys } from '@/features/messages/messagingKeys';
 import { notificationKeys } from '@/features/notifications/useNotificationsQuery';
+import { sessionKeys } from '@/features/sessions/sessionKeys';
+import { videoKeys } from '@/features/videos/videoKeys';
 import { useAppDispatch, useAppSelector } from '@/hooks/useAppStore';
 import { broadcastAuthClear } from '@/lib/apiClient';
 import {
@@ -45,6 +48,10 @@ export function useLoginMutation() {
       queryClient.removeQueries({ queryKey: ['learning-requests'] });
       queryClient.removeQueries({ queryKey: ['credits'] });
       queryClient.removeQueries({ queryKey: dashboardKeys.all });
+      queryClient.removeQueries({ queryKey: messagingKeys.conversationsAll });
+      queryClient.removeQueries({ queryKey: messagingKeys.messagesAll });
+      queryClient.removeQueries({ queryKey: sessionKeys.all });
+      queryClient.removeQueries({ queryKey: videoKeys.all });
       queryClient.setQueryData(authQueryKeys.myProfile, session.user);
     },
   });
@@ -63,6 +70,10 @@ export function useRegisterMutation() {
       queryClient.removeQueries({ queryKey: ['learning-requests'] });
       queryClient.removeQueries({ queryKey: ['credits'] });
       queryClient.removeQueries({ queryKey: dashboardKeys.all });
+      queryClient.removeQueries({ queryKey: messagingKeys.conversationsAll });
+      queryClient.removeQueries({ queryKey: messagingKeys.messagesAll });
+      queryClient.removeQueries({ queryKey: sessionKeys.all });
+      queryClient.removeQueries({ queryKey: videoKeys.all });
       queryClient.setQueryData(authQueryKeys.myProfile, session.user);
     },
   });
@@ -83,6 +94,10 @@ export function useLogoutMutation() {
       queryClient.removeQueries({ queryKey: ['learning-requests'] });
       queryClient.removeQueries({ queryKey: ['credits'] });
       queryClient.removeQueries({ queryKey: dashboardKeys.all });
+      queryClient.removeQueries({ queryKey: messagingKeys.conversationsAll });
+      queryClient.removeQueries({ queryKey: messagingKeys.messagesAll });
+      queryClient.removeQueries({ queryKey: sessionKeys.all });
+      queryClient.removeQueries({ queryKey: videoKeys.all });
     },
   });
 }
@@ -124,6 +139,10 @@ export function useChangePasswordMutation() {
       broadcastAuthClear();
       queryClient.removeQueries({ queryKey: authQueryKeys.myProfile });
       queryClient.removeQueries({ queryKey: dashboardKeys.all });
+      queryClient.removeQueries({ queryKey: messagingKeys.conversationsAll });
+      queryClient.removeQueries({ queryKey: messagingKeys.messagesAll });
+      queryClient.removeQueries({ queryKey: sessionKeys.all });
+      queryClient.removeQueries({ queryKey: videoKeys.all });
     },
   });
 }

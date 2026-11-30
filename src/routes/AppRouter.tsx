@@ -7,19 +7,26 @@ import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { DashboardOverviewPage } from '@/pages/dashboard/DashboardOverviewPage';
 import { CreateSkillPage } from '@/pages/dashboard/CreateSkillPage';
+import { CreateSessionPage } from '@/pages/dashboard/CreateSessionPage';
 import { CreditsPage } from '@/pages/dashboard/CreditsPage';
 import { CreditTransactionsPage } from '@/pages/dashboard/CreditTransactionsPage';
+import { DashboardVideoWatchPage } from '@/pages/dashboard/DashboardVideoWatchPage';
 import { EditSkillPage } from '@/pages/dashboard/EditSkillPage';
 import { LearningRequestDetailsPage } from '@/pages/dashboard/LearningRequestDetailsPage';
 import { LearningRequestsPage } from '@/pages/dashboard/LearningRequestsPage';
 import { MatchDetailsPage } from '@/pages/dashboard/MatchDetailsPage';
 import { MatchesPage } from '@/pages/dashboard/MatchesPage';
+import { MessagesPage } from '@/pages/dashboard/MessagesPage';
 import { MyLearningPage } from '@/pages/dashboard/MyLearningPage';
 import { MySkillsPage } from '@/pages/dashboard/MySkillsPage';
 import { MyTeachingPage } from '@/pages/dashboard/MyTeachingPage';
 import { NotificationsPage } from '@/pages/dashboard/NotificationsPage';
 import { ProfilePage } from '@/pages/dashboard/ProfilePage';
+import { SessionDetailsPage } from '@/pages/dashboard/SessionDetailsPage';
+import { SessionsPage } from '@/pages/dashboard/SessionsPage';
 import { SettingsPage } from '@/pages/dashboard/SettingsPage';
+import { VideosLibraryPage } from '@/pages/dashboard/VideosLibraryPage';
+import { VideoUploadPage } from '@/pages/dashboard/VideoUploadPage';
 
 const LazyAnalyticsPage = lazy(() =>
   import('@/pages/dashboard/AnalyticsPage').then((mod) => ({ default: mod.AnalyticsPage }))
@@ -43,7 +50,9 @@ import { HomePage } from '@/pages/public/HomePage';
 import { HowItWorksPage } from '@/pages/public/HowItWorksPage';
 import { NotFoundPage } from '@/pages/public/NotFoundPage';
 import { PrivacyPolicyPage } from '@/pages/public/PrivacyPolicyPage';
+import { PublicLearningVideosPage } from '@/pages/public/PublicLearningVideosPage';
 import { PublicProfilePage } from '@/pages/public/PublicProfilePage';
+import { PublicVideoPlayerPage } from '@/pages/public/PublicVideoPlayerPage';
 import { SkillDetailPage } from '@/pages/public/SkillDetailPage';
 import { TermsPage } from '@/pages/public/TermsPage';
 import { GuestOnlyRoute, ProtectedRoute } from '@/routes/RouteGuards';
@@ -74,6 +83,8 @@ export function AppRouter() {
           <Route path="/" element={<HomePage />} />
           <Route path="/explore-skills" element={<ExploreSkillsPage />} />
           <Route path="/skills/:id" element={<SkillDetailPage />} />
+          <Route path="/learning-videos" element={<PublicLearningVideosPage />} />
+          <Route path="/learning-videos/:id" element={<PublicVideoPlayerPage />} />
           <Route path="/users/:id" element={<PublicProfilePage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -116,6 +127,16 @@ export function AppRouter() {
             <Route path="my-skills/:id/edit" element={<EditSkillPage />} />
             <Route path="matches" element={<MatchesPage />} />
             <Route path="matches/:id" element={<MatchDetailsPage />} />
+            <Route path="messages" element={<MessagesPage />} />
+            <Route path="messages/:conversationId" element={<MessagesPage />} />
+            <Route path="sessions" element={<SessionsPage />} />
+            <Route path="sessions/create" element={<CreateSessionPage />} />
+            <Route path="sessions/:id" element={<SessionDetailsPage />} />
+            <Route path="videos" element={<VideosLibraryPage defaultTab="shared" />} />
+            <Route path="videos/my-videos" element={<VideosLibraryPage defaultTab="my-videos" />} />
+            <Route path="videos/shared-with-me" element={<VideosLibraryPage defaultTab="shared" />} />
+            <Route path="videos/upload" element={<VideoUploadPage />} />
+            <Route path="videos/:id" element={<DashboardVideoWatchPage />} />
             <Route path="learning-requests" element={<LearningRequestsPage />} />
             <Route path="learning-requests/:id" element={<LearningRequestDetailsPage />} />
             <Route path="credits" element={<CreditsPage />} />

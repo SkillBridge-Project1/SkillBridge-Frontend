@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthState } from '@/features/auth/useAuth';
 import { dashboardKeys } from '@/features/dashboard/dashboardKeys';
+import { useSocket } from '@/features/socket/useSocket';
 import {
   deleteNotification,
   fetchNotifications,
@@ -31,14 +32,15 @@ export function useNotificationsQuery(params: ListNotificationsParams, enabledOv
 
 export function useUnreadNotificationCountQuery() {
   const { user, accessToken } = useAuthState();
+  const { isConnected } = useSocket();
   const isAuthenticated = Boolean(user && accessToken);
 
   return useQuery({
     queryKey: notificationKeys.unreadCount(user?.id),
     queryFn: fetchUnreadNotificationCount,
     enabled: isAuthenticated,
-    // Lightweight foreground polling (25s) stopped automatically on logout or hidden tab
-    refetchInterval: isAuthenticated ? 25_000 : false,
+    // Primary updates arrive via Socket.IO notification events; keep 25s REST polling strictly as disconnected fallback
+    refetchInterval: isAuthenticated && !isConnected ? 25_000 : false,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: isAuthenticated,
   });

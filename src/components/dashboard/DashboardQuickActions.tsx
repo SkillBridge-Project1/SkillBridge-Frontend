@@ -1,4 +1,5 @@
 import {
+  CalendarPlus,
   Coins,
   Compass,
   GitCompare,
@@ -6,6 +7,7 @@ import {
   Inbox,
   Plus,
   Presentation,
+  UploadCloud,
   UserPen,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -47,6 +49,18 @@ const QUICK_ACTIONS = [
     description: 'Sessions you teach',
     to: '/dashboard/my-teaching',
     icon: Presentation,
+  },
+  {
+    label: 'Schedule Session',
+    description: 'Book a Google Meet slot',
+    to: '/dashboard/sessions/create',
+    icon: CalendarPlus,
+  },
+  {
+    label: 'Upload Video',
+    description: 'Share recorded lessons',
+    to: '/dashboard/videos/upload',
+    icon: UploadCloud,
   },
   {
     label: 'Credit Wallet',

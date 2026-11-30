@@ -3,12 +3,15 @@ import {
   ArrowRight,
   Bell,
   BookOpenCheck,
+  Calendar,
   CheckCheck,
   Clock,
   Coins,
+  Film,
   GitCompare,
   GraduationCap,
   Inbox,
+  MessageSquare,
   Presentation,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -22,7 +25,9 @@ import { ProfileCompletionCard } from '@/components/dashboard/ProfileCompletionC
 import { RecommendedSkills } from '@/components/dashboard/RecommendedSkills';
 import { LearningRequestStatusBadge } from '@/components/learning-requests/LearningRequestStatusBadge';
 import { MatchStatusBadge } from '@/components/matches/MatchStatusBadge';
+import { SessionStatusBadge } from '@/components/sessions/SessionStatusBadge';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
+import { VideoCard } from '@/components/videos/VideoCard';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -33,6 +38,11 @@ import {
   useDashboardRecommendationsQuery,
 } from '@/features/dashboard/useDashboardQuery';
 import { formatCreditDeltaLabel, formatRelativeTime } from '@/utils/formatters';
+import {
+  formatCountdownLabel,
+  formatSessionDate,
+  formatSessionTimeRange,
+} from '@/utils/timezone';
 
 const LazyLearningActivityChart = lazy(() =>
   import('@/components/dashboard/LearningActivityChart').then((mod) => ({
@@ -413,6 +423,208 @@ export function DashboardOverviewPage() {
           <DashboardQuickActions />
         </div>
       </div>
+
+      {/* Section 12: Recent Private Conversations */}
+      <Card data-testid="dashboard-recent-conversations">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <MessageSquare className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-bold text-slate-900">Recent Private Messages</h2>
+                {(overview.messaging?.unreadMessagesCount ?? 0) > 0 && (
+                  <Badge variant="indigo">
+                    {overview.messaging?.unreadMessagesCount} Unread
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Real-time 1-on-1 conversations with matched or approved peers.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/dashboard/messages"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          >
+            View All Messages
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {(overview.recentConversations?.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No private conversations yet"
+              description="Accept a reciprocal match or approve a learning request to message peers directly."
+              actionLabel="Open Inbox"
+              onAction={() => navigate('/dashboard/messages')}
+            />
+          ) : (
+            <div className="grid gap-3 md:grid-cols-3">
+              {overview.recentConversations?.map((conv) => (
+                <Link
+                  key={conv.id}
+                  to={`/dashboard/messages/${conv.id}`}
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 p-3.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${
+                          conv.partner.isOnline ? 'bg-emerald-500' : 'bg-slate-300'
+                        }`}
+                      />
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {conv.partner.fullName}
+                      </p>
+                    </div>
+                    {conv.unreadCount > 0 && (
+                      <Badge variant="indigo" className="shrink-0">
+                        {conv.unreadCount}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="mt-2 truncate text-xs text-slate-600">
+                    {conv.lastMessage?.content ?? 'Conversation open — say hello'}
+                  </p>
+                  <p className="mt-2 text-[11px] text-slate-400">
+                    {formatRelativeTime(conv.lastMessageAt ?? conv.createdAt)}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Section 13: Upcoming Sessions & Next Meeting */}
+      <Card data-testid="dashboard-upcoming-sessions">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Calendar className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold text-slate-900">Upcoming Learning Sessions</h2>
+                <Badge variant="indigo">
+                  {overview.sessions?.upcomingCount ?? 0} Scheduled
+                </Badge>
+                {(overview.sessions?.pendingInvitationsCount ?? 0) > 0 && (
+                  <Badge variant="amber">
+                    {overview.sessions?.pendingInvitationsCount} Pending Invites
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Completed sessions: {overview.sessions?.completedCount ?? 0} &bull;{' '}
+                {overview.sessions?.nextSession
+                  ? `Next meeting ${formatCountdownLabel(
+                      overview.sessions.nextSession.scheduledStartAt,
+                      overview.sessions.nextSession.scheduledEndAt
+                    )}`
+                  : 'Schedule a Google Meet session from any accepted learning request'}
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/dashboard/sessions"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          >
+            All Sessions
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {(overview.upcomingSessions?.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No upcoming sessions scheduled"
+              description="Pick an accepted learning request or mutually accepted match to schedule a live meeting."
+              actionLabel="Schedule Session"
+              onAction={() => navigate('/dashboard/sessions/create')}
+            />
+          ) : (
+            <div className="grid gap-3 md:grid-cols-3">
+              {overview.upcomingSessions?.map((session) => (
+                <Link
+                  key={session.id}
+                  to={`/dashboard/sessions/${session.id}`}
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 p-3.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-bold text-slate-900">{session.title}</p>
+                    <SessionStatusBadge status={session.status} />
+                  </div>
+                  <p className="mt-1 truncate text-xs text-indigo-700">{session.skill.title}</p>
+                  <p className="mt-2 text-[11px] text-slate-500">
+                    {formatSessionDate(session.scheduledStartAt, session.timezone)} &bull;{' '}
+                    {formatSessionTimeRange(
+                      session.scheduledStartAt,
+                      session.scheduledEndAt,
+                      session.timezone
+                    )}{' '}
+                    ({session.timezone})
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Section 14: Continue Watching & Recent Learning Videos */}
+      <Card data-testid="dashboard-learning-videos">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <Film className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                {(overview.continueWatching?.length ?? 0) > 0
+                  ? 'Continue Watching & Videos'
+                  : 'Recent Learning Videos'}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Resume lessons where you left off or upload tutorials for matched learners.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/dashboard/videos"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          >
+            Video Library
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {(overview.continueWatching?.length ?? 0) === 0 &&
+          (overview.recentVideos?.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No learning videos watched or published yet"
+              description="Explore community learning videos or upload your own skill walkthrough."
+              actionLabel="Upload Video"
+              onAction={() => navigate('/dashboard/videos/upload')}
+            />
+          ) : (
+            <div className="grid gap-4 md:grid-cols-3">
+              {((overview.continueWatching?.length ?? 0) > 0
+                ? overview.continueWatching
+                : overview.recentVideos
+              )?.map((video) => (
+                <VideoCard
+                  key={video.id}
+                  video={video}
+                  watchTo={`/dashboard/videos/${video.id}`}
+                />
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Preserve unread badge hint link clearly for Screen Readers / Overview */}
       <div className="sr-only" aria-live="polite">

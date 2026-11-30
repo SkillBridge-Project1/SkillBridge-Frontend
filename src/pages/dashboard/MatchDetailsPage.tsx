@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
-  Info,
   Loader2,
   MapPin,
   Monitor,
@@ -24,6 +23,8 @@ import {
 import { MatchDecisionDialog } from '@/components/matches/MatchDecisionDialog';
 import { MatchStatusBadge } from '@/components/matches/MatchStatusBadge';
 import { SkillExchangePreview } from '@/components/matches/SkillExchangePreview';
+import { StartConversationButton } from '@/components/messages/StartConversationButton';
+import { ArrangementSessionsAndVideosPanel } from '@/components/sessions/ArrangementSessionsAndVideosPanel';
 import { ErrorState } from '@/components/shared/QueryState';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
@@ -195,28 +196,37 @@ export function MatchDetailsPage() {
                     </div>
                   </div>
                   {match.isEligible && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="shrink-0"
-                      onClick={() =>
-                        setRequestTarget({
-                          skillId: match.otherSharedSkill.id,
-                          skillTitle: match.otherSharedSkill.title,
-                          categoryName: match.otherSharedSkill.category.name,
-                          preferredLearningMethod: match.otherSharedSkill.preferredLearningMethod,
-                          ownerId: match.otherMember.id,
-                          ownerName: match.otherMember.fullName,
-                          ownerAvatarUrl: match.otherMember.avatarUrl,
-                          ownerOccupation: match.otherMember.occupation,
-                          requestType: 'REQUEST_TO_LEARN',
-                          matchId: match.id,
-                        })
-                      }
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      Request to Learn
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <StartConversationButton
+                        participantId={match.otherMember.id}
+                        matchId={match.id}
+                        label="Send Message"
+                        variant="outline"
+                        size="sm"
+                        testId="match-send-message-button"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() =>
+                          setRequestTarget({
+                            skillId: match.otherSharedSkill.id,
+                            skillTitle: match.otherSharedSkill.title,
+                            categoryName: match.otherSharedSkill.category.name,
+                            preferredLearningMethod: match.otherSharedSkill.preferredLearningMethod,
+                            ownerId: match.otherMember.id,
+                            ownerName: match.otherMember.fullName,
+                            ownerAvatarUrl: match.otherMember.avatarUrl,
+                            ownerOccupation: match.otherMember.occupation,
+                            requestType: 'REQUEST_TO_LEARN',
+                            matchId: match.id,
+                          })
+                        }
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Request to Learn
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
@@ -359,14 +369,14 @@ export function MatchDetailsPage() {
             })}
           </div>
 
-          <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-600">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-            <p>
-              <strong>Upcoming Steps:</strong> Messaging (STEP 07) and live session scheduling
-              (STEP 08) will connect directly to mutually accepted matches without changing your
-              credit balance during match acceptance.
-            </p>
-          </div>
+          {match.status === 'MUTUALLY_ACCEPTED' && (
+            <ArrangementSessionsAndVideosPanel
+              matchId={match.id}
+              skillId={match.mySharedSkill.id}
+              canSchedule={Boolean(match.isEligible)}
+              canShareVideo={Boolean(match.isEligible)}
+            />
+          )}
         </div>
       )}
 

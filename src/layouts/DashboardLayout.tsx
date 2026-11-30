@@ -34,6 +34,7 @@ import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { useAuthState, useLogoutMutation } from '@/features/auth/useAuth';
 import { useCreditWalletQuery } from '@/features/credits/useCreditsQuery';
+import { useUnreadMessagesCountQuery } from '@/features/messages/useConversationsQuery';
 import { useUnreadNotificationCountQuery } from '@/features/notifications/useNotificationsQuery';
 import { cn } from '@/lib/utils';
 
@@ -68,6 +69,9 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     title: 'Learning Management',
     items: [
       { label: 'Learning Requests', to: '/dashboard/learning-requests', icon: Inbox, end: false },
+      { label: 'Sessions', to: '/dashboard/sessions', icon: Calendar, end: false },
+      { label: 'Learning Videos', to: '/dashboard/videos', icon: Video, end: false },
+      { label: 'Messages', to: '/dashboard/messages', icon: MessageSquare, end: false },
       { label: 'My Learning', to: '/dashboard/my-learning', icon: GraduationCap, end: false },
       { label: 'My Teaching', to: '/dashboard/my-teaching', icon: Presentation, end: false },
     ],
@@ -89,13 +93,28 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
   },
 ];
 
-const UPCOMING_NAV_ITEMS = [
-  { label: 'Messages', icon: MessageSquare, step: 'STEP 07' },
-  { label: 'Sessions', icon: Calendar, step: 'STEP 08' },
-  { label: 'Learning Videos', icon: Video, step: 'STEP 09' },
-] as const;
-
 function getPageHeaderMeta(pathname: string): { title: string; breadcrumb: string } {
+  if (pathname === '/dashboard/sessions') {
+    return { title: 'Learning Sessions', breadcrumb: 'Sessions' };
+  }
+  if (pathname === '/dashboard/sessions/create') {
+    return { title: 'Schedule Learning Session', breadcrumb: 'Schedule Session' };
+  }
+  if (pathname.startsWith('/dashboard/sessions/')) {
+    return { title: 'Session Details', breadcrumb: 'Session Details' };
+  }
+  if (pathname === '/dashboard/videos/upload') {
+    return { title: 'Upload Learning Video', breadcrumb: 'Upload Video' };
+  }
+  if (pathname.startsWith('/dashboard/videos')) {
+    return { title: 'Learning Videos', breadcrumb: 'Learning Videos' };
+  }
+  if (pathname === '/dashboard/messages') {
+    return { title: 'Private Messages', breadcrumb: 'Messages' };
+  }
+  if (pathname.startsWith('/dashboard/messages/')) {
+    return { title: 'Private Conversation', breadcrumb: 'Messages' };
+  }
   if (pathname === '/dashboard/analytics') {
     return { title: 'Learning & Credit Analytics', breadcrumb: 'Analytics' };
   }
@@ -156,11 +175,13 @@ export function DashboardLayout() {
   const { user } = useAuthState();
   const logoutMutation = useLogoutMutation();
   const unreadQuery = useUnreadNotificationCountQuery();
+  const unreadMessagesQuery = useUnreadMessagesCountQuery();
   const walletQuery = useCreditWalletQuery();
   const location = useLocation();
   const navigate = useNavigate();
 
   const unreadCount = unreadQuery.data ?? 0;
+  const unreadMessagesCount = unreadMessagesQuery.data ?? 0;
   const availableCredits = walletQuery.data?.availableCredits ?? user?.creditBalance ?? 0;
   const pageMeta = getPageHeaderMeta(location.pathname);
 
@@ -229,7 +250,13 @@ export function DashboardLayout() {
                 )}
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const showUnread = item.to === '/dashboard/notifications' && unreadCount > 0;
+                  const badgeCount =
+                    item.to === '/dashboard/notifications'
+                      ? unreadCount
+                      : item.to === '/dashboard/messages'
+                        ? unreadMessagesCount
+                        : 0;
+                  const showUnread = badgeCount > 0;
                   return (
                     <NavLink
                       key={item.to}
@@ -252,8 +279,16 @@ export function DashboardLayout() {
                         {!compact && <span className="truncate">{item.label}</span>}
                       </span>
                       {!compact && showUnread && (
-                        <Badge variant="indigo" className="px-2 py-0 text-[11px]">
-                          {unreadCount > 99 ? '99+' : unreadCount}
+                        <Badge
+                          variant="indigo"
+                          className="px-2 py-0 text-[11px]"
+                          data-testid={
+                            item.to === '/dashboard/messages'
+                              ? 'sidebar-messages-unread-badge'
+                              : undefined
+                          }
+                        >
+                          {badgeCount > 99 ? '99+' : badgeCount}
                         </Badge>
                       )}
                     </NavLink>
@@ -262,38 +297,6 @@ export function DashboardLayout() {
               </div>
             ))}
           </nav>
-
-          <div className="space-y-1 border-t border-slate-100 pt-4">
-            {!compact && (
-              <p className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Upcoming Features
-              </p>
-            )}
-            {UPCOMING_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.label}
-                  aria-disabled="true"
-                  title={`${item.label} — unavailable until ${item.step}`}
-                  className={cn(
-                    'flex items-center rounded-xl py-2 text-sm text-slate-400 select-none',
-                    compact ? 'justify-center px-2' : 'justify-between px-3'
-                  )}
-                >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {!compact && <span className="truncate">{item.label}</span>}
-                  </span>
-                  {!compact && (
-                    <Badge variant="slate" className="px-2 py-0 text-[10px]">
-                      Soon
-                    </Badge>
-                  )}
-                </div>
-              );
-            })}
-          </div>
         </div>
 
         <div className="space-y-1.5 border-t border-slate-200 pt-4">
@@ -407,6 +410,24 @@ export function DashboardLayout() {
               <Coins className="h-3.5 w-3.5 text-indigo-600" />
               <span>{availableCredits}</span>
               <span className="hidden sm:inline">Credits</span>
+            </Link>
+
+            <Link
+              to="/dashboard/messages"
+              title="Private Messages"
+              aria-label="Private Messages"
+              data-testid="header-messages-link"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+            >
+              <MessageSquare className="h-4 w-4" />
+              {unreadMessagesCount > 0 && (
+                <span
+                  data-testid="header-messages-unread-badge"
+                  className="absolute -top-1 -right-1 inline-flex min-w-4.5 items-center justify-center rounded-full bg-indigo-600 px-1 py-0.5 text-[10px] leading-none font-bold text-white"
+                >
+                  {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
+                </span>
+              )}
             </Link>
 
             <NotificationBell />

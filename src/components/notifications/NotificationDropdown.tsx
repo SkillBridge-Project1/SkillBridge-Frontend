@@ -52,6 +52,24 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
       return;
     }
 
+    if (
+      notification.entityType === 'LEARNING_SESSION' &&
+      notification.entityId &&
+      UUID_REGEX.test(notification.entityId)
+    ) {
+      navigate(`/dashboard/sessions/${notification.entityId}`);
+      return;
+    }
+
+    if (
+      notification.entityType === 'LEARNING_VIDEO' &&
+      notification.entityId &&
+      UUID_REGEX.test(notification.entityId)
+    ) {
+      navigate(`/dashboard/videos/${notification.entityId}`);
+      return;
+    }
+
     navigate('/dashboard/notifications');
   }
 
