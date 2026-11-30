@@ -21,6 +21,8 @@ import {
   PanelLeftOpen,
   Presentation,
   Settings,
+  Shield,
+  Star,
   User,
   Video,
   X,
@@ -28,6 +30,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AnnouncementBanner } from '@/components/admin/AnnouncementBanner';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { UserAvatar } from '@/components/shared/UserAvatar';
@@ -71,6 +74,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       { label: 'Learning Requests', to: '/dashboard/learning-requests', icon: Inbox, end: false },
       { label: 'Sessions', to: '/dashboard/sessions', icon: Calendar, end: false },
       { label: 'Learning Videos', to: '/dashboard/videos', icon: Video, end: false },
+      { label: 'Reviews', to: '/dashboard/reviews', icon: Star, end: false },
       { label: 'Messages', to: '/dashboard/messages', icon: MessageSquare, end: false },
       { label: 'My Learning', to: '/dashboard/my-learning', icon: GraduationCap, end: false },
       { label: 'My Teaching', to: '/dashboard/my-teaching', icon: Presentation, end: false },
@@ -108,6 +112,9 @@ function getPageHeaderMeta(pathname: string): { title: string; breadcrumb: strin
   }
   if (pathname.startsWith('/dashboard/videos')) {
     return { title: 'Learning Videos', breadcrumb: 'Learning Videos' };
+  }
+  if (pathname === '/dashboard/reviews') {
+    return { title: 'Ratings & Reviews', breadcrumb: 'Reviews' };
   }
   if (pathname === '/dashboard/messages') {
     return { title: 'Private Messages', breadcrumb: 'Messages' };
@@ -300,6 +307,20 @@ export function DashboardLayout() {
         </div>
 
         <div className="space-y-1.5 border-t border-slate-200 pt-4">
+          {user?.role === 'ADMIN' ? (
+            <Link
+              to="/admin"
+              title={compact ? 'Admin Console' : undefined}
+              data-testid="sidebar-admin-console-link"
+              className={cn(
+                'flex items-center gap-3 rounded-xl py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50',
+                compact ? 'justify-center px-2' : 'px-3'
+              )}
+            >
+              <Shield className="h-4 w-4 shrink-0" />
+              {!compact && <span>Admin Console</span>}
+            </Link>
+          ) : null}
           <Link
             to="/"
             title={compact ? 'Back to Website' : undefined}
@@ -507,7 +528,8 @@ export function DashboardLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 p-4 sm:p-6 lg:p-8">
+          <AnnouncementBanner />
           <Outlet />
         </main>
       </div>
