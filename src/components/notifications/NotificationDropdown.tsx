@@ -70,6 +70,11 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
       return;
     }
 
+    if (notification.entityType === 'REVIEW') {
+      navigate('/dashboard/reviews');
+      return;
+    }
+
     navigate('/dashboard/notifications');
   }
 
