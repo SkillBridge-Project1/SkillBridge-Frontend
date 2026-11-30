@@ -46,6 +46,23 @@ export interface LearningRequestSkillSummary {
   };
 }
 
+export interface LearningRequestDisputeSummary {
+  id: string;
+  status: 'OPEN' | 'UNDER_REVIEW' | 'RESOLVED' | 'DISMISSED';
+  reason: string;
+  description: string | null;
+  evidenceSummary: string | null;
+  resolutionType:
+    | 'REFUND_TO_LEARNER'
+    | 'RELEASE_TO_PROVIDER'
+    | 'RESOLVED_WITHOUT_BALANCE_CHANGE'
+    | 'DISMISSED'
+    | null;
+  resolutionNote: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
 export interface LearningRequestView {
   id: string;
   requestType: LearningRequestType;
@@ -59,6 +76,7 @@ export interface LearningRequestView {
   creditStatus: CreditReservationStatus;
   cancellationReason: string | null;
   disputeReason: string | null;
+  dispute?: LearningRequestDisputeSummary | null;
   matchId: string | null;
   sender: LearningRequestParticipant;
   recipient: LearningRequestParticipant;
