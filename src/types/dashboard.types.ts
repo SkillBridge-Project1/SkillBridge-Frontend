@@ -11,6 +11,7 @@ import type {
 import type { MatchView } from './match.types';
 import type { NotificationType } from './notification.types';
 import type { LearningSessionView } from './session.types';
+import type { ReputationBadgeDefinition, ReviewView } from './review.types';
 import type { LearningMethod, SkillLevel, SkillType } from './skill.types';
 import type { LearningVideoView } from './video.types';
 
@@ -113,6 +114,16 @@ export interface DashboardOverview {
     completedCount: number;
     nextSession: LearningSessionView | null;
   };
+  reviews?: {
+    teachingAverageRating: number | null;
+    teachingReviewCount: number;
+    learningAverageRating: number | null;
+    learningReviewCount: number;
+    receivedCount: number;
+    writtenCount: number;
+    pendingEligibleCount: number;
+    badges: ReputationBadgeDefinition[];
+  };
   recentRequests: LearningRequestView[];
   recentMatches: MatchView[];
   recentTransactions: CreditTransaction[];
@@ -121,6 +132,7 @@ export interface DashboardOverview {
   upcomingSessions?: LearningSessionView[];
   continueWatching?: LearningVideoView[];
   recentVideos?: LearningVideoView[];
+  recentReviews?: ReviewView[];
 }
 
 export type DashboardAnalyticsRange = '7d' | '30d' | '90d' | 'custom';
