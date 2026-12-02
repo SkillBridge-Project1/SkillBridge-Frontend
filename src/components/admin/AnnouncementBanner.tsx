@@ -2,7 +2,7 @@ import { AlertTriangle, CheckCircle2, Info, Megaphone, X } from 'lucide-react';
 import {
   useAnnouncementsFeedQuery,
   useMarkAnnouncementReadMutation,
-} from '@/features/admin/useAdminQuery';
+} from '@/features/platform/usePlatformQuery';
 import { useAuthState } from '@/features/auth/useAuth';
 import type { AnnouncementSeverity } from '@/types/admin.types';
 
