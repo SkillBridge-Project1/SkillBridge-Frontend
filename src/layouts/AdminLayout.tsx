@@ -234,6 +234,12 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       {/* Desktop Sidebar */}
       <aside
         className={cn(
@@ -342,7 +348,7 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6">
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-6 focus:outline-none">
           <Outlet />
         </main>
       </div>
