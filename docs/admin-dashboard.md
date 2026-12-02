@@ -19,4 +19,4 @@
 ## 3. Member Integrations & Cache Safety
 - Account-scoped query keys (`adminKeys.scoped(adminId)`) automatically purge `['admin']` and `['announcements']` on logout, login, or password rotation.
 - Real-time `SocketProvider` subscriptions handle `admin:moderation-summary-updated`, `announcement:published`, `credit:adjusted`, `dispute:updated`, and `account:status-updated`.
-- Member UI adds confidential `ReportTargetModal` triggers on public profiles, skill details, and public video player pages, plus dashboard & public announcement banners and member-side dispute outcome visibility.
+- Public/member `AnnouncementBanner` uses standalone [`src/features/platform/usePlatformQuery.ts`](../src/features/platform/usePlatformQuery.ts) so guest pages do not download admin query hooks or admin bundle chunks, while confidential `ReportTargetModal` triggers remain scoped to authenticated member views.
