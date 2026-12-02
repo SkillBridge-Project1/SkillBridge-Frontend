@@ -13,7 +13,7 @@ Responsive React + TypeScript web application for **SkillBridge — Share Your S
 
 ## Repository
 
-- GitHub: `https://github.com/juyel66/Skill-Sharing-Frontend.git`
+- GitHub: `https://github.com/SkillBridge-Project1/SkillBridge-Frontend.git`
 - Default branch: `main`
 
 ## Environment Setup
