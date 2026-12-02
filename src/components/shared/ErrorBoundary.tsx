@@ -30,19 +30,31 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   public render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div
+          role="alert"
+          className="flex min-h-screen items-center justify-center bg-slate-50 px-4"
+        >
           <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
             <h1 className="text-xl font-bold text-slate-900">Something went wrong</h1>
             <p className="mt-2 text-sm text-slate-600">{this.state.message}</p>
-            <Button
-              className="mt-6"
-              onClick={() => {
-                this.setState({ hasError: false, message: '' });
-                window.location.href = '/';
-              }}
-            >
-              Return Home
-            </Button>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  this.setState({ hasError: false, message: '' });
+                }}
+              >
+                Try Again
+              </Button>
+              <Button
+                onClick={() => {
+                  this.setState({ hasError: false, message: '' });
+                  window.location.assign('/');
+                }}
+              >
+                Return Home
+              </Button>
+            </div>
           </div>
         </div>
       );
