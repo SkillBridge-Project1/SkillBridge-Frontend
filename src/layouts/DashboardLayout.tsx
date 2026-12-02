@@ -27,7 +27,8 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { SocketContext } from '@/features/socket/socketContext';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AnnouncementBanner } from '@/components/admin/AnnouncementBanner';
@@ -180,6 +181,7 @@ export function DashboardLayout() {
   const userMenuRef = useRef<HTMLDivElement | null>(null);
 
   const { user } = useAuthState();
+  const { connectionStatus } = useContext(SocketContext);
   const logoutMutation = useLogoutMutation();
   const unreadQuery = useUnreadNotificationCountQuery();
   const unreadMessagesQuery = useUnreadMessagesCountQuery();
@@ -352,6 +354,12 @@ export function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50/80 text-slate-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       {/* Desktop & Tablet Collapsible Sidebar */}
       <aside
         className={cn(
@@ -528,7 +536,20 @@ export function DashboardLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 p-4 sm:p-6 lg:p-8">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl flex-1 space-y-5 p-4 sm:p-6 lg:p-8 focus:outline-none"
+        >
+          {connectionStatus === 'reconnecting' ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-900"
+            >
+              Reconnecting live updates and messaging...
+            </div>
+          ) : null}
           <AnnouncementBanner />
           <Outlet />
         </main>
