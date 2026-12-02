@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { flushSync } from 'react-dom';
 import { adminKeys } from '@/features/admin/adminKeys';
 import { clearSession, setAuthUser, setSession } from '@/features/auth/authSlice';
 import { dashboardKeys } from '@/features/dashboard/dashboardKeys';
@@ -106,9 +107,16 @@ export function useLogoutMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: async () => {
+      // Cancel in-flight authenticated queries before revoking server session
+      await queryClient.cancelQueries();
+    },
     mutationFn: () => logoutUser(),
     onSettled: () => {
-      dispatch(clearSession());
+      // Commit session clear synchronously so protected layouts & query observers unmount before cache removal
+      flushSync(() => {
+        dispatch(clearSession());
+      });
       broadcastAuthClear();
       queryClient.removeQueries({ queryKey: authQueryKeys.myProfile });
       queryClient.removeQueries({ queryKey: matchKeys.all });
