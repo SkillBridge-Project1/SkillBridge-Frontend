@@ -35,6 +35,10 @@ npm run build      # Typecheck + production Vite bundle
 npm run preview    # Preview production bundle locally
 ```
 
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs lint and the production build (which includes the strict typecheck) on every push to `main` and every pull request.
+
 ## Current Development Status
 
 **STEP 01 Completed:** Complete 11-section responsive homepage, Explore Skills, Skill Detail, public information pages, and live Categories/Skills API integration.
