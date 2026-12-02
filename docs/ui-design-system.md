@@ -28,6 +28,11 @@
 - Every backend-connected view provides a loading skeleton, an explicit empty state, and a recoverable error state with retry action.
 - Zero fake statistics, fake user counts, or fake ratings are rendered.
 
+## Accessibility, Motion & Recovery Standards (STEP 11)
+- All three shells (`PublicLayout`, `DashboardLayout`, `AdminLayout`) include a `Skip to main content` link targeting `<main id="main-content" tabIndex={-1}>`.
+- Global `:focus-visible` `2px` `#4f46e5` outline styling and `@media (prefers-reduced-motion: reduce)` animation/scroll overrides live in `src/index.css`.
+- `ErrorBoundary` offers both `Try Again` reset and `Return Home` recovery, while `DashboardLayout` renders a polite live banner when Socket.IO reconnects.
+
 ## Administrator Console Design System (STEP 10 — `src/layouts/AdminLayout.tsx`, `src/components/admin/`)
 - **Separated Shell:** Dark slate sidebar (`bg-slate-950`) paired with a crisp light governance surface (`bg-slate-50`), indigo/violet brand accents, collapsible sidebar/mobile drawer, breadcrumb bar, pending moderation counter, notification bell, and admin profile menu.
 - **Reusable Primitives:** `AdminStatCard`, `AdminDataTable` (`overflow-x-auto` localized scrolling + server pagination), `AdminStatusBadge`, `AdminReasonModal`, `AdminAnalyticsCharts`, `AnnouncementBanner`, and `ReportTargetModal`.
