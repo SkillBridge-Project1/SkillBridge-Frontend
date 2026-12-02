@@ -7,14 +7,19 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { setMobileMenuOpen, toggleMobileMenu } from '@/app/uiSlice';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { UserAvatar } from '@/components/shared/UserAvatar';
-import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Button } from '@/components/ui/Button';
+
+const LazyNotificationBell = lazy(() =>
+  import('@/components/notifications/NotificationBell').then((m) => ({
+    default: m.NotificationBell,
+  }))
+);
 import { PRIMARY_NAV_ITEMS } from '@/constants/navigation';
 import { useAuthState, useLogoutMutation } from '@/features/auth/useAuth';
 import { useAppDispatch, useAppSelector } from '@/hooks/useAppStore';
@@ -113,7 +118,9 @@ export function Navbar() {
             </>
           ) : (
             <div className="flex items-center gap-2.5">
-              <NotificationBell />
+              <Suspense fallback={null}>
+                <LazyNotificationBell />
+              </Suspense>
               <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
@@ -187,7 +194,11 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
-          <NotificationBell />
+          {isAuthenticated ? (
+            <Suspense fallback={null}>
+              <LazyNotificationBell />
+            </Suspense>
+          ) : null}
           <button
             type="button"
             onClick={() => dispatch(toggleMobileMenu())}
