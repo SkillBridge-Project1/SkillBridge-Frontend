@@ -1,62 +1,152 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import { RouteSeoManager } from '@/components/shared/RouteSeoManager';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
-import { LoginPage } from '@/pages/auth/LoginPage';
-import { RegisterPage } from '@/pages/auth/RegisterPage';
-import { DashboardOverviewPage } from '@/pages/dashboard/DashboardOverviewPage';
-import { CreateSkillPage } from '@/pages/dashboard/CreateSkillPage';
-import { CreateSessionPage } from '@/pages/dashboard/CreateSessionPage';
-import { CreditsPage } from '@/pages/dashboard/CreditsPage';
-import { CreditTransactionsPage } from '@/pages/dashboard/CreditTransactionsPage';
-import { DashboardVideoWatchPage } from '@/pages/dashboard/DashboardVideoWatchPage';
-import { EditSkillPage } from '@/pages/dashboard/EditSkillPage';
-import { LearningRequestDetailsPage } from '@/pages/dashboard/LearningRequestDetailsPage';
-import { LearningRequestsPage } from '@/pages/dashboard/LearningRequestsPage';
-import { MatchDetailsPage } from '@/pages/dashboard/MatchDetailsPage';
-import { MatchesPage } from '@/pages/dashboard/MatchesPage';
-import { MessagesPage } from '@/pages/dashboard/MessagesPage';
-import { MyLearningPage } from '@/pages/dashboard/MyLearningPage';
-import { MySkillsPage } from '@/pages/dashboard/MySkillsPage';
-import { MyTeachingPage } from '@/pages/dashboard/MyTeachingPage';
-import { NotificationsPage } from '@/pages/dashboard/NotificationsPage';
-import { ProfilePage } from '@/pages/dashboard/ProfilePage';
-import { ReviewsDashboardPage } from '@/pages/dashboard/ReviewsDashboardPage';
-import { SessionDetailsPage } from '@/pages/dashboard/SessionDetailsPage';
-import { SessionsPage } from '@/pages/dashboard/SessionsPage';
-import { SettingsPage } from '@/pages/dashboard/SettingsPage';
-import { VideosLibraryPage } from '@/pages/dashboard/VideosLibraryPage';
-import { VideoUploadPage } from '@/pages/dashboard/VideoUploadPage';
+import {
+  AdminGuestOnlyRoute,
+  AdminProtectedRoute,
+  GuestOnlyRoute,
+  ProtectedRoute,
+} from '@/routes/RouteGuards';
 
+const LazyHomePage = lazy(() =>
+  import('@/pages/public/HomePage').then((m) => ({ default: m.HomePage }))
+);
+const LazyExploreSkillsPage = lazy(() =>
+  import('@/pages/public/ExploreSkillsPage').then((m) => ({ default: m.ExploreSkillsPage }))
+);
+const LazySkillDetailPage = lazy(() =>
+  import('@/pages/public/SkillDetailPage').then((m) => ({ default: m.SkillDetailPage }))
+);
+const LazyPublicLearningVideosPage = lazy(() =>
+  import('@/pages/public/PublicLearningVideosPage').then((m) => ({
+    default: m.PublicLearningVideosPage,
+  }))
+);
+const LazyPublicVideoPlayerPage = lazy(() =>
+  import('@/pages/public/PublicVideoPlayerPage').then((m) => ({
+    default: m.PublicVideoPlayerPage,
+  }))
+);
+const LazyPublicProfilePage = lazy(() =>
+  import('@/pages/public/PublicProfilePage').then((m) => ({ default: m.PublicProfilePage }))
+);
+const LazyHowItWorksPage = lazy(() =>
+  import('@/pages/public/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage }))
+);
+const LazyAboutPage = lazy(() =>
+  import('@/pages/public/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const LazyContactPage = lazy(() =>
+  import('@/pages/public/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const LazyPrivacyPolicyPage = lazy(() =>
+  import('@/pages/public/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const LazyTermsPage = lazy(() =>
+  import('@/pages/public/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const LazyNotFoundPage = lazy(() =>
+  import('@/pages/public/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+const LazyLoginPage = lazy(() =>
+  import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const LazyRegisterPage = lazy(() =>
+  import('@/pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+);
+
+const LazyDashboardLayout = lazy(() =>
+  import('@/layouts/DashboardLayout').then((m) => ({ default: m.DashboardLayout }))
+);
+const LazyDashboardOverviewPage = lazy(() =>
+  import('@/pages/dashboard/DashboardOverviewPage').then((m) => ({
+    default: m.DashboardOverviewPage,
+  }))
+);
+const LazyMyLearningPage = lazy(() =>
+  import('@/pages/dashboard/MyLearningPage').then((m) => ({ default: m.MyLearningPage }))
+);
+const LazyMyTeachingPage = lazy(() =>
+  import('@/pages/dashboard/MyTeachingPage').then((m) => ({ default: m.MyTeachingPage }))
+);
 const LazyAnalyticsPage = lazy(() =>
-  import('@/pages/dashboard/AnalyticsPage').then((mod) => ({ default: mod.AnalyticsPage }))
+  import('@/pages/dashboard/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
 );
 const LazyActivityPage = lazy(() =>
-  import('@/pages/dashboard/ActivityPage').then((mod) => ({ default: mod.ActivityPage }))
+  import('@/pages/dashboard/ActivityPage').then((m) => ({ default: m.ActivityPage }))
 );
-
-function RouteFallback() {
-  return (
-    <div className="space-y-4">
-      <Skeleton className="h-12 w-64 rounded-xl" />
-      <Skeleton className="h-64 w-full rounded-2xl" />
-    </div>
-  );
-}
-import { AboutPage } from '@/pages/public/AboutPage';
-import { ContactPage } from '@/pages/public/ContactPage';
-import { ExploreSkillsPage } from '@/pages/public/ExploreSkillsPage';
-import { HomePage } from '@/pages/public/HomePage';
-import { HowItWorksPage } from '@/pages/public/HowItWorksPage';
-import { NotFoundPage } from '@/pages/public/NotFoundPage';
-import { PrivacyPolicyPage } from '@/pages/public/PrivacyPolicyPage';
-import { PublicLearningVideosPage } from '@/pages/public/PublicLearningVideosPage';
-import { PublicProfilePage } from '@/pages/public/PublicProfilePage';
-import { PublicVideoPlayerPage } from '@/pages/public/PublicVideoPlayerPage';
-import { SkillDetailPage } from '@/pages/public/SkillDetailPage';
-import { TermsPage } from '@/pages/public/TermsPage';
-import { GuestOnlyRoute, ProtectedRoute, AdminGuestOnlyRoute, AdminProtectedRoute } from '@/routes/RouteGuards';
+const LazyProfilePage = lazy(() =>
+  import('@/pages/dashboard/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const LazyMySkillsPage = lazy(() =>
+  import('@/pages/dashboard/MySkillsPage').then((m) => ({ default: m.MySkillsPage }))
+);
+const LazyCreateSkillPage = lazy(() =>
+  import('@/pages/dashboard/CreateSkillPage').then((m) => ({ default: m.CreateSkillPage }))
+);
+const LazyEditSkillPage = lazy(() =>
+  import('@/pages/dashboard/EditSkillPage').then((m) => ({ default: m.EditSkillPage }))
+);
+const LazyMatchesPage = lazy(() =>
+  import('@/pages/dashboard/MatchesPage').then((m) => ({ default: m.MatchesPage }))
+);
+const LazyMatchDetailsPage = lazy(() =>
+  import('@/pages/dashboard/MatchDetailsPage').then((m) => ({ default: m.MatchDetailsPage }))
+);
+const LazyMessagesPage = lazy(() =>
+  import('@/pages/dashboard/MessagesPage').then((m) => ({ default: m.MessagesPage }))
+);
+const LazySessionsPage = lazy(() =>
+  import('@/pages/dashboard/SessionsPage').then((m) => ({ default: m.SessionsPage }))
+);
+const LazyCreateSessionPage = lazy(() =>
+  import('@/pages/dashboard/CreateSessionPage').then((m) => ({ default: m.CreateSessionPage }))
+);
+const LazySessionDetailsPage = lazy(() =>
+  import('@/pages/dashboard/SessionDetailsPage').then((m) => ({ default: m.SessionDetailsPage }))
+);
+const LazyVideosLibraryPage = lazy(() =>
+  import('@/pages/dashboard/VideosLibraryPage').then((m) => ({ default: m.VideosLibraryPage }))
+);
+const LazyVideoUploadPage = lazy(() =>
+  import('@/pages/dashboard/VideoUploadPage').then((m) => ({ default: m.VideoUploadPage }))
+);
+const LazyDashboardVideoWatchPage = lazy(() =>
+  import('@/pages/dashboard/DashboardVideoWatchPage').then((m) => ({
+    default: m.DashboardVideoWatchPage,
+  }))
+);
+const LazyReviewsDashboardPage = lazy(() =>
+  import('@/pages/dashboard/ReviewsDashboardPage').then((m) => ({
+    default: m.ReviewsDashboardPage,
+  }))
+);
+const LazyLearningRequestsPage = lazy(() =>
+  import('@/pages/dashboard/LearningRequestsPage').then((m) => ({
+    default: m.LearningRequestsPage,
+  }))
+);
+const LazyLearningRequestDetailsPage = lazy(() =>
+  import('@/pages/dashboard/LearningRequestDetailsPage').then((m) => ({
+    default: m.LearningRequestDetailsPage,
+  }))
+);
+const LazyCreditsPage = lazy(() =>
+  import('@/pages/dashboard/CreditsPage').then((m) => ({ default: m.CreditsPage }))
+);
+const LazyCreditTransactionsPage = lazy(() =>
+  import('@/pages/dashboard/CreditTransactionsPage').then((m) => ({
+    default: m.CreditTransactionsPage,
+  }))
+);
+const LazyNotificationsPage = lazy(() =>
+  import('@/pages/dashboard/NotificationsPage').then((m) => ({ default: m.NotificationsPage }))
+);
+const LazySettingsPage = lazy(() =>
+  import('@/pages/dashboard/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
 
 const LazyAdminLayout = lazy(() =>
   import('@/layouts/AdminLayout').then((m) => ({ default: m.AdminLayout }))
@@ -71,7 +161,9 @@ const LazyAdminMembersPage = lazy(() =>
   import('@/pages/admin/AdminMembersPage').then((m) => ({ default: m.AdminMembersPage }))
 );
 const LazyAdminMemberDetailsPage = lazy(() =>
-  import('@/pages/admin/AdminMemberDetailsPage').then((m) => ({ default: m.AdminMemberDetailsPage }))
+  import('@/pages/admin/AdminMemberDetailsPage').then((m) => ({
+    default: m.AdminMemberDetailsPage,
+  }))
 );
 const LazyAdminSkillsPage = lazy(() =>
   import('@/pages/admin/AdminSkillsPage').then((m) => ({ default: m.AdminSkillsPage }))
@@ -83,7 +175,9 @@ const LazyAdminMatchesPage = lazy(() =>
   import('@/pages/admin/AdminMatchesPage').then((m) => ({ default: m.AdminMatchesPage }))
 );
 const LazyAdminLearningRequestsPage = lazy(() =>
-  import('@/pages/admin/AdminLearningRequestsPage').then((m) => ({ default: m.AdminLearningRequestsPage }))
+  import('@/pages/admin/AdminLearningRequestsPage').then((m) => ({
+    default: m.AdminLearningRequestsPage,
+  }))
 );
 const LazyAdminCreditsPage = lazy(() =>
   import('@/pages/admin/AdminCreditsPage').then((m) => ({ default: m.AdminCreditsPage }))
@@ -104,20 +198,35 @@ const LazyAdminReportsPage = lazy(() =>
   import('@/pages/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage }))
 );
 const LazyAdminAnnouncementsPage = lazy(() =>
-  import('@/pages/admin/AdminAnnouncementsPage').then((m) => ({ default: m.AdminAnnouncementsPage }))
+  import('@/pages/admin/AdminAnnouncementsPage').then((m) => ({
+    default: m.AdminAnnouncementsPage,
+  }))
 );
 const LazyAdminAuditLogsPage = lazy(() =>
   import('@/pages/admin/AdminAuditLogsPage').then((m) => ({ default: m.AdminAuditLogsPage }))
 );
 const LazyAdminSystemHealthPage = lazy(() =>
-  import('@/pages/admin/AdminSystemHealthPage').then((m) => ({ default: m.AdminSystemHealthPage }))
+  import('@/pages/admin/AdminSystemHealthPage').then((m) => ({
+    default: m.AdminSystemHealthPage,
+  }))
 );
 const LazyAdminSettingsPage = lazy(() =>
   import('@/pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
 const LazyAdminProfileSecurityPage = lazy(() =>
-  import('@/pages/admin/AdminProfileSecurityPage').then((m) => ({ default: m.AdminProfileSecurityPage }))
+  import('@/pages/admin/AdminProfileSecurityPage').then((m) => ({
+    default: m.AdminProfileSecurityPage,
+  }))
 );
+
+function RouteFallback() {
+  return (
+    <div className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
+      <Skeleton className="h-10 w-64 rounded-xl" />
+      <Skeleton className="h-64 w-full rounded-2xl" />
+    </div>
+  );
+}
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -140,129 +249,104 @@ export function AppRouter() {
   return (
     <>
       <ScrollManager />
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/explore-skills" element={<ExploreSkillsPage />} />
-          <Route path="/skills/:id" element={<SkillDetailPage />} />
-          <Route path="/learning-videos" element={<PublicLearningVideosPage />} />
-          <Route path="/learning-videos/:id" element={<PublicVideoPlayerPage />} />
-          <Route path="/users/:id" element={<PublicProfilePage />} />
-          <Route path="/how-it-works" element={<HowItWorksPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-          <Route path="/terms-and-conditions" element={<TermsPage />} />
+      <RouteSeoManager />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<LazyHomePage />} />
+            <Route path="/explore-skills" element={<LazyExploreSkillsPage />} />
+            <Route path="/skills/:id" element={<LazySkillDetailPage />} />
+            <Route path="/learning-videos" element={<LazyPublicLearningVideosPage />} />
+            <Route path="/learning-videos/:id" element={<LazyPublicVideoPlayerPage />} />
+            <Route path="/users/:id" element={<LazyPublicProfilePage />} />
+            <Route path="/how-it-works" element={<LazyHowItWorksPage />} />
+            <Route path="/about" element={<LazyAboutPage />} />
+            <Route path="/contact" element={<LazyContactPage />} />
+            <Route path="/privacy-policy" element={<LazyPrivacyPolicyPage />} />
+            <Route path="/terms-and-conditions" element={<LazyTermsPage />} />
 
-          <Route element={<GuestOnlyRoute />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+            <Route element={<GuestOnlyRoute />}>
+              <Route path="/login" element={<LazyLoginPage />} />
+              <Route path="/register" element={<LazyRegisterPage />} />
+            </Route>
+
+            <Route path="*" element={<LazyNotFoundPage />} />
           </Route>
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-
-        <Route element={<ProtectedRoute allowedRoles={['MEMBER', 'ADMIN']} />}>
-          <Route path="/dashboard" element={<DashboardLayout />}>
-            <Route index element={<DashboardOverviewPage />} />
-            <Route path="my-learning" element={<MyLearningPage />} />
-            <Route path="my-teaching" element={<MyTeachingPage />} />
-            <Route
-              path="analytics"
-              element={
-                <Suspense fallback={<RouteFallback />}>
-                  <LazyAnalyticsPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="activity"
-              element={
-                <Suspense fallback={<RouteFallback />}>
-                  <LazyActivityPage />
-                </Suspense>
-              }
-            />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="my-skills" element={<MySkillsPage />} />
-            <Route path="my-skills/create" element={<CreateSkillPage />} />
-            <Route path="my-skills/:id/edit" element={<EditSkillPage />} />
-            <Route path="matches" element={<MatchesPage />} />
-            <Route path="matches/:id" element={<MatchDetailsPage />} />
-            <Route path="messages" element={<MessagesPage />} />
-            <Route path="messages/:conversationId" element={<MessagesPage />} />
-            <Route path="sessions" element={<SessionsPage />} />
-            <Route path="sessions/create" element={<CreateSessionPage />} />
-            <Route path="sessions/:id" element={<SessionDetailsPage />} />
-            <Route path="videos" element={<VideosLibraryPage defaultTab="shared" />} />
-            <Route path="videos/my-videos" element={<VideosLibraryPage defaultTab="my-videos" />} />
-            <Route path="videos/shared-with-me" element={<VideosLibraryPage defaultTab="shared" />} />
-            <Route path="videos/upload" element={<VideoUploadPage />} />
-            <Route path="videos/:id" element={<DashboardVideoWatchPage />} />
-            <Route path="reviews" element={<ReviewsDashboardPage />} />
-            <Route path="learning-requests" element={<LearningRequestsPage />} />
-            <Route path="learning-requests/:id" element={<LearningRequestDetailsPage />} />
-            <Route path="credits" element={<CreditsPage />} />
-            <Route path="credits/transactions" element={<CreditTransactionsPage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="settings" element={<SettingsPage />} />
+          <Route element={<ProtectedRoute allowedRoles={['MEMBER', 'ADMIN']} />}>
+            <Route path="/dashboard" element={<LazyDashboardLayout />}>
+              <Route index element={<LazyDashboardOverviewPage />} />
+              <Route path="my-learning" element={<LazyMyLearningPage />} />
+              <Route path="my-teaching" element={<LazyMyTeachingPage />} />
+              <Route path="analytics" element={<LazyAnalyticsPage />} />
+              <Route path="activity" element={<LazyActivityPage />} />
+              <Route path="profile" element={<LazyProfilePage />} />
+              <Route path="my-skills" element={<LazyMySkillsPage />} />
+              <Route path="my-skills/create" element={<LazyCreateSkillPage />} />
+              <Route path="my-skills/:id/edit" element={<LazyEditSkillPage />} />
+              <Route path="matches" element={<LazyMatchesPage />} />
+              <Route path="matches/:id" element={<LazyMatchDetailsPage />} />
+              <Route path="messages" element={<LazyMessagesPage />} />
+              <Route path="messages/:conversationId" element={<LazyMessagesPage />} />
+              <Route path="sessions" element={<LazySessionsPage />} />
+              <Route path="sessions/create" element={<LazyCreateSessionPage />} />
+              <Route path="sessions/:id" element={<LazySessionDetailsPage />} />
+              <Route path="videos" element={<LazyVideosLibraryPage defaultTab="shared" />} />
+              <Route path="videos/my-videos" element={<LazyVideosLibraryPage defaultTab="my-videos" />} />
+              <Route path="videos/shared-with-me" element={<LazyVideosLibraryPage defaultTab="shared" />} />
+              <Route path="videos/upload" element={<LazyVideoUploadPage />} />
+              <Route path="videos/:id" element={<LazyDashboardVideoWatchPage />} />
+              <Route path="reviews" element={<LazyReviewsDashboardPage />} />
+              <Route path="learning-requests" element={<LazyLearningRequestsPage />} />
+              <Route path="learning-requests/:id" element={<LazyLearningRequestDetailsPage />} />
+              <Route path="credits" element={<LazyCreditsPage />} />
+              <Route path="credits/transactions" element={<LazyCreditTransactionsPage />} />
+              <Route path="notifications" element={<LazyNotificationsPage />} />
+              <Route path="settings" element={<LazySettingsPage />} />
+            </Route>
           </Route>
-        </Route>
 
-        {/* Dedicated Lazy-Loaded Administrator Console */}
-        <Route element={<AdminGuestOnlyRoute />}>
-          <Route
-            path="/admin/login"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <LazyAdminLoginPage />
-              </Suspense>
-            }
-          />
-        </Route>
-
-        <Route element={<AdminProtectedRoute />}>
-          <Route
-            path="/admin"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <LazyAdminLayout />
-              </Suspense>
-            }
-          >
-            <Route index element={<Suspense fallback={<RouteFallback />}><LazyAdminOverviewPage /></Suspense>} />
-            <Route path="members" element={<Suspense fallback={<RouteFallback />}><LazyAdminMembersPage /></Suspense>} />
-            <Route path="members/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminMemberDetailsPage /></Suspense>} />
-            <Route path="skills" element={<Suspense fallback={<RouteFallback />}><LazyAdminSkillsPage /></Suspense>} />
-            <Route path="skills/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminSkillsPage /></Suspense>} />
-            <Route path="categories" element={<Suspense fallback={<RouteFallback />}><LazyAdminCategoriesPage /></Suspense>} />
-            <Route path="matches" element={<Suspense fallback={<RouteFallback />}><LazyAdminMatchesPage /></Suspense>} />
-            <Route path="matches/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminMatchesPage /></Suspense>} />
-            <Route path="learning-requests" element={<Suspense fallback={<RouteFallback />}><LazyAdminLearningRequestsPage /></Suspense>} />
-            <Route path="learning-requests/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminLearningRequestsPage /></Suspense>} />
-            <Route path="credits" element={<Suspense fallback={<RouteFallback />}><LazyAdminCreditsPage /></Suspense>} />
-            <Route path="credits/transactions" element={<Suspense fallback={<RouteFallback />}><LazyAdminCreditsPage /></Suspense>} />
-            <Route path="credits/adjustments" element={<Suspense fallback={<RouteFallback />}><LazyAdminCreditsPage /></Suspense>} />
-            <Route path="credits/members/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminCreditsPage /></Suspense>} />
-            <Route path="disputes" element={<Suspense fallback={<RouteFallback />}><LazyAdminDisputesPage /></Suspense>} />
-            <Route path="disputes/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminDisputesPage /></Suspense>} />
-            <Route path="sessions" element={<Suspense fallback={<RouteFallback />}><LazyAdminSessionsPage /></Suspense>} />
-            <Route path="sessions/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminSessionsPage /></Suspense>} />
-            <Route path="videos" element={<Suspense fallback={<RouteFallback />}><LazyAdminVideosPage /></Suspense>} />
-            <Route path="videos/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminVideosPage /></Suspense>} />
-            <Route path="reviews" element={<Suspense fallback={<RouteFallback />}><LazyAdminReviewsPage /></Suspense>} />
-            <Route path="reviews/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminReviewsPage /></Suspense>} />
-            <Route path="reports" element={<Suspense fallback={<RouteFallback />}><LazyAdminReportsPage /></Suspense>} />
-            <Route path="reports/:id" element={<Suspense fallback={<RouteFallback />}><LazyAdminReportsPage /></Suspense>} />
-            <Route path="announcements" element={<Suspense fallback={<RouteFallback />}><LazyAdminAnnouncementsPage /></Suspense>} />
-            <Route path="audit-logs" element={<Suspense fallback={<RouteFallback />}><LazyAdminAuditLogsPage /></Suspense>} />
-            <Route path="system-health" element={<Suspense fallback={<RouteFallback />}><LazyAdminSystemHealthPage /></Suspense>} />
-            <Route path="settings" element={<Suspense fallback={<RouteFallback />}><LazyAdminSettingsPage /></Suspense>} />
-            <Route path="settings/security" element={<Suspense fallback={<RouteFallback />}><LazyAdminProfileSecurityPage initialSection="security" /></Suspense>} />
-            <Route path="profile" element={<Suspense fallback={<RouteFallback />}><LazyAdminProfileSecurityPage initialSection="profile" /></Suspense>} />
+          {/* Dedicated Lazy-Loaded Administrator Console */}
+          <Route element={<AdminGuestOnlyRoute />}>
+            <Route path="/admin/login" element={<LazyAdminLoginPage />} />
           </Route>
-        </Route>
-      </Routes>
+
+          <Route element={<AdminProtectedRoute />}>
+            <Route path="/admin" element={<LazyAdminLayout />}>
+              <Route index element={<LazyAdminOverviewPage />} />
+              <Route path="members" element={<LazyAdminMembersPage />} />
+              <Route path="members/:id" element={<LazyAdminMemberDetailsPage />} />
+              <Route path="skills" element={<LazyAdminSkillsPage />} />
+              <Route path="skills/:id" element={<LazyAdminSkillsPage />} />
+              <Route path="categories" element={<LazyAdminCategoriesPage />} />
+              <Route path="matches" element={<LazyAdminMatchesPage />} />
+              <Route path="matches/:id" element={<LazyAdminMatchesPage />} />
+              <Route path="learning-requests" element={<LazyAdminLearningRequestsPage />} />
+              <Route path="learning-requests/:id" element={<LazyAdminLearningRequestsPage />} />
+              <Route path="credits" element={<LazyAdminCreditsPage />} />
+              <Route path="credits/transactions" element={<LazyAdminCreditsPage />} />
+              <Route path="credits/adjustments" element={<LazyAdminCreditsPage />} />
+              <Route path="credits/members/:id" element={<LazyAdminCreditsPage />} />
+              <Route path="disputes" element={<LazyAdminDisputesPage />} />
+              <Route path="disputes/:id" element={<LazyAdminDisputesPage />} />
+              <Route path="sessions" element={<LazyAdminSessionsPage />} />
+              <Route path="sessions/:id" element={<LazyAdminSessionsPage />} />
+              <Route path="videos" element={<LazyAdminVideosPage />} />
+              <Route path="videos/:id" element={<LazyAdminVideosPage />} />
+              <Route path="reviews" element={<LazyAdminReviewsPage />} />
+              <Route path="reviews/:id" element={<LazyAdminReviewsPage />} />
+              <Route path="reports" element={<LazyAdminReportsPage />} />
+              <Route path="reports/:id" element={<LazyAdminReportsPage />} />
+              <Route path="announcements" element={<LazyAdminAnnouncementsPage />} />
+              <Route path="audit-logs" element={<LazyAdminAuditLogsPage />} />
+              <Route path="system-health" element={<LazyAdminSystemHealthPage />} />
+              <Route path="settings" element={<LazyAdminSettingsPage />} />
+              <Route path="settings/security" element={<LazyAdminProfileSecurityPage initialSection="security" />} />
+              <Route path="profile" element={<LazyAdminProfileSecurityPage initialSection="profile" />} />
+            </Route>
+          </Route>
+        </Routes>
+      </Suspense>
     </>
   );
 }
