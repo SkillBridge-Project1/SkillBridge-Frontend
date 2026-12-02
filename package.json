@@ -2,6 +2,9 @@
   "name": "skillbridge-frontend",
   "version": "1.0.0",
   "description": "SkillBridge peer-to-peer skill-sharing and learning platform web client",
+  "engines": {
+    "node": ">=20.19.0 <25.0.0"
+  },
   "private": true,
   "type": "module",
   "scripts": {
