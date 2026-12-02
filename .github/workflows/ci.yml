@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   verify:
-    name: Lint & build
+    name: Lint, test & build
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -28,5 +28,6 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       # `build` runs `tsc -b` before `vite build`, so this is also the typecheck.
       - run: npm run build

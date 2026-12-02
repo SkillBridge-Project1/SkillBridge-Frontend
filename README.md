@@ -31,13 +31,14 @@ npm install
 npm run dev        # Start Vite dev server at http://localhost:5173
 npm run typecheck  # Strict TypeScript check
 npm run lint       # Run ESLint
+npm test           # Run the Vitest suite once (npm run test:watch to re-run on change)
 npm run build      # Typecheck + production Vite bundle
 npm run preview    # Preview production bundle locally
 ```
 
 ## Continuous Integration
 
-`.github/workflows/ci.yml` runs lint and the production build (which includes the strict typecheck) on every push to `main` and every pull request.
+`.github/workflows/ci.yml` runs lint, the Vitest suite and the production build (which includes the strict typecheck) on every push to `main` and every pull request.
 
 ## Current Development Status
 
