@@ -1,83 +1,54 @@
-export interface WorkflowStep {
-  stepNumber: string;
+export interface HomeListItem {
   title: string;
   description: string;
-  icon: 'user-plus' | 'share' | 'sparkles' | 'video';
 }
 
-export const HOW_IT_WORKS_STEPS: WorkflowStep[] = [
+export const HOW_IT_WORKS_STEPS: HomeListItem[] = [
   {
-    stepNumber: '01',
-    title: 'Create Your Profile',
-    description:
-      'Set up your learner and contributor profile with your background, availability, and learning goals.',
-    icon: 'user-plus',
+    title: 'Create your profile',
+    description: 'Add your background, when you are free and what you want to get better at',
   },
   {
-    stepNumber: '02',
-    title: 'Share Your Skills',
-    description:
-      'List the topics you can guide others through alongside the new skills you want to learn.',
-    icon: 'share',
+    title: 'List your skills',
+    description: 'Post the skills you can teach next to the ones you want to learn',
   },
   {
-    stepNumber: '03',
-    title: 'Find Your Match',
+    title: 'Get matched',
     description:
-      'Connect through two-way reciprocal skill matches or send a one-way learning request using credits.',
-    icon: 'sparkles',
+      'SkillBridge pairs you with members who need your skill and have the one you want, or you can send a request with credits',
   },
   {
-    stepNumber: '04',
-    title: 'Learn Together',
-    description:
-      'Schedule a session, collaborate over live meetings, and grow your knowledge without monetary cost.',
-    icon: 'video',
+    title: 'Learn together',
+    description: 'Schedule a session, meet online and review each other afterwards',
   },
 ];
 
-export interface BenefitItem {
-  title: string;
-  description: string;
-  icon: 'wallet' | 'git-compare' | 'book-open' | 'calendar-clock' | 'users' | 'globe';
-}
-
-export const WHY_SKILLBRIDGE_ITEMS: BenefitItem[] = [
+export const WHY_SKILLBRIDGE_ITEMS: HomeListItem[] = [
   {
-    title: 'Free Skill Learning',
-    description:
-      'No paid courses, subscriptions, or paywalls. Knowledge grows when people share what they know.',
-    icon: 'wallet',
+    title: 'Free to use',
+    description: 'No courses to buy, no subscriptions and no payment details',
   },
   {
-    title: 'Automatic Skill Matching',
+    title: 'Matches found for you',
     description:
-      'Discover reciprocal peers who want to learn your strengths and can teach what you are looking for.',
-    icon: 'git-compare',
+      'List what you teach and what you want to learn, and SkillBridge finds members whose skills mirror yours',
   },
   {
-    title: 'Knowledge Exchange',
-    description:
-      'Practical peer-to-peer sessions focused on real projects, feedback, and hands-on understanding.',
-    icon: 'book-open',
+    title: 'Practical sessions',
+    description: 'Learn from people doing the work, with real projects, feedback and hands-on help',
   },
   {
-    title: 'Flexible Learning Sessions',
-    description:
-      'Coordinate times that work around university classes, freelance deadlines, or full-time jobs.',
-    icon: 'calendar-clock',
+    title: 'Fits around your week',
+    description: 'Schedule sessions around classes, freelance deadlines or a full-time job',
   },
   {
-    title: 'Community Collaboration',
-    description:
-      'Built for students, freelancers, professionals, and hobbyists who value mutual growth.',
-    icon: 'users',
+    title: 'Open to everyone',
+    description: 'Students, freelancers, professionals and hobbyists learn side by side',
   },
   {
-    title: 'Learning Opportunities for Everyone',
+    title: 'Learn without a swap',
     description:
-      'Even if you do not have an immediate reciprocal match, credit-based requests keep learning accessible.',
-    icon: 'globe',
+      'A credit request lets you learn from anyone who teaches the skill, even without a direct match',
   },
 ];
 
@@ -92,42 +63,42 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'what-is-skillbridge',
     question: 'What is SkillBridge?',
     answer:
-      'SkillBridge is a peer-to-peer skill-sharing and learning platform where members teach what they know and learn new skills from others without monetary payments.',
+      'SkillBridge is a peer-to-peer skill-sharing platform where members teach what they know and learn new skills from others, without paying money.',
   },
   {
     id: 'is-skillbridge-free',
     question: 'Is SkillBridge free to use?',
     answer:
-      'Yes. SkillBridge does not charge money or use payment gateways. Learning happens through direct two-way skill swaps or internal learning credits.',
+      'Yes. SkillBridge does not charge money or use payment gateways. Learning happens through direct two-way skill swaps or learning credits.',
   },
   {
     id: 'how-matching-works',
     question: 'How does skill matching work?',
     answer:
-      'When you list skills you can share and skills you want to learn, SkillBridge highlights peers whose offerings complement yours — for example, a developer teaching Web Development to a designer who teaches Graphic Design.',
+      'When you list the skills you can share and the skills you want to learn, SkillBridge finds members whose skills complement yours, for example a developer who teaches web development to a designer who teaches graphic design.',
   },
   {
     id: 'learn-without-teaching',
     question: 'Can I learn without teaching another skill?',
     answer:
-      'Yes. If a provider does not need the skill you offer, you can send a one-way learning request using internal learning credits instead of a direct reciprocal swap.',
+      'Yes. If a teacher does not need a skill you offer, you can send a one-way learning request paid with credits instead of a direct swap.',
   },
   {
     id: 'how-credits-work',
     question: 'How does the credit system work?',
     answer:
-      'Learning credits are internal platform points — never real currency. You earn credits by helping others in completed learning sessions and spend credits when requesting one-way sessions according to platform rules.',
+      'Credits are platform points, not money. Every new member starts with 100 credits. A one-way request uses 20, and the teacher receives them once you both confirm the session took place.',
   },
   {
     id: 'how-sessions-conducted',
     question: 'How are learning sessions conducted?',
     answer:
-      'Once a request or match is accepted, members schedule a session time and meet online (for example via Google Meet links) or collaborate using shared learning resources.',
+      'Once a request or match is accepted, members schedule a time and meet online, usually with a Google Meet link, or work through shared learning resources together.',
   },
   {
     id: 'who-can-join',
     question: 'Who can join SkillBridge?',
     answer:
-      'Students, freelancers, job holders, working professionals, and hobbyists who want to share practical knowledge and learn collaboratively are welcome.',
+      'Students, freelancers, professionals and hobbyists who want to share practical knowledge and learn from each other.',
   },
 ];

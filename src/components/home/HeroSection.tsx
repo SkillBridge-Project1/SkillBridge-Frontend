@@ -1,8 +1,89 @@
-import { ArrowLeftRight, ArrowRight, BookOpen, Search, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { cn } from '@/lib/utils';
+import { BridgeArc } from './BridgeArc';
+
+interface ExchangeCardProps {
+  initials: string;
+  name: string;
+  role: string;
+  teaches: string;
+  wantsToLearn: string;
+  className?: string;
+}
+
+/** An index card from the notice board: what one member teaches and wants to learn. */
+function ExchangeCard({ initials, name, role, teaches, wantsToLearn, className }: ExchangeCardProps) {
+  return (
+    <article
+      className={cn(
+        'w-full max-w-[17rem] rounded-xl border border-ink-strong/8 bg-paper-card p-5',
+        'shadow-[0_1px_2px_rgba(31,27,22,0.05),0_8px_24px_rgba(31,27,22,0.06)]',
+        className
+      )}
+    >
+      <div className="flex items-center gap-3 border-b border-indigo-600/25 pb-4">
+        <span
+          aria-hidden="true"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper-raised text-xs font-medium text-ink-soft"
+        >
+          {initials}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-ink-strong">{name}</p>
+          <p className="truncate text-xs text-ink-faint">{role}</p>
+        </div>
+      </div>
+      <dl className="mt-4 space-y-3">
+        <div>
+          <dt className="text-xs text-ink-faint">Teaches</dt>
+          <dd className="mt-0.5 text-[15px] font-medium text-ink-strong">{teaches}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-faint">Wants to learn</dt>
+          <dd className="mt-0.5 text-[15px] text-ink-soft">{wantsToLearn}</dd>
+        </div>
+      </dl>
+    </article>
+  );
+}
+
+/** The hero's moment: one mutual match between two demo members' real skills. */
+function MatchPreview() {
+  return (
+    <figure
+      aria-label="Example match: Arjun teaches TypeScript and React and wants to learn Figma, Sadia teaches Figma and wants to learn React"
+      className="mx-auto flex w-full max-w-sm flex-col xl:max-w-none xl:flex-row xl:items-center xl:justify-center"
+    >
+      <ExchangeCard
+        initials="AM"
+        name="Arjun Mehta"
+        role="Full-stack developer"
+        teaches="TypeScript & React"
+        wantsToLearn="Figma prototyping"
+        className="-rotate-2 self-start xl:-translate-y-6 xl:self-auto"
+      />
+
+      <figcaption className="flex items-center gap-2 self-center py-2 xl:flex-col xl:gap-1 xl:px-1 xl:py-0">
+        <BridgeArc orientation="vertical" className="xl:hidden" />
+        <BridgeArc className="hidden xl:block" />
+        <span className="text-xs text-ink-soft">Mutual match</span>
+      </figcaption>
+
+      <ExchangeCard
+        initials="SR"
+        name="Sadia Rahman"
+        role="UX researcher"
+        teaches="Figma design systems"
+        wantsToLearn="React fundamentals"
+        className="rotate-[1.5deg] self-end xl:translate-y-6 xl:self-auto"
+      />
+    </figure>
+  );
+}
 
 export function HeroSection() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -11,150 +92,55 @@ export function HeroSection() {
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = searchQuery.trim();
-    if (trimmed) {
-      navigate(`/explore-skills?search=${encodeURIComponent(trimmed)}`);
-      return;
-    }
-    navigate('/explore-skills');
+    navigate(trimmed ? `/explore-skills?search=${encodeURIComponent(trimmed)}` : '/explore-skills');
   }
 
   return (
-    <section className="relative overflow-hidden border-b border-slate-200/80 bg-slate-50/70">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-indigo-100/70 blur-3xl sm:h-96 sm:w-96"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 left-0 h-64 w-64 rounded-full bg-violet-100/60 blur-3xl sm:h-80 sm:w-80"
-      />
+    <section className="mx-auto grid max-w-7xl items-center gap-16 px-4 pt-12 pb-12 sm:px-6 sm:pt-16 lg:grid-cols-2 lg:gap-12 lg:px-8 lg:pt-28 lg:pb-12">
+      <div className="max-w-xl">
+        <h1 className="font-display text-[2.75rem] leading-[1.06] tracking-[-0.02em] text-balance text-ink-strong sm:text-[3.5rem] sm:leading-[1.05] sm:tracking-[-0.03em]">
+          Teach what you know, learn what you need
+        </h1>
+        <p className="mt-6 max-w-[36rem] text-lg leading-[1.65] text-ink-soft">
+          SkillBridge matches you with people who want your skill and have the one you&rsquo;re
+          after. No match yet? Teach for credits and spend them to learn. No money changes hands.
+        </p>
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-24">
-        <div className="min-w-0 space-y-7 lg:col-span-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-2xs">
-            <Sparkles className="h-3.5 w-3.5 text-violet-600" />
-            Peer-to-Peer Skill Sharing &middot; Zero Monetary Cost
+        <form
+          onSubmit={handleSearchSubmit}
+          role="search"
+          aria-label="Search skills"
+          className="mt-10 flex max-w-md gap-2"
+        >
+          <div className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 stroke-[1.5] text-ink-faint"
+            />
+            <Input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search skills"
+              aria-label="Search skills by keyword"
+              className="h-12 border-ink-strong/12 bg-paper-card pl-10 text-[15px] text-ink-strong placeholder:text-ink-faint focus-visible:border-indigo-600"
+            />
           </div>
+          <Button type="submit" className="h-12 px-5 font-medium transition-colors ease-out-soft">
+            Search
+          </Button>
+        </form>
 
-          <div className="space-y-4">
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.25rem] lg:leading-[1.1]">
-              Share Your Skills.{' '}
-              <span className="text-indigo-600">Learn Something New.</span>
-            </h1>
-            <p className="max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              Connect with people, exchange knowledge, and discover new opportunities to learn
-              without spending money.
-            </p>
-          </div>
-
-          <form
-            onSubmit={handleSearchSubmit}
-            className="flex max-w-xl flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:flex-row sm:items-center"
-            role="search"
-            aria-label="Search skills"
-          >
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search skills like TypeScript, Figma, Spanish..."
-                aria-label="Search skills by keyword"
-                className="border-0 bg-transparent pl-10 shadow-none focus-visible:ring-0"
-              />
-            </div>
-            <Button type="submit" size="md" className="shrink-0">
-              Find Skills
-            </Button>
-          </form>
-
-          <div className="flex flex-wrap items-center gap-3.5">
-            <Button asChild size="lg">
-              <Link to="/explore-skills">
-                Explore Skills
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="lg">
-              <Link to="/dashboard/my-skills/create">Start Sharing</Link>
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs font-medium text-slate-500">
-            <span className="inline-flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-indigo-600" />
-              Built for students, freelancers &amp; professionals
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <ArrowLeftRight className="h-4 w-4 text-violet-600" />
-              Reciprocal swaps &amp; internal learning credits
-            </span>
-          </div>
-        </div>
-
-        <div className="min-w-0 lg:col-span-5">
-          <div className="relative mx-auto max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-lg sm:p-7">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-                  Skill Exchange Model
-                </p>
-                <p className="mt-0.5 text-sm font-bold text-slate-900">
-                  Mutual Peer Collaboration
-                </p>
-              </div>
-              <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-                No Payments
-              </span>
-            </div>
-
-            <div className="mt-5 space-y-4">
-              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wide text-indigo-700">
-                    Can Teach
-                  </span>
-                  <BookOpen className="h-4 w-4 text-indigo-600" />
-                </div>
-                <p className="mt-1.5 text-sm font-semibold text-slate-900">
-                  Web Development &amp; TypeScript
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  1-on-1 code walkthroughs and project feedback
-                </p>
-              </div>
-
-              <div className="flex items-center justify-center">
-                <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700">
-                  <ArrowLeftRight className="h-3.5 w-3.5 text-violet-600" />
-                  Direct Two-Way Exchange
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-violet-100 bg-violet-50/50 p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wide text-violet-700">
-                    Learns In Return
-                  </span>
-                  <Sparkles className="h-4 w-4 text-violet-600" />
-                </div>
-                <p className="mt-1.5 text-sm font-semibold text-slate-900">
-                  Graphic Design &amp; Visual Systems
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  Typography, color balance, and brand layouts
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 rounded-xl bg-slate-900 px-4 py-3 text-xs text-slate-200">
-              <span className="font-semibold text-white">No direct match?</span> Use internal
-              learning credits to request a one-way session anytime.
-            </div>
-          </div>
-        </div>
+        <Link
+          to="/dashboard/my-skills/create"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-indigo-700 transition-colors ease-out-soft hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+        >
+          Or share a skill you can teach
+          <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+        </Link>
       </div>
+
+      <MatchPreview />
     </section>
   );
 }
