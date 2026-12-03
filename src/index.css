@@ -6,6 +6,17 @@
   --color-brand-primary: #4f46e5;
   --color-brand-secondary: #7c3aed;
   --color-ink-primary: #0f172a;
+
+  /* Warm "paper" ramp for the public landing surfaces: a campus notice board of
+     index cards, with the brand indigo kept as the single accent. */
+  --font-display: 'Newsreader', ui-serif, Georgia, 'Times New Roman', serif;
+  --color-paper: #f7f4ee;
+  --color-paper-card: #fdfbf7;
+  --color-paper-raised: #efe9df;
+  --color-ink-strong: #1f1b16;
+  --color-ink-soft: #5e554a;
+  --color-ink-faint: #706759;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {

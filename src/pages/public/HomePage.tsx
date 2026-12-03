@@ -11,7 +11,7 @@ import { WhySkillBridgeSection } from '@/components/home/WhySkillBridgeSection';
 
 export function HomePage() {
   return (
-    <>
+    <div className="bg-paper">
       <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
         <AnnouncementBanner publicOnly />
       </div>
@@ -24,6 +24,6 @@ export function HomePage() {
       <WhySkillBridgeSection />
       <FaqSection />
       <CtaSection />
-    </>
+    </div>
   );
 }
