@@ -1,74 +1,61 @@
-import { Coins, Check, Send, ShieldCheck, Video } from 'lucide-react';
+import type { HomeListItem } from '@/constants/homeContent';
 
-const CREDIT_STEPS = [
+const CREDIT_STEPS: HomeListItem[] = [
   {
     title: 'Send a learning request',
-    description: 'Browse skills you want to learn and send a one-way request to a provider.',
-    icon: Send,
+    description: 'Pick a skill and ask its teacher for a one-way session',
   },
   {
-    title: 'Receive acceptance from a skill provider',
-    description: 'The provider reviews your request and confirms a suitable session schedule.',
-    icon: Check,
+    title: 'Get accepted',
+    description: 'The teacher accepts and you agree on a time',
   },
   {
-    title: 'Complete a learning session',
-    description: 'Meet online, collaborate on the topic, and wrap up the session together.',
-    icon: Video,
+    title: 'Learn together',
+    description: 'Meet online and work through the topic',
   },
   {
-    title: 'Earn or spend learning credits according to platform rules',
-    description:
-      'Teaching sessions builds your credit balance so you can request sessions whenever needed.',
-    icon: Coins,
+    title: 'Credits move when you are done',
+    description: '20 credits go from the learner to the teacher once you both confirm the session',
   },
 ];
 
 export function CreditLearningSection() {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-      <div className="grid items-center gap-12 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            Credit-Based Learning
-          </p>
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900">
-            Learn Even Without a Direct Skill Swap
+    <section className="border-t border-ink-strong/8">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-28">
+        <div className="lg:col-span-5">
+          <h2 className="font-display text-[2rem] leading-[1.15] tracking-[-0.01em] text-ink-strong sm:text-4xl sm:leading-[1.12]">
+            Learn even without a direct skill swap
           </h2>
-          <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-            You do not always need an exact two-way match to start learning. SkillBridge supports
-            one-way learning requests powered by internal learning credits.
+          <p className="mt-3 text-base leading-relaxed text-ink-soft">
+            You don&rsquo;t need a perfect two-way match to start. Send a one-way request paid with
+            credits, and earn credits back whenever you teach.
           </p>
-
-          <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
-            <p className="text-sm leading-relaxed text-indigo-950">
-              <strong>Internal learning points only:</strong> Credits are non-monetary platform
-              points used solely to keep peer contributions fair and balanced — never real money.
-            </p>
-          </div>
+          <dl className="mt-8 space-y-4 border-t border-ink-strong/10 pt-6 text-sm">
+            <div>
+              <dt className="text-ink-faint">Starting balance</dt>
+              <dd className="mt-1 text-ink-strong">
+                <span className="tabular-nums">100</span> credits for every new member
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-faint">What credits are</dt>
+              <dd className="mt-1 text-ink-strong">Platform points, not money. You can&rsquo;t buy or cash them out</dd>
+            </div>
+          </dl>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-          {CREDIT_STEPS.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-slate-200 bg-white p-5 transition-colors hover:border-indigo-200"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="text-xs font-bold text-slate-400">Step {idx + 1}</span>
-                </div>
-                <h3 className="mt-4 text-base font-bold text-slate-900">{item.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{item.description}</p>
+        <ol className="divide-y divide-ink-strong/10 border-y border-ink-strong/10 lg:col-span-6 lg:col-start-7">
+          {CREDIT_STEPS.map((step, index) => (
+            <li key={step.title} className="flex gap-5 py-5">
+              <span className="w-5 shrink-0 text-sm tabular-nums text-ink-faint">{index + 1}</span>
+              <div>
+                <h3 className="text-base font-medium text-ink-strong">{step.title}</h3>
+                <p className="mt-1 text-sm leading-6 text-ink-soft">{step.description}</p>
               </div>
-            );
-          })}
-        </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
