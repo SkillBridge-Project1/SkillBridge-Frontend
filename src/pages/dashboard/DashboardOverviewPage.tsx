@@ -111,7 +111,6 @@ export function DashboardOverviewPage() {
           value={overview.credits.availableCredits}
           hint={`${overview.credits.reservedCredits} reserved • ${overview.credits.totalOwnedCredits} total`}
           icon={Coins}
-          tone="indigo"
           to="/dashboard/credits"
         />
         <DashboardStatCard
@@ -119,7 +118,6 @@ export function DashboardOverviewPage() {
           value={overview.skills.totalSharedSkills}
           hint={`${overview.skills.activeSkills} active • ${overview.skills.totalNeededSkills} needed`}
           icon={BookOpenCheck}
-          tone="violet"
           to="/dashboard/my-skills"
         />
         <DashboardStatCard
@@ -127,7 +125,6 @@ export function DashboardOverviewPage() {
           value={overview.matches.activeMatches}
           hint={`${overview.matches.mutuallyAcceptedMatches} mutually accepted`}
           icon={GitCompare}
-          tone="emerald"
           to="/dashboard/matches"
         />
         <DashboardStatCard
@@ -135,7 +132,6 @@ export function DashboardOverviewPage() {
           value={overview.learning.activeArrangements}
           hint={`${overview.learning.activeLearningArrangements} learning • ${overview.learning.activeTeachingArrangements} teaching`}
           icon={Inbox}
-          tone="amber"
           to="/dashboard/learning-requests"
         />
       </div>
@@ -147,7 +143,6 @@ export function DashboardOverviewPage() {
           value={overview.learning.totalPendingRequests}
           hint={`${overview.learning.incomingPendingRequests} incoming • ${overview.learning.outgoingPendingRequests} outgoing`}
           icon={Clock}
-          tone="slate"
           to="/dashboard/learning-requests"
         />
         <DashboardStatCard
@@ -155,7 +150,6 @@ export function DashboardOverviewPage() {
           value={overview.learning.completedLearningArrangements}
           hint="Verified as learner"
           icon={GraduationCap}
-          tone="indigo"
           to="/dashboard/my-learning"
         />
         <DashboardStatCard
@@ -163,7 +157,6 @@ export function DashboardOverviewPage() {
           value={overview.learning.completedTeachingArrangements}
           hint="Verified as provider"
           icon={Presentation}
-          tone="emerald"
           to="/dashboard/my-teaching"
         />
         <DashboardStatCard
@@ -171,7 +164,6 @@ export function DashboardOverviewPage() {
           value={overview.notifications.unreadCount}
           hint="Live account alerts"
           icon={Bell}
-          tone="rose"
           to="/dashboard/notifications"
         />
       </div>

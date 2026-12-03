@@ -157,7 +157,6 @@ export function AnalyticsPage() {
               value={analytics?.summary.completedLearningCount ?? 0}
               hint={`${analytics?.summary.requestsSentCount ?? 0} requests sent`}
               icon={GraduationCap}
-              tone="indigo"
               isLoading={analyticsQuery.isLoading}
             />
             <DashboardStatCard
@@ -165,7 +164,6 @@ export function AnalyticsPage() {
               value={analytics?.summary.completedTeachingCount ?? 0}
               hint={`${analytics?.summary.requestsReceivedCount ?? 0} requests received`}
               icon={Presentation}
-              tone="violet"
               isLoading={analyticsQuery.isLoading}
             />
             <DashboardStatCard
@@ -173,7 +171,6 @@ export function AnalyticsPage() {
               value={analytics?.summary.creditsEarned ?? 0}
               hint="Settled from completed teaching"
               icon={ArrowUpRight}
-              tone="emerald"
               isLoading={analyticsQuery.isLoading}
             />
             <DashboardStatCard
@@ -181,7 +178,6 @@ export function AnalyticsPage() {
               value={analytics?.summary.creditsSpent ?? 0}
               hint={`${analytics?.summary.creditsCurrentlyReserved ?? 0} currently reserved`}
               icon={ArrowDownRight}
-              tone="rose"
               isLoading={analyticsQuery.isLoading}
             />
           </div>
@@ -192,7 +188,6 @@ export function AnalyticsPage() {
               value={analytics?.summary.totalRequestsInRange ?? 0}
               hint={`Date window: ${rangeLabel} (UTC)`}
               icon={CheckCircle2}
-              tone="slate"
               isLoading={analyticsQuery.isLoading}
             />
             <DashboardStatCard
@@ -200,7 +195,6 @@ export function AnalyticsPage() {
               value={analytics?.summary.welcomeBonusEarned ?? 0}
               hint="Account onboarding credit allocation"
               icon={Coins}
-              tone="amber"
               isLoading={analyticsQuery.isLoading}
             />
           </div>
