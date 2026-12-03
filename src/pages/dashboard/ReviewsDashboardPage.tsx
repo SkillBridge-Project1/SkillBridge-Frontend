@@ -9,7 +9,7 @@ import {
   Star,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { ReportReviewDialog } from '@/components/reviews/ReportReviewDialog';
@@ -45,6 +45,7 @@ function countLabel(count: number, noun: string): string {
 }
 
 export function ReviewsDashboardPage() {
+  const navigate = useNavigate();
   const { user } = useAuthState();
   const [activeTab, setActiveTab] = useState<ReviewsTab>('received');
   const [search, setSearch] = useState('');
@@ -343,6 +344,7 @@ export function ReviewsDashboardPage() {
                 }
                 onAction={() => {
                   if (pendingItems.length > 0) setActiveTab('pending');
+                  else navigate('/explore-skills');
                 }}
               />
             ) : (

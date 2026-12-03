@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CreditTransactionTypeBadge } from '@/components/credits/CreditTransactionBadge';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { MetaDot } from '@/components/shared/MetaDot';
@@ -41,6 +41,7 @@ function formatSignedCredits(
 }
 
 export function CreditTransactionsPage() {
+  const navigate = useNavigate();
   const [type, setType] = useState<CreditTransactionType | ''>('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -201,7 +202,7 @@ export function CreditTransactionsPage() {
               : 'Transactions show up here when you earn or spend credits'
           }
           actionLabel={hasFilters ? 'Clear filters' : 'Back to credit wallet'}
-          onAction={hasFilters ? handleReset : () => undefined}
+          onAction={hasFilters ? handleReset : () => navigate('/dashboard/credits')}
         />
       )}
 
