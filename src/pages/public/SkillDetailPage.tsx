@@ -1,23 +1,12 @@
 import {
   ArrowLeft,
-  BookOpenCheck,
-  CheckCircle2,
+  Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Coins,
-  Compass,
   Flag,
   Info,
-  ListChecks,
   MapPin,
-  Monitor,
   Pencil,
-  Send,
-  Settings2,
-  Star,
-  Tag,
-  UserCheck,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -29,12 +18,10 @@ import {
 import { ReportReviewDialog } from '@/components/reviews/ReportReviewDialog';
 import { ReviewCard } from '@/components/reviews/ReviewCard';
 import { ReviewSummary } from '@/components/reviews/ReviewSummary';
-import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { SkillCard } from '@/components/shared/SkillCard';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { SkillStatusBadge } from '@/components/skills/SkillStatusBadge';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -46,13 +33,25 @@ import {
 } from '@/features/reviews/useReviewsQuery';
 import { useSkillDetailQuery, useSkillsQuery } from '@/features/skills/useSkillsQuery';
 import { extractApiErrorMessage } from '@/lib/apiClient';
+import { cn } from '@/lib/utils';
 import type { ReviewSortBy } from '@/types/review.types';
 import {
   formatDurationLabel,
   formatLearningMethodLabel,
+  formatRatingSummary,
   formatSkillLevelLabel,
   formatSkillTypeLabel,
 } from '@/utils/formatters';
+
+const SECTION_TITLE = 'font-display text-2xl leading-tight text-ink-strong';
+
+function MetaDot() {
+  return (
+    <span aria-hidden="true" className="text-ink-faint">
+      &middot;
+    </span>
+  );
+}
 
 export function SkillDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -88,173 +87,159 @@ export function SkillDetailPage() {
     relatedQuery.data?.skills.filter((item) => item.id !== skill?.id).slice(0, 3) ?? [];
 
   const isOwner = Boolean(skill && user && skill.owner.id === user.id);
+  const isShared = skill?.skillType === 'SHARED';
   const durationLabel = formatDurationLabel(skill?.estimatedDurationMinutes);
+  const ratingSummary = formatRatingSummary(
+    skillReputationQuery.data?.averageRating ?? skill?.averageRating,
+    skillReputationQuery.data?.totalReviews ?? skill?.reviewCount
+  );
+  const hasReviews = (skillReputationQuery.data?.totalReviews ?? 0) > 0;
+  const isReviewFilterActive = reviewRating !== '';
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       <div className="mb-6">
         <Button asChild variant="ghost" size="sm">
           <Link to="/explore-skills">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Explore Skills
+            <ArrowLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+            Back to all skills
           </Link>
         </Button>
       </div>
 
       {isLoading && (
-        <div className="space-y-6 rounded-3xl border border-slate-200 bg-white p-8">
-          <div className="flex gap-2">
-            <Skeleton className="h-6 w-28 rounded-full" />
-            <Skeleton className="h-6 w-24 rounded-full" />
-          </div>
+        <div className="space-y-6 rounded-2xl border border-ink-strong/8 bg-paper-card p-6 sm:p-10">
+          <Skeleton className="h-4 w-56" />
           <Skeleton className="h-10 w-3/4" />
           <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-16 w-full" />
         </div>
       )}
 
       {isError && (
         <ErrorState
-          title="Could not load skill details"
+          title="Could not load this skill"
           message={extractApiErrorMessage(error)}
           onRetry={() => void refetch()}
         />
       )}
 
       {!isLoading && !isError && skill && (
-        <div className="space-y-10">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Badge variant={skill.skillType === 'SHARED' ? 'indigo' : 'violet'}>
-                  {skill.skillType === 'SHARED' ? (
-                    <BookOpenCheck className="h-3.5 w-3.5" />
-                  ) : (
-                    <Compass className="h-3.5 w-3.5" />
-                  )}
+        <div className="space-y-14">
+          <article className="rounded-2xl border border-ink-strong/8 bg-paper-card p-6 sm:p-10">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      isShared ? 'bg-indigo-600' : 'bg-ink-faint/50'
+                    )}
+                  />
                   {formatSkillTypeLabel(skill.skillType)}
-                </Badge>
-                <Badge variant="slate">{formatSkillLevelLabel(skill.skillLevel)}</Badge>
+                </span>
+                <MetaDot />
+                <span>{formatSkillLevelLabel(skill.skillLevel)}</span>
+                <MetaDot />
                 <Link
                   to={`/explore-skills?category=${encodeURIComponent(skill.category.slug)}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-0.5 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  className="rounded-sm underline-offset-4 transition-colors duration-150 ease-out-soft hover:text-ink-strong hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                 >
-                  <CategoryIcon icon={skill.category.icon} className="h-3.5 w-3.5" />
                   {skill.category.name}
                 </Link>
-                {skill.isDemo && <Badge variant="amber">Demo Seed Entry</Badge>}
-                {skill.skillType === 'SHARED' && (
-                  <Badge variant="slate" className="gap-1">
-                    <Star
-                      className={
-                        (skillReputationQuery.data?.totalReviews ?? skill.reviewCount ?? 0) > 0
-                          ? 'h-3.5 w-3.5 fill-amber-400 text-amber-500'
-                          : 'h-3.5 w-3.5 text-slate-400'
-                      }
-                    />
-                    {(skillReputationQuery.data?.totalReviews ?? skill.reviewCount ?? 0) > 0 &&
-                    (skillReputationQuery.data?.averageRating ?? skill.averageRating) !== null &&
-                    (skillReputationQuery.data?.averageRating ?? skill.averageRating) !== undefined
-                      ? `${(skillReputationQuery.data?.averageRating ?? skill.averageRating)!.toFixed(1)} (${skillReputationQuery.data?.totalReviews ?? skill.reviewCount ?? 0} reviews)`
-                      : 'Unrated'}
-                  </Badge>
+                {skill.isDemo && (
+                  <>
+                    <MetaDot />
+                    <span>Demo</span>
+                  </>
                 )}
-              </div>
+              </p>
 
               {isOwner && <SkillStatusBadge isActive={skill.isActive} />}
             </div>
 
-            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            <h1 className="mt-4 font-display text-[2.25rem] leading-[1.1] tracking-[-0.01em] text-balance text-ink-strong sm:text-[2.75rem] sm:tracking-[-0.02em]">
               {skill.title}
             </h1>
 
-            <p className="mt-4 text-base leading-relaxed text-slate-600">{skill.description}</p>
+            {isShared && <p className="mt-3 text-sm tabular-nums text-ink-soft">{ratingSummary}</p>}
 
-            {/* Structured Session Metadata */}
-            <div className="mt-6 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-3">
-              <div className="flex items-center gap-2.5 text-sm text-slate-700">
-                <Monitor className="h-4 w-4 shrink-0 text-indigo-600" />
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    Preferred Method
-                  </p>
-                  <p className="font-semibold text-slate-900">
-                    {formatLearningMethodLabel(skill.preferredLearningMethod)}
-                  </p>
-                </div>
-              </div>
+            <p className="mt-5 max-w-3xl text-base leading-relaxed text-ink-soft">
+              {skill.description}
+            </p>
 
-              <div className="flex items-center gap-2.5 text-sm text-slate-700">
-                <Clock className="h-4 w-4 shrink-0 text-indigo-600" />
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    Estimated Duration
-                  </p>
-                  <p className="font-semibold text-slate-900">
-                    {durationLabel || skill.sessionFormat || 'Flexible'}
-                  </p>
-                </div>
+            <dl className="mt-8 grid gap-6 border-t border-ink-strong/8 pt-6 sm:grid-cols-3">
+              <div>
+                <dt className="text-sm text-ink-faint">Format</dt>
+                <dd className="mt-1 text-base text-ink-strong">
+                  {formatLearningMethodLabel(skill.preferredLearningMethod)}
+                </dd>
               </div>
-
-              <div className="flex items-center gap-2.5 text-sm text-slate-700">
-                <UserCheck className="h-4 w-4 shrink-0 text-indigo-600" />
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    Exchange Basis
-                  </p>
-                  <p className="font-semibold text-slate-900">Peer Exchange / Credits</p>
-                </div>
+              <div>
+                <dt className="text-sm text-ink-faint">Duration</dt>
+                <dd className="mt-1 text-base text-ink-strong">
+                  {durationLabel || skill.sessionFormat || 'Flexible'}
+                </dd>
               </div>
-            </div>
+              <div>
+                <dt className="text-sm text-ink-faint">Credits</dt>
+                <dd className="mt-1 text-base tabular-nums text-ink-strong">
+                  {requestCost} per request
+                </dd>
+              </div>
+            </dl>
 
             {skill.learningObjectives.length > 0 && (
-              <div className="mt-7">
-                <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-800">
-                  <ListChecks className="h-4 w-4 text-indigo-600" />
-                  {skill.skillType === 'SHARED' ? 'What You Will Learn' : 'Learning Goals'}
+              <section className="mt-8">
+                <h2 className="text-base font-medium text-ink-strong">
+                  {isShared ? 'What you will learn' : 'Learning goals'}
                 </h2>
-                <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <ul className="mt-3 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
                   {skill.learningObjectives.map((objective, idx) => (
                     <li
                       key={`${objective}-${idx}`}
-                      className="flex items-start gap-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-700"
+                      className="flex items-start gap-2.5 text-[15px] leading-relaxed text-ink-soft"
                     >
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <Check
+                        aria-hidden="true"
+                        className="mt-1 h-4 w-4 shrink-0 stroke-[1.5] text-ink-faint"
+                      />
                       <span>{objective}</span>
                     </li>
                   ))}
                 </ul>
-              </div>
+              </section>
             )}
 
             {skill.prerequisites && (
-              <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {skill.skillType === 'SHARED' ? 'Prerequisites' : 'Current Background'}
+              <section className="mt-8">
+                <h2 className="text-base font-medium text-ink-strong">
+                  {isShared ? 'Prerequisites' : 'Current background'}
+                </h2>
+                <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-ink-soft">
+                  {skill.prerequisites}
                 </p>
-                <p className="mt-1 text-sm text-slate-700">{skill.prerequisites}</p>
-              </div>
+              </section>
             )}
 
             {skill.tags.length > 0 && (
-              <div className="mt-6 flex flex-wrap items-center gap-2">
-                <Tag className="h-4 w-4 text-slate-400" />
+              <ul className="mt-8 flex flex-wrap gap-1.5" aria-label="Tags">
                 {skill.tags.map((tag) => (
-                  <span
+                  <li
                     key={tag}
-                    className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                    className="rounded-md bg-paper-raised px-2 py-0.5 text-xs text-ink-soft"
                   >
                     {tag}
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
 
-            {/* Owner Profile Summary */}
-            <div className="mt-8 grid gap-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:grid-cols-2">
+            <div className="mt-8 flex flex-col gap-4 border-t border-ink-strong/8 pt-6 sm:flex-row sm:items-center sm:justify-between">
               <Link
                 to={`/users/${skill.owner.id}`}
-                className="flex items-center gap-3.5 rounded-xl p-1 transition-colors hover:bg-white"
+                className="group flex items-center gap-3.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
               >
                 <UserAvatar
                   fullName={skill.owner.fullName}
@@ -262,93 +247,77 @@ export function SkillDetailPage() {
                   size="lg"
                 />
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    {skill.skillType === 'SHARED' ? 'Skill Provider' : 'Skill Seeker'}
+                  <p className="text-sm text-ink-faint">{isShared ? 'Teacher' : 'Learner'}</p>
+                  <p className="text-base font-medium text-ink-strong transition-colors duration-150 ease-out-soft group-hover:text-indigo-700">
+                    {skill.owner.fullName}
                   </p>
-                  <p className="text-base font-bold text-slate-900">{skill.owner.fullName}</p>
                   {(skill.owner.occupation || skill.owner.headline) && (
-                    <p className="text-xs text-slate-600">
+                    <p className="text-sm text-ink-soft">
                       {skill.owner.occupation || skill.owner.headline}
                     </p>
                   )}
                 </div>
               </Link>
 
-              <div className="flex flex-col justify-center space-y-2 text-sm text-slate-600">
-                {skill.owner.location && (
-                  <p className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-indigo-600" />
-                    <span>
-                      <strong>Location:</strong> {skill.owner.location}
-                    </span>
-                  </p>
-                )}
-                <Link
-                  to={`/users/${skill.owner.id}`}
-                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-                >
-                  View member public profile &rarr;
-                </Link>
-              </div>
+              {skill.owner.location && (
+                <p className="flex items-center gap-1.5 text-sm text-ink-soft">
+                  <MapPin aria-hidden="true" className="h-4 w-4 stroke-[1.5] text-ink-faint" />
+                  {skill.owner.location}
+                </p>
+              )}
             </div>
 
-            {/* Action Banner */}
             {isOwner ? (
-              <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-8 flex flex-col gap-4 rounded-xl bg-paper-raised/60 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-sm font-bold text-indigo-950">You own this skill listing</p>
-                  <p className="mt-0.5 text-xs text-indigo-900/80">
-                    Edit details, update availability status, or manage your skills from your
-                    dashboard.
+                  <p className="text-sm font-medium text-ink-strong">This is your listing</p>
+                  <p className="mt-1 text-sm text-ink-soft">
+                    Edit the details or pause it from your dashboard
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Button asChild size="sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button asChild>
                     <Link to={`/dashboard/my-skills/${skill.id}/edit`}>
-                      <Pencil className="h-3.5 w-3.5" />
-                      Edit Skill
+                      <Pencil aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                      Edit skill
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" size="sm">
-                    <Link to="/dashboard/my-skills">
-                      <Settings2 className="h-3.5 w-3.5" />
-                      Manage Skills
-                    </Link>
+                  <Button asChild variant="outline">
+                    <Link to="/dashboard/my-skills">Manage skills</Link>
                   </Button>
                 </div>
               </div>
             ) : !skill.isActive ? (
-              <div className="mt-8 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
-                <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+              <div className="mt-8 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-5">
+                <Info
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0 stroke-[1.5] text-amber-700"
+                />
                 <div>
-                  <p className="font-semibold">Skill Listing Unavailable</p>
-                  <p className="mt-0.5 text-xs text-amber-900/80">
-                    This skill is currently inactive and cannot accept learning requests or teaching offers.
+                  <p className="text-sm font-medium text-amber-950">This listing is paused</p>
+                  <p className="mt-1 text-sm text-amber-900">
+                    It isn&rsquo;t taking requests or offers right now
                   </p>
                 </div>
               </div>
             ) : (
-              <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <Coins className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
-                  <div className="text-sm text-indigo-950">
-                    <p className="font-semibold">
-                      {skill.skillType === 'SHARED'
-                        ? `Ready to learn from ${skill.owner.fullName}?`
-                        : `Can you teach ${skill.title} to ${skill.owner.fullName}?`}
-                    </p>
-                    <p className="mt-0.5 text-xs text-indigo-900/80">
-                      {skill.skillType === 'SHARED'
-                        ? `Submitting a request is free. Upon acceptance, ${requestCost} credits are reserved and settled only after both members confirm completion.`
-                        : `Submitting an offer to teach is free. Upon acceptance, ${requestCost} credits are reserved from ${skill.owner.fullName} and awarded to you after dual completion confirmation.`}
-                    </p>
-                  </div>
+              <div className="mt-8 flex flex-col gap-5 rounded-xl bg-paper-raised/60 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div className="max-w-xl">
+                  <p className="text-base font-medium text-ink-strong">
+                    {isShared
+                      ? `Learn this with ${skill.owner.fullName}`
+                      : `Can you teach this to ${skill.owner.fullName}?`}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                    {isShared
+                      ? `Sending a request is free. If it's accepted, ${requestCost} credits are held and only paid once you both confirm the session is done.`
+                      : `Offering to teach is free. If it's accepted, ${requestCost} credits from ${skill.owner.fullName} are held and paid to you once you both confirm the session is done.`}
+                  </p>
                 </div>
                 {isAuthenticated ? (
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Button
                       type="button"
-                      size="sm"
                       onClick={() =>
                         setRequestTarget({
                           skillId: skill.id,
@@ -359,33 +328,31 @@ export function SkillDetailPage() {
                           ownerName: skill.owner.fullName,
                           ownerAvatarUrl: skill.owner.avatarUrl,
                           ownerOccupation: skill.owner.occupation ?? skill.owner.headline,
-                          requestType:
-                            skill.skillType === 'SHARED' ? 'REQUEST_TO_LEARN' : 'OFFER_TO_TEACH',
+                          requestType: isShared ? 'REQUEST_TO_LEARN' : 'OFFER_TO_TEACH',
                         })
                       }
                     >
-                      <Send className="h-3.5 w-3.5" />
-                      {skill.skillType === 'SHARED' ? 'Request to Learn' : 'Offer to Teach'}
+                      {isShared ? 'Request to learn' : 'Offer to teach'}
                     </Button>
                     <Button
                       type="button"
-                      variant="outline"
-                      size="sm"
+                      variant="ghost"
                       data-testid="report-skill-button"
+                      aria-label="Report this skill"
                       onClick={() => setReportSkillOpen(true)}
-                      className="border-rose-200 text-rose-700 hover:bg-rose-50"
                     >
-                      <Flag className="mr-1.5 h-3.5 w-3.5" /> Report Skill
+                      <Flag aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                      Report
                     </Button>
                   </div>
                 ) : (
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button asChild variant="outline" size="sm">
+                    <Button asChild variant="outline">
                       <Link to="/login" state={{ from: location }}>
-                        Login
+                        Log in
                       </Link>
                     </Button>
-                    <Button asChild size="sm">
+                    <Button asChild>
                       <Link to="/register" state={{ from: location }}>
                         Join SkillBridge
                       </Link>
@@ -394,68 +361,76 @@ export function SkillDetailPage() {
                 )}
               </div>
             )}
-          </div>
+          </article>
 
           <LearningRequestFormDialog
             target={requestTarget}
             onClose={() => setRequestTarget(null)}
           />
 
-          {/* Verified Skill Ratings & Reviews */}
           <section className="space-y-5" data-testid="skill-reviews-section">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <h2 className="text-xl font-bold text-slate-900">
-                Verified Skill Ratings &amp; Learner Reviews
-              </h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <Select
-                  aria-label="Filter skill reviews by rating"
-                  value={reviewRating}
-                  onChange={(e) => {
-                    setReviewRating(e.target.value);
-                    setReviewPage(1);
-                  }}
-                >
-                  <option value="">All Ratings</option>
-                  {[5, 4, 3, 2, 1].map((s) => (
-                    <option key={s} value={String(s)}>
-                      {s} Stars
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label="Sort skill reviews"
-                  value={reviewSort}
-                  onChange={(e) => {
-                    setReviewSort(e.target.value as ReviewSortBy);
-                    setReviewPage(1);
-                  }}
-                >
-                  <option value="newest">Most Recent</option>
-                  <option value="highest">Highest Rating</option>
-                  <option value="lowest">Lowest Rating</option>
-                </Select>
-              </div>
+              <h2 className={SECTION_TITLE}>Ratings and reviews</h2>
+              {(hasReviews || isReviewFilterActive) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select
+                    aria-label="Filter skill reviews by rating"
+                    value={reviewRating}
+                    onChange={(e) => {
+                      setReviewRating(e.target.value);
+                      setReviewPage(1);
+                    }}
+                    className="w-auto"
+                  >
+                    <option value="">All ratings</option>
+                    {[5, 4, 3, 2, 1].map((s) => (
+                      <option key={s} value={String(s)}>
+                        {s} {s === 1 ? 'star' : 'stars'}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    aria-label="Sort skill reviews"
+                    value={reviewSort}
+                    onChange={(e) => {
+                      setReviewSort(e.target.value as ReviewSortBy);
+                      setReviewPage(1);
+                    }}
+                    className="w-auto"
+                  >
+                    <option value="newest">Most recent</option>
+                    <option value="highest">Highest rating</option>
+                    <option value="lowest">Lowest rating</option>
+                  </Select>
+                </div>
+              )}
             </div>
 
-            {skillReputationQuery.data && (
+            {hasReviews && skillReputationQuery.data && (
               <ReviewSummary
-                title={`Rating Breakdown for ${skill.title}`}
-                subtitle="Calculated strictly from verified learner-to-provider reviews"
+                title="Rating breakdown"
+                subtitle="From reviews left after completed sessions"
                 averageRating={skillReputationQuery.data.averageRating}
                 totalReviews={skillReputationQuery.data.totalReviews}
                 distribution={skillReputationQuery.data.distribution}
-                emptyMessage="No verified reviews for this skill yet"
+                emptyMessage="No reviews for this skill yet"
               />
             )}
 
             {skillReviewsQuery.isLoading ? (
               <Skeleton className="h-36 rounded-2xl" />
             ) : (skillReviewsQuery.data?.reviews.length ?? 0) === 0 ? (
-              <EmptyState
-                title="No learner reviews yet"
-                description="Reviews appear once learners complete a request or session for this skill."
-              />
+              isReviewFilterActive ? (
+                <EmptyState
+                  title="No reviews match this rating"
+                  description="Try a different rating"
+                />
+              ) : (
+                <EmptyState
+                  title="No reviews yet"
+                  description="Reviews appear here once a learner finishes a session for this skill"
+                />
+              )
             ) : (
               <div className="space-y-4">
                 {skillReviewsQuery.data?.reviews.map((rev) => (
@@ -467,8 +442,8 @@ export function SkillDetailPage() {
                 ))}
 
                 {skillReviewsQuery.data?.meta && skillReviewsQuery.data.meta.totalPages > 1 && (
-                  <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
-                    <span>
+                  <div className="flex items-center justify-between pt-2 text-sm text-ink-soft">
+                    <span className="tabular-nums">
                       Page {skillReviewsQuery.data.meta.page} of{' '}
                       {skillReviewsQuery.data.meta.totalPages}
                     </span>
@@ -480,8 +455,8 @@ export function SkillDetailPage() {
                         disabled={!skillReviewsQuery.data.meta.hasPrevPage}
                         onClick={() => setReviewPage((p) => Math.max(1, p - 1))}
                       >
-                        <ChevronLeft className="h-4 w-4" />
-                        Prev
+                        <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+                        Previous
                       </Button>
                       <Button
                         type="button"
@@ -491,7 +466,7 @@ export function SkillDetailPage() {
                         onClick={() => setReviewPage((p) => p + 1)}
                       >
                         Next
-                        <ChevronRight className="h-4 w-4" />
+                        <ChevronRight aria-hidden="true" className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
@@ -500,12 +475,9 @@ export function SkillDetailPage() {
             )}
           </section>
 
-          {/* Related Active Skills */}
           {relatedSkills.length > 0 && (
             <section className="space-y-5">
-              <h2 className="text-xl font-bold text-slate-900">
-                Related Skills in {skill.category.name}
-              </h2>
+              <h2 className={SECTION_TITLE}>More in {skill.category.name}</h2>
               <div className="grid gap-6 md:grid-cols-3">
                 {relatedSkills.map((related) => (
                   <SkillCard key={related.id} skill={related} />

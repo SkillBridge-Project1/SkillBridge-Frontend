@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { setLastExploreSearch } from '@/app/uiSlice';
@@ -97,18 +97,14 @@ export function ExploreSkillsPage() {
   );
 
   return (
-    <div className="bg-slate-50/60 pb-20">
-      <section className="border-b border-slate-200 bg-white">
+    <div className="bg-paper-raised/50 pb-20">
+      <section className="border-b border-ink-strong/8 bg-paper-card">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            Skill Directory
-          </p>
-          <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-            Explore Skills
+          <h1 className="font-display text-[2.25rem] leading-[1.1] tracking-[-0.01em] text-balance text-ink-strong sm:text-[2.75rem] sm:tracking-[-0.02em]">
+            Explore skills
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-            Search skills shared by peers or discover topics learners are seeking. Filter by
-            category, skill type, level, and preferred learning method.
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-soft">
+            Browse what members can teach and what they want to learn
           </p>
 
           <div className="mt-7">
@@ -136,26 +132,16 @@ export function ExploreSkillsPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-        {skillsQuery.data?.meta.containsDemoData && (
-          <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-            <p>
-              <strong>Includes Development Seed Data:</strong> Community member skills appear live
-              alongside clearly labeled demonstration entries.
-            </p>
-          </div>
-        )}
-
         {skillsQuery.isLoading && (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6"
+                className="space-y-4 rounded-xl border border-ink-strong/8 bg-paper-card p-6"
               >
                 <div className="flex justify-between">
-                  <Skeleton className="h-5 w-24 rounded-full" />
-                  <Skeleton className="h-5 w-20 rounded-full" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-20" />
                 </div>
                 <Skeleton className="h-6 w-4/5" />
                 <Skeleton className="h-16 w-full" />
@@ -170,7 +156,7 @@ export function ExploreSkillsPage() {
 
         {skillsQuery.isError && (
           <ErrorState
-            title="Unable to load skills"
+            title="Could not load skills"
             message={extractApiErrorMessage(skillsQuery.error)}
             onRetry={() => void skillsQuery.refetch()}
           />
@@ -181,9 +167,9 @@ export function ExploreSkillsPage() {
           skillsQuery.data &&
           skillsQuery.data.skills.length === 0 && (
             <EmptyState
-              title="No matching skills found"
-              description="Try adjusting your search keywords, category, or filters to discover more skills."
-              actionLabel={hasActiveFilters ? 'Clear Filters' : undefined}
+              title="No skills match these filters"
+              description="Try a broader search or clear a filter"
+              actionLabel={hasActiveFilters ? 'Clear filters' : undefined}
               onAction={hasActiveFilters ? resetAllFilters : undefined}
             />
           )}
@@ -201,12 +187,11 @@ export function ExploreSkillsPage() {
 
               {skillsQuery.data.meta.totalPages > 1 && (
                 <nav
-                  className="mt-10 flex items-center justify-between border-t border-slate-200 pt-6"
+                  className="mt-10 flex items-center justify-between border-t border-ink-strong/8 pt-6"
                   aria-label="Pagination"
                 >
-                  <p className="text-sm text-slate-600">
-                    Page <strong>{skillsQuery.data.meta.page}</strong> of{' '}
-                    <strong>{skillsQuery.data.meta.totalPages}</strong>
+                  <p className="text-sm text-ink-soft tabular-nums">
+                    Page {skillsQuery.data.meta.page} of {skillsQuery.data.meta.totalPages}
                   </p>
                   <div className="flex items-center gap-2">
                     <Button

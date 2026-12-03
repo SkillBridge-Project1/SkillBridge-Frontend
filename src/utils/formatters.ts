@@ -1,7 +1,7 @@
 import type { LearningMethod, SkillLevel, SkillType } from '@/types/skill.types';
 
 export function formatSkillTypeLabel(skillType: SkillType): string {
-  return skillType === 'SHARED' ? 'Shared Skill' : 'Needed Skill';
+  return skillType === 'SHARED' ? 'Shared skill' : 'Needed skill';
 }
 
 export function formatSkillLevelLabel(skillLevel: SkillLevel): string {
@@ -20,9 +20,9 @@ export function formatLearningMethodLabel(method: LearningMethod): string {
     case 'ONLINE':
       return 'Online';
     case 'IN_PERSON':
-      return 'In-Person';
+      return 'In person';
     case 'BOTH':
-      return 'Online & In-Person';
+      return 'Online or in person';
   }
 }
 
@@ -32,6 +32,17 @@ export function formatDurationLabel(minutes?: number | null): string | null {
   const hours = Math.floor(minutes / 60);
   const rem = minutes % 60;
   return rem === 0 ? `${hours}h` : `${hours}h ${rem}m`;
+}
+
+/** "4.5 from 3 reviews", or "No reviews yet" when there is nothing to average. */
+export function formatRatingSummary(
+  averageRating: number | null | undefined,
+  reviewCount: number | null | undefined
+): string {
+  if (!reviewCount || averageRating === null || averageRating === undefined) {
+    return 'No reviews yet';
+  }
+  return `${averageRating.toFixed(1)} from ${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}`;
 }
 
 export function formatRelativeTime(isoDate: string): string {
