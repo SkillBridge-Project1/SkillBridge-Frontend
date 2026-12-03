@@ -44,7 +44,7 @@ export function SessionCard({
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <SessionStatusBadge status={session.status} />
-              <Badge variant="violet">
+              <Badge variant="slate">
                 {session.myRole === 'provider' ? 'Teaching' : 'Learning'}
               </Badge>
               {session.pendingReschedule && (

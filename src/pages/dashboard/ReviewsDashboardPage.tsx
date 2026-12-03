@@ -415,7 +415,7 @@ export function ReviewsDashboardPage() {
                       </p>
                     </div>
                   </div>
-                  <Badge variant={opp.reviewDirection === 'LEARNER_TO_PROVIDER' ? 'indigo' : 'violet'}>
+                  <Badge variant="slate">
                     {opp.reviewDirection === 'LEARNER_TO_PROVIDER'
                       ? 'Rate Provider'
                       : 'Feedback for Learner'}

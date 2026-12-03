@@ -24,7 +24,7 @@ function getCategoryVisual(category: DashboardActivityItem['category']) {
     case 'MATCHES':
       return {
         icon: GitCompare,
-        badge: 'violet' as const,
+        badge: 'slate' as const,
         label: 'Match',
         iconClass: 'bg-violet-50 text-violet-600',
       };

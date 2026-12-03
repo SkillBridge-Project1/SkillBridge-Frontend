@@ -646,7 +646,7 @@ export function DashboardOverviewPage() {
                     ? `${overview.reviews.teachingAverageRating.toFixed(1)}★ (${overview.reviews.teachingReviewCount})`
                     : 'Unrated'}
                 </Badge>
-                <Badge variant="violet">
+                <Badge variant="slate">
                   Learning:{' '}
                   {overview.reviews?.learningAverageRating !== null &&
                   overview.reviews?.learningAverageRating !== undefined

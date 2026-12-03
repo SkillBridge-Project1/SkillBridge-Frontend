@@ -189,7 +189,7 @@ export function SessionDetailsPage() {
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <SessionStatusBadge status={session.status} />
-                <Badge variant="violet">
+                <Badge variant="slate">
                   Your Role: {session.myRole === 'provider' ? 'Provider' : 'Learner'}
                 </Badge>
                 {session.status === 'SCHEDULED' && (

@@ -48,7 +48,7 @@ export function SkillManagementCard({
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant={isShared ? 'indigo' : 'violet'}>
+            <Badge variant="slate">
               {isShared ? (
                 <BookOpenCheck className="h-3.5 w-3.5" />
               ) : (
