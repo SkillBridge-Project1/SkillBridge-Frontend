@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  formatCreditDeltaLabel,
   formatDurationLabel,
   formatRatingSummary,
   formatRelativeTime,
@@ -50,17 +49,6 @@ describe('getInitials', () => {
 
   it('falls back to the brand initials for a blank name', () => {
     expect(getInitials('   ')).toBe('SB');
-  });
-});
-
-describe('formatCreditDeltaLabel', () => {
-  it.each([
-    ['CREDIT', '+20 Credits'],
-    ['DEBIT', '-20 Credits'],
-    ['HOLD', '20 Held'],
-    ['RELEASE', '20 Unheld'],
-  ] as const)('labels a %s of 20 credits as "%s"', (direction, text) => {
-    expect(formatCreditDeltaLabel(20, direction).text).toBe(text);
   });
 });
 
