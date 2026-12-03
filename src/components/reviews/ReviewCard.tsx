@@ -36,9 +36,9 @@ interface ReviewCardProps {
 const CRITERIA_LABELS: Record<string, string> = {
   knowledgeAndExpertise: 'Expertise',
   communication: 'Communication',
-  teachingQuality: 'Teaching Quality',
+  teachingQuality: 'Teaching quality',
   reliability: 'Reliability',
-  learningExperience: 'Learning Experience',
+  learningExperience: 'Learning experience',
   participation: 'Participation',
   engagement: 'Engagement',
 };
@@ -69,10 +69,10 @@ export function ReviewCard({
   const handleWithdraw = async () => {
     try {
       await withdrawMutation.mutateAsync(review.id);
-      toast.success('Review withdrawn from public statistics.');
+      toast.success('Review withdrawn');
       setWithdrawConfirmOpen(false);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Unable to withdraw review.'));
+      toast.error(extractApiErrorMessage(err, 'Could not withdraw the review'));
     }
   };
 
@@ -80,31 +80,31 @@ export function ReviewCard({
     e.preventDefault();
     const trimmed = responseDraft.trim();
     if (trimmed.length < 3) {
-      toast.error('Response must be at least 3 characters.');
+      toast.error('Write at least 3 characters');
       return;
     }
     try {
       if (review.response) {
         await updateResponseMutation.mutateAsync({ reviewId: review.id, content: trimmed });
-        toast.success('Response updated.');
+        toast.success('Response updated');
       } else {
         await createResponseMutation.mutateAsync({ reviewId: review.id, content: trimmed });
-        toast.success('Response published.');
+        toast.success('Response published');
       }
       setResponseOpen(false);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Unable to save response.'));
+      toast.error(extractApiErrorMessage(err, 'Could not save the response'));
     }
   };
 
   const handleWithdrawResponse = async () => {
     try {
       await withdrawResponseMutation.mutateAsync(review.id);
-      toast.success('Response withdrawn cleanly.');
+      toast.success('Response withdrawn');
       setResponseOpen(false);
       setResponseDraft('');
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Unable to withdraw response.'));
+      toast.error(extractApiErrorMessage(err, 'Could not withdraw the response'));
     }
   };
 
@@ -130,46 +130,46 @@ export function ReviewCard({
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   to={`/users/${review.reviewer.id}`}
-                  className="text-sm font-bold text-slate-900 hover:text-indigo-700"
+                  className="text-sm font-medium text-ink-strong hover:text-indigo-700"
                 >
                   {review.reviewer.fullName}
                 </Link>
                 {showRecipient && (
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-ink-faint">
                     &rarr;{' '}
                     <Link
                       to={`/users/${review.recipient.id}`}
-                      className="font-semibold text-slate-700 hover:text-indigo-700"
+                      className="font-medium text-ink-soft hover:text-indigo-700"
                     >
                       {review.recipient.fullName}
                     </Link>
                   </span>
                 )}
-                <Badge variant={isProviderReview ? 'indigo' : 'violet'}>
-                  {isProviderReview ? 'Provider Review' : 'Learner Feedback'}
-                </Badge>
+                <span className="text-xs text-ink-faint">
+                  {isProviderReview ? 'From a learner' : 'From a teacher'}
+                </span>
                 {review.status === 'WITHDRAWN' && <Badge variant="slate">Withdrawn</Badge>}
                 {review.status === 'HIDDEN' && <Badge variant="amber">Hidden</Badge>}
               </div>
 
-              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-faint">
                 <Link
                   to={`/skills/${review.skill.id}`}
-                  className="font-semibold text-indigo-700 hover:underline"
+                  className="text-ink-soft underline-offset-4 hover:text-ink-strong hover:underline"
                 >
                   {review.skill.title}
                 </Link>
-                <span>&bull;</span>
-                <span className="inline-flex items-center gap-1 text-emerald-700">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Verified Exchange
+                <span aria-hidden="true">&middot;</span>
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
+                  Verified session
                 </span>
-                <span>&bull;</span>
+                <span aria-hidden="true">&middot;</span>
                 <span>{formatRelativeTime(review.createdAt)}</span>
                 {review.isEdited && (
                   <>
-                    <span>&bull;</span>
-                    <span className="font-medium text-slate-400">Edited</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>Edited</span>
                   </>
                 )}
               </div>
@@ -182,7 +182,7 @@ export function ReviewCard({
         </div>
 
         {/* Plain text rendering */}
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
           {review.comment}
         </p>
 
@@ -191,9 +191,10 @@ export function ReviewCard({
             {criteriaEntries.map(([key, score]) => (
               <span
                 key={key}
-                className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                className="rounded-md bg-paper-raised px-2 py-0.5 text-xs text-ink-soft"
               >
-                {CRITERIA_LABELS[key] ?? key}: <strong>{score}/5</strong>
+                {CRITERIA_LABELS[key] ?? key}{' '}
+                <span className="tabular-nums text-ink-strong">{score}/5</span>
               </span>
             ))}
           </div>
@@ -201,19 +202,19 @@ export function ReviewCard({
 
         {/* Public Recipient Response */}
         {review.response && !responseOpen && (
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3.5">
+          <div className="border-l-2 border-ink-strong/12 pl-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-bold text-indigo-950">
+              <p className="text-sm font-medium text-ink-strong">
                 Response from {review.response.author.fullName}
                 {review.response.isEdited && (
-                  <span className="ml-1.5 font-normal text-slate-400">(Edited)</span>
+                  <span className="ml-1.5 font-normal text-ink-faint">&middot; edited</span>
                 )}
               </p>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-xs text-ink-faint">
                 {formatRelativeTime(review.response.createdAt)}
               </span>
             </div>
-            <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-slate-700">
+            <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
               {review.response.content}
             </p>
             {review.canRespond && (
@@ -224,17 +225,17 @@ export function ReviewCard({
                     setResponseDraft(review.response?.content ?? '');
                     setResponseOpen(true);
                   }}
-                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                  className="cursor-pointer text-xs font-medium text-indigo-700 hover:text-indigo-800"
                 >
-                  Edit Response
+                  Edit response
                 </button>
                 <button
                   type="button"
                   disabled={isBusy}
                   onClick={() => void handleWithdrawResponse()}
-                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                  className="cursor-pointer text-xs font-medium text-rose-700 hover:text-rose-800"
                 >
-                  Withdraw Response
+                  Withdraw response
                 </button>
               </div>
             )}
@@ -245,14 +246,14 @@ export function ReviewCard({
         {responseOpen && review.canRespond && (
           <form
             onSubmit={(e) => void handleSaveResponse(e)}
-            className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+            className="space-y-2.5 rounded-xl border border-ink-strong/8 bg-paper-raised/50 p-3.5"
           >
             <Textarea
               rows={3}
               maxLength={1500}
               value={responseDraft}
               onChange={(e) => setResponseDraft(e.target.value)}
-              placeholder="Write a respectful public response..."
+              placeholder="Write a public response"
               aria-label="Review response"
             />
             <div className="flex justify-end gap-2">
@@ -267,7 +268,7 @@ export function ReviewCard({
               </Button>
               <Button type="submit" size="sm" disabled={isBusy} data-testid="submit-review-response">
                 {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {review.response ? 'Save Response' : 'Publish Response'}
+                {review.response ? 'Save response' : 'Publish response'}
               </Button>
             </div>
           </form>
@@ -275,7 +276,7 @@ export function ReviewCard({
 
         {/* Card Action Footer */}
         {(review.canEdit || review.canWithdraw || (review.canRespond && !review.response) || (review.canReport && onReport)) && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-ink-strong/6 pt-3">
             {review.canRespond && !review.response && !responseOpen && (
               <Button
                 type="button"
@@ -287,7 +288,7 @@ export function ReviewCard({
                 }}
                 data-testid={`respond-review-${review.id}`}
               >
-                <MessageSquareReply className="h-3.5 w-3.5" />
+                <MessageSquareReply aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
                 Respond
               </Button>
             )}
@@ -300,22 +301,22 @@ export function ReviewCard({
                 onClick={() => onEdit(review)}
                 data-testid={`edit-review-${review.id}`}
               >
-                <Pencil className="h-3.5 w-3.5" />
-                Edit Review
+                <Pencil aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
+                Edit review
               </Button>
             )}
 
             {review.canWithdraw && (
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 disabled={isBusy}
                 onClick={() => setWithdrawConfirmOpen(true)}
-                className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                className="text-rose-700 hover:bg-rose-50 hover:text-rose-800"
                 data-testid={`withdraw-review-${review.id}`}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
                 Withdraw
               </Button>
             )}
@@ -326,10 +327,10 @@ export function ReviewCard({
                 variant="ghost"
                 size="sm"
                 onClick={() => onReport(review.id)}
-                className="text-slate-500 hover:text-rose-700"
+                className="text-ink-faint hover:text-rose-700"
                 data-testid={`report-review-${review.id}`}
               >
-                <Flag className="h-3.5 w-3.5" />
+                <Flag aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
                 Report
               </Button>
             )}
@@ -343,13 +344,14 @@ export function ReviewCard({
         onOpenChange={(open) => !open && !withdrawMutation.isPending && setWithdrawConfirmOpen(false)}
       >
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl focus:outline-none">
-            <Dialog.Title className="text-lg font-bold text-slate-900">
-              Withdraw Written Review?
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-strong/40" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-ink-strong/8 bg-paper-card p-6 shadow-lg focus:outline-none">
+            <Dialog.Title className="text-lg font-medium text-ink-strong">
+              Withdraw this review?
             </Dialog.Title>
-            <Dialog.Description className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Withdrawing removes this review from public profiles, skill pages, and rating averages. You cannot submit a second review for the same arrangement afterward.
+            <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+              It will be removed from profiles, skill pages and rating averages. You can&rsquo;t
+              write another review for this exchange afterwards.
             </Dialog.Description>
             <div className="mt-5 flex justify-end gap-2.5">
               <Button
@@ -358,7 +360,7 @@ export function ReviewCard({
                 onClick={() => setWithdrawConfirmOpen(false)}
                 disabled={withdrawMutation.isPending}
               >
-                Keep Review
+                Keep review
               </Button>
               <Button
                 type="button"
@@ -368,7 +370,7 @@ export function ReviewCard({
                 data-testid="confirm-withdraw-review"
               >
                 {withdrawMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                Confirm Withdraw
+                Withdraw review
               </Button>
             </div>
           </Dialog.Content>
