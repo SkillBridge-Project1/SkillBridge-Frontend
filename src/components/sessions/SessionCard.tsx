@@ -1,14 +1,7 @@
-import {
-  Calendar,
-  Check,
-  Clock,
-  ExternalLink,
-  Globe,
-  Video,
-  X,
-} from 'lucide-react';
+import { Calendar, Check, Clock, ExternalLink, Globe, Video, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { StartConversationButton } from '@/components/messages/StartConversationButton';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -16,6 +9,9 @@ import { Card, CardContent } from '@/components/ui/Card';
 import type { LearningSessionView } from '@/types/session.types';
 import { formatSessionDate, formatSessionTimeRange } from '@/utils/timezone';
 import { SessionStatusBadge } from './SessionStatusBadge';
+
+const META_ICON = 'h-4 w-4 shrink-0 stroke-[1.5] text-ink-faint';
+const BUTTON_ICON = 'h-4 w-4 stroke-[1.5]';
 
 interface SessionCardProps {
   session: LearningSessionView;
@@ -38,63 +34,68 @@ export function SessionCard({
   const canJoinMeet = session.status === 'SCHEDULED';
 
   return (
-    <Card className="transition-colors hover:border-indigo-200" data-testid={`session-card-${session.id}`}>
+    <Card data-testid={`session-card-${session.id}`}>
       <CardContent className="space-y-4 pt-5">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <SessionStatusBadge status={session.status} />
-              <Badge variant="slate">
-                {session.myRole === 'provider' ? 'Teaching' : 'Learning'}
-              </Badge>
-              {session.pendingReschedule && (
-                <Badge variant="amber">Reschedule Pending</Badge>
-              )}
+              {session.pendingReschedule && <Badge variant="amber">Reschedule pending</Badge>}
             </div>
 
             <Link
               to={`/dashboard/sessions/${session.id}`}
-              className="block truncate text-base font-bold text-slate-900 hover:text-indigo-700"
+              className="block truncate text-base font-medium text-ink-strong transition-colors duration-150 ease-out-soft hover:text-indigo-700"
             >
               {session.title}
             </Link>
-            <p className="text-xs font-medium text-indigo-700">
-              {session.skill.title} &bull; {session.skill.categoryName}
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+              <span>{session.myRole === 'provider' ? 'Teaching' : 'Learning'}</span>
+              <MetaDot />
+              <span>{session.skill.title}</span>
+              <MetaDot />
+              <span>{session.skill.categoryName}</span>
             </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
             <UserAvatar fullName={partner.fullName} avatarUrl={partner.avatarUrl} size="sm" />
-            <div className="text-right sm:text-left">
-              <p className="text-xs font-semibold text-slate-800">{partner.fullName}</p>
-              <p className="text-[11px] text-slate-500">
-                {session.myRole === 'provider' ? 'Learner' : 'Provider'}
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-ink-strong">{partner.fullName}</p>
+              <p className="text-xs text-ink-faint">
+                {session.myRole === 'provider' ? 'Learner' : 'Teacher'}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="grid gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs text-slate-700 sm:grid-cols-3">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
           <span className="inline-flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-indigo-600" />
-            {formatSessionDate(session.scheduledStartAt, session.timezone)}
+            <Calendar aria-hidden="true" className={META_ICON} />
+            <span className="tabular-nums">
+              {formatSessionDate(session.scheduledStartAt, session.timezone)}
+            </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-indigo-600" />
-            {formatSessionTimeRange(
-              session.scheduledStartAt,
-              session.scheduledEndAt,
-              session.timezone
-            )}{' '}
-            ({session.durationMinutes}m)
+            <Clock aria-hidden="true" className={META_ICON} />
+            <span className="tabular-nums">
+              {formatSessionTimeRange(
+                session.scheduledStartAt,
+                session.scheduledEndAt,
+                session.timezone
+              )}{' '}
+              ({session.durationMinutes} min)
+            </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Globe className="h-3.5 w-3.5 text-indigo-600" />
-            {session.timezone} &bull; Google Meet
+            <Globe aria-hidden="true" className={META_ICON} />
+            {session.timezone}
+            <MetaDot />
+            Google Meet
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-strong/8 pt-4">
           <div className="flex flex-wrap items-center gap-2">
             {isInvitedParticipant && onAccept && (
               <Button
@@ -104,7 +105,7 @@ export function SessionCard({
                 onClick={() => onAccept(session.id)}
                 data-testid={`accept-session-${session.id}`}
               >
-                <Check className="h-3.5 w-3.5" />
+                <Check aria-hidden="true" className={BUTTON_ICON} />
                 Accept
               </Button>
             )}
@@ -117,22 +118,24 @@ export function SessionCard({
                 onClick={() => onReject(session.id)}
                 data-testid={`reject-session-${session.id}`}
               >
-                <X className="h-3.5 w-3.5" />
+                <X aria-hidden="true" className={BUTTON_ICON} />
                 Decline
               </Button>
             )}
             {canJoinMeet && (
-              <a
-                href={session.meetingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid={`join-meet-link-${session.id}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
-              >
-                <Video className="h-3.5 w-3.5" />
-                Join Meeting
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              <Button asChild size="sm">
+                <a
+                  href={session.meetingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid={`join-meet-link-${session.id}`}
+                >
+                  <Video aria-hidden="true" className={BUTTON_ICON} />
+                  Join meeting
+                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </Button>
             )}
           </div>
 
@@ -146,7 +149,7 @@ export function SessionCard({
               size="sm"
             />
             <Button asChild variant="outline" size="sm">
-              <Link to={`/dashboard/sessions/${session.id}`}>View Details</Link>
+              <Link to={`/dashboard/sessions/${session.id}`}>View details</Link>
             </Button>
           </div>
         </div>

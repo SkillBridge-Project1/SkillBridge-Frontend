@@ -2,7 +2,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
+import { cn } from '@/lib/utils';
 import type { LearningSessionStatus, LearningSessionView } from '@/types/session.types';
 import { formatSessionTimeRange } from '@/utils/timezone';
 import { SessionStatusBadge } from './SessionStatusBadge';
@@ -37,6 +38,18 @@ function toLocalDateKey(isoOrDate: string | Date, timeZone?: string): string {
   return `${y}-${m}-${day}`;
 }
 
+/** "2026-12-03" as "Thu, Dec 3, 2026" for the selected-day heading. */
+function formatDateKey(dateKey: string): string {
+  const date = new Date(`${dateKey}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return dateKey;
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 function getIndicatorClass(status: LearningSessionStatus): string {
   switch (status) {
     case 'SCHEDULED':
@@ -48,9 +61,21 @@ function getIndicatorClass(status: LearningSessionStatus): string {
     case 'CANCELLED':
     case 'REJECTED':
     case 'MISSED':
-      return 'bg-slate-400';
+      return 'bg-ink-faint/60';
   }
 }
+
+const LEGEND_ITEMS: Array<{ status: LearningSessionStatus; label: string }> = [
+  { status: 'SCHEDULED', label: 'Scheduled' },
+  { status: 'PENDING', label: 'Invite pending' },
+  { status: 'COMPLETED', label: 'Completed' },
+  { status: 'CANCELLED', label: 'Cancelled, declined or missed' },
+];
+
+const VIEW_OPTION =
+  'cursor-pointer rounded-md px-3 py-1.5 text-sm transition-colors duration-150 ease-out-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600';
+const VIEW_OPTION_ACTIVE = 'bg-paper-raised font-medium text-ink-strong';
+const VIEW_OPTION_IDLE = 'text-ink-soft hover:text-ink-strong';
 
 export function SessionCalendar({
   sessions,
@@ -112,9 +137,9 @@ export function SessionCalendar({
 
   return (
     <Card data-testid="session-calendar">
-      <CardHeader className="flex flex-col justify-between gap-3 border-b border-slate-100 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold text-slate-900">{monthLabel}</h2>
+      <CardHeader className="flex flex-col justify-between gap-3 border-b border-ink-strong/8 pb-4 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <CardTitle>{monthLabel}</CardTitle>
           <Button
             type="button"
             variant="outline"
@@ -130,67 +155,70 @@ export function SessionCalendar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+          <div className="inline-flex rounded-lg border border-ink-strong/10 bg-paper-card p-0.5">
             <button
               type="button"
               onClick={() => setViewMode('month')}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                viewMode === 'month' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'
-              }`}
+              aria-pressed={viewMode === 'month'}
+              className={cn(
+                VIEW_OPTION,
+                viewMode === 'month' ? VIEW_OPTION_ACTIVE : VIEW_OPTION_IDLE
+              )}
             >
               Month
             </button>
             <button
               type="button"
               onClick={() => setViewMode('week')}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                viewMode === 'week' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'
-              }`}
+              aria-pressed={viewMode === 'week'}
+              className={cn(
+                VIEW_OPTION,
+                viewMode === 'week' ? VIEW_OPTION_ACTIVE : VIEW_OPTION_IDLE
+              )}
             >
               Week
             </button>
           </div>
 
           <div className="flex items-center gap-1">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               aria-label="Previous period"
               onClick={() => navigatePeriod(-1)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="w-9 px-0"
             >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
+              <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+            </Button>
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               aria-label="Next period"
               onClick={() => navigatePeriod(1)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="w-9 px-0"
             >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+              <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+            </Button>
           </div>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-4 pt-4">
-        {/* Legend */}
-        <div className="flex flex-wrap items-center gap-4 text-[11px] font-medium text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-indigo-600" /> Scheduled
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Pending
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Completed
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-400" /> Cancelled / Past
-          </span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-faint">
+          {LEGEND_ITEMS.map((item) => (
+            <span key={item.status} className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={cn('h-2 w-2 rounded-full', getIndicatorClass(item.status))}
+              />
+              {item.label}
+            </span>
+          ))}
         </div>
 
-        {/* Responsive Grid */}
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs text-ink-faint sm:gap-1.5">
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
             <div key={day} className="py-1">
               {day}
@@ -198,7 +226,7 @@ export function SessionCalendar({
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {calendarDays.map(({ date, inCurrentMonth }) => {
             const key = toLocalDateKey(date);
             const daySessions = sessionsByDay.get(key) ?? [];
@@ -210,19 +238,22 @@ export function SessionCalendar({
                 key={key}
                 type="button"
                 onClick={() => onSelectDateKey(isSelected ? null : key)}
-                aria-label={`${date.toDateString()} (${daySessions.length} sessions)`}
-                className={`flex min-h-[54px] flex-col items-start justify-between rounded-xl border p-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 sm:min-h-[72px] sm:p-2 ${
+                aria-label={`${date.toDateString()} (${daySessions.length} ${
+                  daySessions.length === 1 ? 'session' : 'sessions'
+                })`}
+                className={cn(
+                  'flex min-h-[54px] cursor-pointer flex-col items-start justify-between rounded-lg border p-1.5 text-left transition-colors duration-150 ease-out-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 sm:min-h-[72px] sm:p-2',
                   isSelected
-                    ? 'border-indigo-600 bg-indigo-50/75'
-                    : isToday
-                      ? 'border-indigo-200 bg-indigo-50/30'
-                      : 'border-slate-200/80 bg-white hover:bg-slate-50'
-                } ${!inCurrentMonth ? 'opacity-45' : ''}`}
+                    ? 'border-indigo-600 bg-indigo-50'
+                    : 'border-ink-strong/8 bg-paper-card hover:bg-paper-raised/60',
+                  !inCurrentMonth && 'opacity-45'
+                )}
               >
                 <span
-                  className={`text-xs font-bold ${
-                    isToday ? 'text-indigo-700' : 'text-slate-800'
-                  }`}
+                  className={cn(
+                    'inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums',
+                    isToday ? 'bg-indigo-600 font-medium text-white' : 'text-ink-strong'
+                  )}
                 >
                   {date.getDate()}
                 </span>
@@ -232,11 +263,11 @@ export function SessionCalendar({
                     {daySessions.slice(0, 3).map((s) => (
                       <span
                         key={s.id}
-                        className={`h-2 w-2 rounded-full ${getIndicatorClass(s.status)}`}
+                        className={cn('h-2 w-2 rounded-full', getIndicatorClass(s.status))}
                       />
                     ))}
                     {daySessions.length > 3 && (
-                      <span className="text-[10px] font-bold text-slate-500">
+                      <span className="text-[10px] leading-none font-medium tabular-nums text-ink-soft">
                         +{daySessions.length - 3}
                       </span>
                     )}
@@ -247,42 +278,44 @@ export function SessionCalendar({
           })}
         </div>
 
-        {/* Selected Date Preview */}
         {selectedDateKey && (
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="border-t border-ink-strong/8 pt-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
-                Sessions on {selectedDateKey}
-              </p>
-              <button
-                type="button"
-                onClick={() => onSelectDateKey(null)}
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-              >
-                Show All Dates
-              </button>
+              <h3 className="text-sm font-medium text-ink-strong">
+                Sessions on {formatDateKey(selectedDateKey)}
+              </h3>
+              <Button type="button" variant="ghost" size="sm" onClick={() => onSelectDateKey(null)}>
+                Show all dates
+              </Button>
             </div>
             {activeDateSessions.length === 0 ? (
-              <p className="mt-2 text-xs text-slate-500">No sessions scheduled for this date.</p>
+              <p className="mt-1 text-sm text-ink-soft">No sessions scheduled for this date</p>
             ) : (
-              <div className="mt-3 space-y-2">
+              <ul className="mt-3 divide-y divide-ink-strong/8 overflow-hidden rounded-xl border border-ink-strong/8">
                 {activeDateSessions.map((s) => (
-                  <Link
-                    key={s.id}
-                    to={`/dashboard/sessions/${s.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs hover:border-indigo-200"
-                  >
-                    <div>
-                      <p className="font-bold text-slate-900">{s.title}</p>
-                      <p className="text-slate-500">
-                        {formatSessionTimeRange(s.scheduledStartAt, s.scheduledEndAt, s.timezone)} (
-                        {s.timezone})
-                      </p>
-                    </div>
-                    <SessionStatusBadge status={s.status} />
-                  </Link>
+                  <li key={s.id}>
+                    <Link
+                      to={`/dashboard/sessions/${s.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors duration-150 ease-out-soft hover:bg-paper-raised/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-inset"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink-strong">{s.title}</p>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-faint">
+                          <span className="tabular-nums">
+                            {formatSessionTimeRange(
+                              s.scheduledStartAt,
+                              s.scheduledEndAt,
+                              s.timezone
+                            )}
+                          </span>
+                          <span>({s.timezone})</span>
+                        </p>
+                      </div>
+                      <SessionStatusBadge status={s.status} />
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         )}
