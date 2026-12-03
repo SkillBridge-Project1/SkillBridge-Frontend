@@ -5,23 +5,24 @@ export interface NavItem {
 
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
   { label: 'Home', to: '/' },
-  { label: 'Explore Skills', to: '/explore-skills' },
-  { label: 'Learning Videos', to: '/learning-videos' },
-  { label: 'How It Works', to: '/how-it-works' },
-  { label: 'About Us', to: '/about' },
+  { label: 'Explore skills', to: '/explore-skills' },
+  { label: 'Learning videos', to: '/learning-videos' },
+  { label: 'How it works', to: '/how-it-works' },
+  { label: 'About us', to: '/about' },
 ];
 
-export const FOOTER_QUICK_LINKS: NavItem[] = [
+export const AUTHENTICATED_NAV_ITEMS: NavItem[] = [
   { label: 'Home', to: '/' },
-  { label: 'Explore Skills', to: '/explore-skills' },
-  { label: 'Learning Videos', to: '/learning-videos' },
-  { label: 'How It Works', to: '/how-it-works' },
-  { label: 'About Us', to: '/about' },
+  { label: 'Explore skills', to: '/explore-skills' },
+  { label: 'Learning videos', to: '/learning-videos' },
+  { label: 'Dashboard', to: '/dashboard' },
 ];
+
+export const FOOTER_QUICK_LINKS: NavItem[] = PRIMARY_NAV_ITEMS;
 
 export const FOOTER_SUPPORT_LINKS: NavItem[] = [
   { label: 'Contact', to: '/contact' },
   { label: 'FAQ', to: '/#faq' },
-  { label: 'Privacy Policy', to: '/privacy-policy' },
-  { label: 'Terms & Conditions', to: '/terms-and-conditions' },
+  { label: 'Privacy policy', to: '/privacy-policy' },
+  { label: 'Terms and conditions', to: '/terms-and-conditions' },
 ];

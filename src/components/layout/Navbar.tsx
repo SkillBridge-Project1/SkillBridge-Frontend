@@ -20,7 +20,7 @@ const LazyNotificationBell = lazy(() =>
     default: m.NotificationBell,
   }))
 );
-import { PRIMARY_NAV_ITEMS } from '@/constants/navigation';
+import { AUTHENTICATED_NAV_ITEMS, PRIMARY_NAV_ITEMS } from '@/constants/navigation';
 import { useAuthState, useLogoutMutation } from '@/features/auth/useAuth';
 import { useAppDispatch, useAppSelector } from '@/hooks/useAppStore';
 import { cn } from '@/lib/utils';
@@ -39,14 +39,7 @@ export function Navbar() {
   const isDropdownOpen = openDropdownPath === pathname;
   const isAuthenticated = Boolean(user && accessToken);
 
-  const navItems = isAuthenticated
-    ? [
-        { label: 'Home', to: '/' },
-        { label: 'Explore Skills', to: '/explore-skills' },
-        { label: 'Learning Videos', to: '/learning-videos' },
-        { label: 'Dashboard', to: '/dashboard' },
-      ]
-    : PRIMARY_NAV_ITEMS;
+  const navItems = isAuthenticated ? AUTHENTICATED_NAV_ITEMS : PRIMARY_NAV_ITEMS;
 
   useEffect(() => {
     dispatch(setMobileMenuOpen(false));
@@ -82,7 +75,7 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-ink-strong/8 bg-paper-card">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <BrandLogo />
 
@@ -94,10 +87,10 @@ export function Navbar() {
               end={item.to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600',
+                  'rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 ease-out-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600',
                   isActive
-                    ? 'bg-indigo-50 font-semibold text-indigo-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-paper-raised text-ink-strong'
+                    : 'text-ink-soft hover:bg-paper-raised/70 hover:text-ink-strong'
                 )
               }
             >
@@ -109,11 +102,14 @@ export function Navbar() {
         <div className="hidden items-center gap-2.5 md:flex">
           {!isAuthenticated || !user ? (
             <>
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/login">Login</Link>
-              </Button>
-              <Button asChild size="sm">
-                <Link to="/register">Get Started</Link>
+              <Link
+                to="/login"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-ink-soft transition-colors duration-150 ease-out-soft hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+              >
+                Log in
+              </Link>
+              <Button asChild size="sm" className="px-4 font-medium transition-colors ease-out-soft">
+                <Link to="/register">Get started</Link>
               </Button>
             </>
           ) : (
@@ -129,61 +125,61 @@ export function Navbar() {
                 }
                 aria-expanded={isDropdownOpen}
                 aria-haspopup="menu"
-                className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1 pr-3 pl-1.5 text-sm font-semibold text-slate-800 transition-colors hover:border-indigo-200 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer"
+                className="flex items-center gap-2.5 rounded-full border border-ink-strong/10 bg-paper-card py-1 pr-3 pl-1.5 text-sm font-medium text-ink-strong transition-colors duration-150 ease-out-soft hover:border-ink-strong/20 hover:bg-paper-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer"
               >
                 <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="sm" />
                 <span className="max-w-[140px] truncate">{user.fullName}</span>
-                <ChevronDown className="h-4 w-4 text-slate-500" />
+                <ChevronDown className="h-4 w-4 stroke-[1.5] text-ink-faint" />
               </button>
 
               {isDropdownOpen && (
                 <div
                   role="menu"
                   aria-label="Profile menu"
-                  className="absolute right-0 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg"
+                  className="absolute right-0 mt-2 w-60 rounded-2xl border border-ink-strong/8 bg-paper-card p-1.5 shadow-[0_8px_24px_rgba(31,27,22,0.08)]"
                 >
-                  <div className="border-b border-slate-100 px-3 py-2.5">
-                    <p className="truncate text-sm font-bold text-slate-900">{user.fullName}</p>
-                    <p className="truncate text-xs text-slate-500">{user.email}</p>
+                  <div className="border-b border-ink-strong/8 px-3 py-2.5">
+                    <p className="truncate text-sm font-medium text-ink-strong">{user.fullName}</p>
+                    <p className="truncate text-xs text-ink-faint">{user.email}</p>
                   </div>
 
                   <div className="py-1">
                     <Link
                       to="/dashboard"
                       role="menuitem"
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                      className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-sm font-medium text-ink-soft transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong"
                     >
                       <LayoutDashboard className="h-4 w-4" />
-                      My Dashboard
+                      My dashboard
                     </Link>
                     <Link
                       to="/dashboard/profile"
                       role="menuitem"
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                      className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-sm font-medium text-ink-soft transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong"
                     >
                       <User className="h-4 w-4" />
-                      My Profile
+                      My profile
                     </Link>
                     <Link
                       to="/dashboard/settings"
                       role="menuitem"
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                      className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-sm font-medium text-ink-soft transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong"
                     >
                       <Settings className="h-4 w-4" />
-                      Account Settings
+                      Account settings
                     </Link>
                   </div>
 
-                  <div className="border-t border-slate-100 pt-1">
+                  <div className="border-t border-ink-strong/8 pt-1">
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => void handleLogout()}
                       disabled={logoutMutation.isPending}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm font-medium text-rose-600 transition-colors duration-150 ease-out-soft hover:bg-rose-50 cursor-pointer"
                     >
                       <LogOut className="h-4 w-4" />
-                      Logout
+                      Log out
                     </button>
                   </div>
                 </div>
@@ -202,7 +198,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => dispatch(toggleMobileMenu())}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-ink-strong/10 text-ink-strong transition-colors duration-150 ease-out-soft hover:bg-paper-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer"
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-navigation"
             aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -215,7 +211,7 @@ export function Navbar() {
       {isMobileMenuOpen && (
         <div
           id="mobile-navigation"
-          className="border-t border-slate-200 bg-white px-4 py-4 md:hidden"
+          className="border-t border-ink-strong/8 bg-paper-card px-4 py-4 md:hidden"
         >
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
             {navItems.map((item) => (
@@ -225,10 +221,10 @@ export function Navbar() {
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors',
+                    'rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ease-out-soft',
                     isActive
-                      ? 'bg-indigo-50 font-semibold text-indigo-700'
-                      : 'text-slate-700 hover:bg-slate-100'
+                      ? 'bg-paper-raised text-ink-strong'
+                      : 'text-ink-soft hover:bg-paper-raised/70 hover:text-ink-strong'
                   )
                 }
               >
@@ -238,26 +234,30 @@ export function Navbar() {
           </nav>
 
           {!isAuthenticated || !user ? (
-            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4">
-              <Button asChild variant="outline" size="md">
-                <Link to="/login">Login</Link>
+            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-ink-strong/8 pt-4">
+              <Button
+                asChild
+                variant="outline"
+                className="border-ink-strong/12 bg-paper-card font-medium text-ink-strong transition-colors ease-out-soft hover:bg-paper-raised"
+              >
+                <Link to="/login">Log in</Link>
               </Button>
-              <Button asChild size="md">
-                <Link to="/register">Get Started</Link>
+              <Button asChild className="font-medium transition-colors ease-out-soft">
+                <Link to="/register">Get started</Link>
               </Button>
             </div>
           ) : (
-            <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+            <div className="mt-4 space-y-2 border-t border-ink-strong/8 pt-4">
               <div className="flex items-center gap-3 px-2 py-1">
                 <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="md" />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-900">{user.fullName}</p>
-                  <p className="truncate text-xs text-slate-500">{user.email}</p>
+                  <p className="truncate text-sm font-medium text-ink-strong">{user.fullName}</p>
+                  <p className="truncate text-xs text-ink-faint">{user.email}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Button asChild variant="outline" size="sm">
-                  <Link to="/dashboard/profile">My Profile</Link>
+                  <Link to="/dashboard/profile">My profile</Link>
                 </Button>
                 <Button asChild variant="outline" size="sm">
                   <Link to="/dashboard/settings">Settings</Link>
@@ -271,7 +271,7 @@ export function Navbar() {
                 disabled={logoutMutation.isPending}
               >
                 <LogOut className="h-4 w-4" />
-                Logout
+                Log out
               </Button>
             </div>
           )}
