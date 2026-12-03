@@ -1,64 +1,52 @@
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '@/components/shared/BrandLogo';
-import { FOOTER_QUICK_LINKS, FOOTER_SUPPORT_LINKS } from '@/constants/navigation';
+import { FOOTER_QUICK_LINKS, FOOTER_SUPPORT_LINKS, type NavItem } from '@/constants/navigation';
+
+function FooterLinks({ title, links }: { title: string; links: NavItem[] }) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="text-sm font-medium text-ink-strong">{title}</h2>
+      <ul className="mt-4 space-y-3 text-sm">
+        {links.map((link) => (
+          <li key={link.to}>
+            <Link
+              to={link.to}
+              className="rounded-sm text-ink-soft transition-colors ease-out-soft hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            >
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-slate-200 bg-slate-950 text-slate-300">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
+    <footer className="border-t border-ink-strong/8 bg-paper">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="grid gap-10 md:grid-cols-12">
-          <div className="space-y-4 md:col-span-6">
-            <BrandLogo tone="light" showTagline />
-            <p className="max-w-md text-sm leading-relaxed text-slate-400">
-              A peer-to-peer skill-sharing and collaborative learning platform where students,
-              freelancers, professionals, and hobbyists exchange knowledge without monetary
-              barriers.
-            </p>
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
-              Learn Together, Grow Together.
+          <div className="md:col-span-6">
+            <BrandLogo />
+            <p className="mt-4 max-w-sm text-sm leading-6 text-ink-soft">
+              Students, freelancers and hobbyists trading what they know for what they want to
+              learn. No money involved.
             </p>
           </div>
-
           <div className="md:col-span-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-white">
-              Quick Links
-            </h2>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              {FOOTER_QUICK_LINKS.map((link) => (
-                <li key={link.to}>
-                  <Link
-                    to={link.to}
-                    className="text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:underline"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <FooterLinks title="Quick links" links={FOOTER_QUICK_LINKS} />
           </div>
-
           <div className="md:col-span-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-white">Support</h2>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              {FOOTER_SUPPORT_LINKS.map((link) => (
-                <li key={link.to}>
-                  <Link
-                    to={link.to}
-                    className="text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:underline"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <FooterLinks title="Support" links={FOOTER_SUPPORT_LINKS} />
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-800 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
-          <p>&copy; {currentYear} SkillBridge. All rights reserved.</p>
-          <p>Peer-to-Peer Knowledge Exchange &middot; No Paid Courses</p>
+        <div className="mt-12 flex flex-col gap-3 border-t border-ink-strong/8 pt-6 text-xs text-ink-faint sm:flex-row sm:items-center sm:justify-between">
+          <p>&copy; {currentYear} SkillBridge</p>
+          <p>Learn together, grow together</p>
         </div>
       </div>
     </footer>
