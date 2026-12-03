@@ -8,21 +8,18 @@ import { Button } from '@/components/ui/Button';
 export function HowItWorksPage() {
   return (
     <div>
-      <section className="border-b border-slate-200 bg-slate-50/70">
+      <section className="border-b border-ink-strong/8 bg-paper-raised/50">
         <div className="mx-auto max-w-5xl px-4 py-14 text-center sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            Platform Guide
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-            How SkillBridge Connects Learners
+          <h1 className="font-display text-[2.5rem] leading-[1.08] tracking-[-0.02em] text-balance text-ink-strong sm:text-[3.25rem]">
+            How SkillBridge connects learners
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-soft">
             Whether you trade skills directly with a partner or send a credit-backed learning
             request, every interaction is designed to keep knowledge accessible without money.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Button asChild size="lg">
-              <Link to="/explore-skills">Browse Skills</Link>
+              <Link to="/explore-skills">Browse skills</Link>
             </Button>
             <Button asChild variant="outline" size="lg">
               <Link to="/about">About SkillBridge</Link>

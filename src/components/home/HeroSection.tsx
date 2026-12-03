@@ -126,7 +126,7 @@ export function HeroSection() {
               className="h-12 border-ink-strong/12 bg-paper-card pl-10 text-[15px] text-ink-strong placeholder:text-ink-faint focus-visible:border-indigo-600"
             />
           </div>
-          <Button type="submit" className="h-12 px-5 font-medium transition-colors ease-out-soft">
+          <Button type="submit" className="h-12 px-5">
             Search
           </Button>
         </form>

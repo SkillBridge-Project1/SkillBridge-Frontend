@@ -36,6 +36,19 @@
     outline: 2px solid #4f46e5;
     outline-offset: 2px;
   }
+
+  /* Dashboard and admin screens sit on a neutral gray ramp so status colors
+     read true against them. Shared components are written against the paper
+     and ink tokens, so they follow whichever ramp the current screen sets.
+     Values are Tailwind's slate scale. */
+  :root[data-surface='neutral'] {
+    --color-paper: oklch(98.4% 0.003 247.858);
+    --color-paper-card: #ffffff;
+    --color-paper-raised: oklch(96.8% 0.007 247.896);
+    --color-ink-strong: oklch(20.8% 0.042 265.755);
+    --color-ink-soft: oklch(44.6% 0.043 257.281);
+    --color-ink-faint: oklch(55.4% 0.046 257.417);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,7 +1,7 @@
 import { Loader2, MessageSquare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/Button';
+import { Button, type ButtonProps } from '@/components/ui/Button';
 import { useCreateOrRetrieveConversationMutation } from '@/features/messages/useConversationsQuery';
 import { extractApiErrorMessage } from '@/lib/apiClient';
 
@@ -10,7 +10,7 @@ interface StartConversationButtonProps {
   matchId?: string;
   learningRequestId?: string;
   label?: string;
-  variant?: 'primary' | 'outline' | 'secondary' | 'ghost';
+  variant?: ButtonProps['variant'];
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   disabled?: boolean;

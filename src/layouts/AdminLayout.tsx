@@ -39,6 +39,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useAdminModerationSummaryQuery } from '@/features/admin/useAdminQuery';
 import { useAuthState, useLogoutMutation } from '@/features/auth/useAuth';
 import { cn } from '@/lib/utils';
+import { useNeutralSurface } from '@/hooks/useNeutralSurface';
 
 const ADMIN_NAV_GROUPS = [
   {
@@ -114,6 +115,8 @@ function getAdminHeaderMeta(pathname: string): { title: string; breadcrumb: stri
 }
 
 export function AdminLayout() {
+  useNeutralSurface();
+
   const { user } = useAuthState();
   const logout = useLogoutMutation();
   const location = useLocation();

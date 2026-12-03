@@ -70,7 +70,7 @@ export function SkillExchangeSection() {
           <Button
             asChild
             variant="outline"
-            className="h-11 border-ink-strong/12 bg-paper-card px-5 font-medium text-ink-strong transition-colors ease-out-soft hover:border-ink-strong/20 hover:bg-paper-raised"
+            className="h-11 px-5"
           >
             <Link to="/dashboard/matches">Find my matches</Link>
           </Button>

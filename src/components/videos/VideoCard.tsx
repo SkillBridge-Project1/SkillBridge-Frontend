@@ -1,4 +1,4 @@
-import { Archive, Clock, Globe, Lock, Play, Trash2, Users } from 'lucide-react';
+import { Archive, Globe, Lock, Play, Trash2, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
@@ -8,27 +8,20 @@ import type { LearningVideoView, VideoStatus, VideoVisibility } from '@/types/vi
 import { formatRelativeTime } from '@/utils/formatters';
 import { formatVideoDuration } from '@/utils/timezone';
 
+const VISIBILITY_LABELS: Record<VideoVisibility, { label: string; icon: typeof Globe }> = {
+  PUBLIC: { label: 'Public', icon: Globe },
+  LEARNING_PARTICIPANTS: { label: 'Participants only', icon: Users },
+  PRIVATE: { label: 'Private', icon: Lock },
+};
+
 export function VideoVisibilityBadge({ visibility }: { visibility: VideoVisibility }) {
-  switch (visibility) {
-    case 'PUBLIC':
-      return (
-        <Badge variant="emerald" className="inline-flex items-center gap-1">
-          <Globe className="h-3 w-3" /> Public
-        </Badge>
-      );
-    case 'LEARNING_PARTICIPANTS':
-      return (
-        <Badge variant="indigo" className="inline-flex items-center gap-1">
-          <Users className="h-3 w-3" /> Learning Participants
-        </Badge>
-      );
-    case 'PRIVATE':
-      return (
-        <Badge variant="slate" className="inline-flex items-center gap-1">
-          <Lock className="h-3 w-3" /> Private
-        </Badge>
-      );
-  }
+  const { label, icon: Icon } = VISIBILITY_LABELS[visibility];
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-ink-faint">
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
+      {label}
+    </span>
+  );
 }
 
 export function VideoStatusBadge({ status }: { status: VideoStatus }) {
@@ -68,24 +61,23 @@ export function VideoCard({
 }: VideoCardProps) {
   return (
     <Card
-      className="flex flex-col overflow-hidden transition-colors hover:border-indigo-200"
+      className="flex flex-col overflow-hidden transition-colors duration-150 ease-out-soft hover:border-ink-strong/15"
       data-testid={`video-card-${video.id}`}
     >
-      <Link to={watchTo} className="group relative block aspect-video bg-slate-900 overflow-hidden">
+      <Link to={watchTo} className="relative block aspect-video overflow-hidden bg-ink-strong">
         {video.thumbnailUrl ? (
           <img
             src={video.thumbnailUrl}
             alt={video.title}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-indigo-900 via-violet-900 to-slate-900 text-indigo-200">
-            <Play className="h-10 w-10 opacity-85" />
+          <div className="flex h-full w-full items-center justify-center text-paper/60">
+            <Play aria-hidden="true" className="h-8 w-8 stroke-[1.5]" />
           </div>
         )}
-        <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-lg bg-slate-950/80 px-2 py-0.5 text-[11px] font-semibold text-white">
-          <Clock className="h-3 w-3" />
+        <span className="absolute right-2.5 bottom-2.5 rounded-md bg-ink-strong/80 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-white">
           {formatVideoDuration(video.durationSeconds)}
         </span>
       </Link>
@@ -99,22 +91,22 @@ export function VideoCard({
 
           <Link
             to={watchTo}
-            className="block line-clamp-2 text-sm font-bold text-slate-900 hover:text-indigo-700"
+            className="block line-clamp-2 text-sm font-medium text-ink-strong hover:text-indigo-700"
           >
             {video.title}
           </Link>
 
-          <p className="text-xs font-medium text-indigo-700">
-            {video.skill.title} &bull; {video.skill.categoryName}
+          <p className="text-xs text-ink-faint">
+            {video.skill.title} &middot; {video.skill.categoryName}
           </p>
 
           {video.progress && video.progress.progressPercentage > 0 && (
             <div className="space-y-1 pt-1">
-              <div className="flex justify-between text-[11px] font-semibold text-slate-600">
+              <div className="flex justify-between text-[11px] font-medium text-ink-soft">
                 <span>{video.progress.isCompleted ? 'Completed' : 'Watched'}</span>
                 <span>{video.progress.progressPercentage}%</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-paper-raised">
                 <div
                   className={`h-full rounded-full ${
                     video.progress.isCompleted ? 'bg-emerald-500' : 'bg-indigo-600'
@@ -126,7 +118,7 @@ export function VideoCard({
           )}
         </div>
 
-        <div className="space-y-3 border-t border-slate-100 pt-3">
+        <div className="space-y-3 border-t border-ink-strong/6 pt-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <UserAvatar
@@ -135,10 +127,10 @@ export function VideoCard({
                 size="sm"
               />
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-slate-800">
+                <p className="truncate text-xs font-medium text-ink-strong">
                   {video.owner.fullName}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-ink-faint">
                   {formatRelativeTime(video.publishedAt ?? video.createdAt)}
                 </p>
               </div>

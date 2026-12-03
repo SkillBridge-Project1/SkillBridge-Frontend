@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Info, Send } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
+import { Textarea } from '@/components/ui/Textarea';
 
 const contactSchema = z.object({
   name: z.string().trim().min(2, 'Please enter at least 2 characters'),
@@ -25,9 +26,10 @@ export function ContactPage() {
     resolver: zodResolver(contactSchema),
   });
 
+  // There is no delivery endpoint yet, so be upfront that nothing was sent.
   function onSubmit(values: ContactFormValues) {
-    toast.success(`Thank you, ${values.name}. Your message has been validated.`, {
-      description: 'Backend contact delivery will be connected in a later phase.',
+    toast(`Thanks, ${values.name}`, {
+      description: 'This form does not send messages yet, so this one was not delivered',
     });
     reset();
   }
@@ -35,34 +37,22 @@ export function ContactPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">
       <div className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Support</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+        <h1 className="font-display text-[2.25rem] leading-[1.1] tracking-[-0.01em] text-balance text-ink-strong sm:text-[2.75rem] sm:tracking-[-0.02em]">
           Contact SkillBridge
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-          Have feedback on skill categories, platform features, or community guidelines? Send a note
-          below.
-        </p>
-      </div>
-
-      <div className="mt-8 flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 text-xs text-indigo-950">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-        <p>
-          <strong>STEP 01 Notice:</strong> This form demonstrates client-side React Hook Form + Zod
-          validation. Server-side support ticketing will be added in an upcoming release.
+        <p className="mt-3 text-sm leading-relaxed text-ink-soft sm:text-base">
+          Have feedback on categories, features or community guidelines? Send us a note
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
-        className="mt-6 space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
+        className="mt-10 space-y-5 rounded-2xl border border-ink-strong/8 bg-paper-card p-6 sm:p-8"
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="contact-name" className="block text-sm font-semibold text-slate-800">
-              Your Name
-            </label>
+            <Label htmlFor="contact-name">Your name</Label>
             <Input
               id="contact-name"
               placeholder="Alex Morgan"
@@ -73,9 +63,7 @@ export function ContactPage() {
           </div>
 
           <div>
-            <label htmlFor="contact-email" className="block text-sm font-semibold text-slate-800">
-              Email Address
-            </label>
+            <Label htmlFor="contact-email">Email address</Label>
             <Input
               id="contact-email"
               type="email"
@@ -88,9 +76,7 @@ export function ContactPage() {
         </div>
 
         <div>
-          <label htmlFor="contact-topic" className="block text-sm font-semibold text-slate-800">
-            Subject
-          </label>
+          <Label htmlFor="contact-topic">Subject</Label>
           <Input
             id="contact-topic"
             placeholder="Category suggestion or platform question"
@@ -101,25 +87,23 @@ export function ContactPage() {
         </div>
 
         <div>
-          <label htmlFor="contact-message" className="block text-sm font-semibold text-slate-800">
-            Message
-          </label>
-          <textarea
+          <Label htmlFor="contact-message">Message</Label>
+          <Textarea
             id="contact-message"
             rows={5}
-            placeholder="Share your feedback or question..."
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:border-indigo-600"
+            placeholder="Share your feedback or question"
+            className="mt-1.5"
             {...register('message')}
           />
-          {errors.message && (
-            <p className="mt-1 text-xs text-rose-600">{errors.message.message}</p>
-          )}
+          {errors.message && <p className="mt-1 text-xs text-rose-600">{errors.message.message}</p>}
         </div>
 
-        <Button type="submit" size="lg" disabled={isSubmitting}>
-          <Send className="h-4 w-4" />
-          Send Message
-        </Button>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ink-faint">Message delivery is not switched on yet</p>
+          <Button type="submit" size="lg" disabled={isSubmitting}>
+            Send message
+          </Button>
+        </div>
       </form>
     </div>
   );

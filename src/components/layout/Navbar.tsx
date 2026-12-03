@@ -108,7 +108,7 @@ export function Navbar() {
               >
                 Log in
               </Link>
-              <Button asChild size="sm" className="px-4 font-medium transition-colors ease-out-soft">
+              <Button asChild size="sm" className="px-4">
                 <Link to="/register">Get started</Link>
               </Button>
             </>
@@ -235,14 +235,10 @@ export function Navbar() {
 
           {!isAuthenticated || !user ? (
             <div className="mt-4 grid grid-cols-2 gap-2 border-t border-ink-strong/8 pt-4">
-              <Button
-                asChild
-                variant="outline"
-                className="border-ink-strong/12 bg-paper-card font-medium text-ink-strong transition-colors ease-out-soft hover:bg-paper-raised"
-              >
+              <Button asChild variant="outline">
                 <Link to="/login">Log in</Link>
               </Button>
-              <Button asChild className="font-medium transition-colors ease-out-soft">
+              <Button asChild>
                 <Link to="/register">Get started</Link>
               </Button>
             </div>

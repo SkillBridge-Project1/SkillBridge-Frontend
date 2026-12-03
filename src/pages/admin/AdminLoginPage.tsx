@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { useAdminLoginMutation } from '@/features/auth/useAuth';
+import { useNeutralSurface } from '@/hooks/useNeutralSurface';
 
 const adminLoginSchema = z.object({
   email: z.string().trim().email('Enter a valid administrator email address'),
@@ -20,6 +21,8 @@ const adminLoginSchema = z.object({
 type AdminLoginValues = z.infer<typeof adminLoginSchema>;
 
 export function AdminLoginPage() {
+  useNeutralSurface();
+
   const navigate = useNavigate();
   const loginMutation = useAdminLoginMutation();
   const [showPassword, setShowPassword] = useState(false);

@@ -55,14 +55,14 @@ export function StarRating({
                     ? 'fill-amber-400 text-amber-500'
                     : halfFilled
                       ? 'fill-amber-200 text-amber-500'
-                      : 'fill-slate-100 text-slate-300'
+                      : 'fill-ink-strong/6 text-ink-strong/20'
                 )}
               />
             );
           })}
         </div>
         {showValueLabel && (
-          <span className="text-xs font-bold text-slate-700">{value.toFixed(1)}</span>
+          <span className="text-xs font-medium text-ink-soft">{value.toFixed(1)}</span>
         )}
       </div>
     );
@@ -104,21 +104,21 @@ export function StarRating({
                   onChange?.(Number(e.key));
                 }
               }}
-              className="rounded-lg p-1 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer touch-manipulation"
+              className="rounded-lg p-1 transition-colors duration-150 ease-out-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer touch-manipulation"
             >
               <Star
                 className={cn(
                   iconClass,
                   active
                     ? 'fill-amber-400 text-amber-500'
-                    : 'fill-slate-100 text-slate-300 hover:text-amber-400'
+                    : 'fill-ink-strong/6 text-ink-strong/20 hover:text-amber-500'
                 )}
               />
             </button>
           );
         })}
         {value > 0 && (
-          <span className="ml-1 text-xs font-semibold text-slate-600">{value} / 5</span>
+          <span className="ml-1 text-xs font-medium text-ink-soft">{value} / 5</span>
         )}
       </div>
       {error && <p className="text-xs text-rose-600">{error}</p>}

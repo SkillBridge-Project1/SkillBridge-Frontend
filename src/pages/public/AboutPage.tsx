@@ -1,48 +1,46 @@
-import { BookOpen, Briefcase, Compass, GraduationCap, HeartHandshake, Palette } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CtaSection } from '@/components/home/CtaSection';
 import { Button } from '@/components/ui/Button';
 
+const PRINCIPLES = [
+  'No payments and no paid course listings',
+  'Equal weight on teaching what you know and learning what you need',
+  'Transparent credits for requests that only go one way',
+  'Respectful feedback, live video sessions and a safe community',
+];
+
 const TARGET_AUDIENCE = [
   {
     title: 'Students',
-    description: 'Practice coding, academic writing, languages, and design alongside peers.',
-    icon: GraduationCap,
+    description: 'Practice coding, academic writing, languages and design alongside peers',
   },
   {
     title: 'Freelancers',
-    description: 'Trade technical or creative expertise to round out your independent skillset.',
-    icon: Briefcase,
+    description: 'Trade technical or creative expertise to round out your skill set',
   },
   {
-    title: 'Job Holders',
-    description: 'Upskill outside working hours through flexible peer-scheduled sessions.',
-    icon: Compass,
+    title: 'Job holders',
+    description: 'Learn outside working hours through sessions you schedule with peers',
   },
   {
     title: 'Professionals',
-    description: 'Mentor emerging learners while picking up complementary disciplines.',
-    icon: BookOpen,
+    description: 'Mentor newer learners while picking up neighboring disciplines',
   },
   {
     title: 'Hobbyists',
-    description: 'Explore music, photography, editing, and new languages in a supportive space.',
-    icon: Palette,
+    description: 'Explore music, photography, editing and new languages with people who enjoy them',
   },
 ];
 
 export function AboutPage() {
   return (
     <div>
-      <section className="border-b border-slate-200 bg-slate-50/70">
+      <section className="border-b border-ink-strong/8 bg-paper-raised/50">
         <div className="mx-auto max-w-5xl px-4 py-14 text-center sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            Our Mission
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-            Learn Together, Grow Together.
+          <h1 className="font-display text-[2.5rem] leading-[1.08] tracking-[-0.02em] text-balance text-ink-strong sm:text-[3.25rem]">
+            Learn together, grow together
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-soft">
             SkillBridge is built on a straightforward idea: everyone knows something worth sharing,
             and everyone has something new they want to learn.
           </p>
@@ -52,75 +50,70 @@ export function AboutPage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-6">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Knowledge Exchange Without Paywalls
+            <h2 className="font-display text-[1.75rem] leading-[1.15] tracking-[-0.01em] text-ink-strong sm:text-[2rem]">
+              Knowledge exchange without paywalls
             </h2>
-            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
               Traditional learning platforms focus on paid video courses and one-way lectures.
               SkillBridge replaces monetary barriers with reciprocal collaboration and internal
               learning credits.
             </p>
-            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
               Members publish both the skills they can teach and the skills they want to learn,
               making it easy to form genuine, two-way learning partnerships or schedule one-way
               sessions using earned platform credits.
             </p>
             <div className="pt-2">
               <Button asChild>
-                <Link to="/explore-skills">Explore Available Skills</Link>
+                <Link to="/explore-skills">Explore available skills</Link>
               </Button>
             </div>
           </div>
 
-          <div className="rounded-3xl border border-indigo-200 bg-indigo-50/60 p-8 lg:col-span-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white">
-              <HeartHandshake className="h-6 w-6" />
-            </div>
-            <h3 className="mt-5 text-xl font-bold text-slate-900">Core Platform Principles</h3>
-            <ul className="mt-4 space-y-3 text-sm text-slate-700">
-              <li>1. Zero payment gateways and zero paid course listings.</li>
-              <li>2. Equal emphasis on teaching what you know and learning what you need.</li>
-              <li>3. Transparent internal learning credits for non-reciprocal requests.</li>
-              <li>4. Respectful peer feedback, live video sessions, and community safety.</li>
-            </ul>
+          <div className="rounded-2xl border border-ink-strong/8 bg-paper-card p-6 sm:p-8 lg:col-span-6">
+            <h3 className="text-base font-medium text-ink-strong">Our principles</h3>
+            <ol className="mt-4 divide-y divide-ink-strong/8">
+              {PRINCIPLES.map((principle, index) => (
+                <li
+                  key={principle}
+                  className="flex gap-4 py-3.5 text-[15px] leading-relaxed text-ink-soft last:pb-0"
+                >
+                  <span className="w-4 shrink-0 font-display text-lg leading-6 tabular-nums text-ink-faint">
+                    {index + 1}
+                  </span>
+                  {principle}
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>
 
-      <section className="border-t border-slate-200 bg-slate-50/70 py-16">
+      <section className="border-t border-ink-strong/8 bg-paper-raised/50 py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Who SkillBridge Is Built For
+            <h2 className="font-display text-[1.75rem] leading-[1.15] tracking-[-0.01em] text-ink-strong sm:text-[2rem]">
+              Who SkillBridge is built for
             </h2>
-            <p className="mt-2 text-sm text-slate-600 sm:text-base">
-              Designed to support learners at every stage of study and career growth.
+            <p className="mt-2 text-sm text-ink-soft sm:text-base">
+              People at every stage of study and career
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-            {TARGET_AUDIENCE.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-slate-200 bg-white p-5"
-                >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-4 text-base font-bold text-slate-900">{item.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                    {item.description}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+          <ul className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
+            {TARGET_AUDIENCE.map((item) => (
+              <li key={item.title} className="border-t border-ink-strong/12 pt-4">
+                <h3 className="text-base font-medium text-ink-strong">{item.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{item.description}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <CtaSection />
+      <div className="pt-16 lg:pt-20">
+        <CtaSection />
+      </div>
     </div>
   );
 }

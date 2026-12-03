@@ -9,25 +9,19 @@ interface ErrorStateProps {
   onRetry?: () => void;
 }
 
-export function ErrorState({
-  title = 'Unable to load data',
-  message,
-  onRetry,
-}: ErrorStateProps) {
+export function ErrorState({ title = 'Could not load this', message, onRetry }: ErrorStateProps) {
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/70 px-6 py-10 text-center"
+      className="flex flex-col items-center justify-center rounded-2xl border border-ink-strong/8 bg-paper-card px-6 py-10 text-center"
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-        <AlertCircle className="h-6 w-6" />
-      </div>
-      <h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3>
-      <p className="mt-1.5 max-w-md text-sm text-slate-600">{message}</p>
+      <AlertCircle aria-hidden="true" className="h-5 w-5 stroke-[1.5] text-rose-600" />
+      <h3 className="mt-3 text-base font-medium text-ink-strong">{title}</h3>
+      <p className="mt-1.5 max-w-md text-sm text-ink-soft">{message}</p>
       {onRetry && (
         <Button variant="outline" size="sm" className="mt-5" onClick={onRetry}>
-          <RefreshCw className="h-4 w-4" />
-          Try Again
+          <RefreshCw aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+          Try again
         </Button>
       )}
     </div>
@@ -43,14 +37,12 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description, actionLabel, onAction }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-200/70 text-slate-600">
-        <Inbox className="h-6 w-6" />
-      </div>
-      <h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3>
-      <p className="mt-1.5 max-w-md text-sm text-slate-600">{description}</p>
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink-strong/15 px-6 py-12 text-center">
+      <Inbox aria-hidden="true" className="h-5 w-5 stroke-[1.5] text-ink-faint" />
+      <h3 className="mt-3 text-base font-medium text-ink-strong">{title}</h3>
+      <p className="mt-1.5 max-w-md text-sm text-ink-soft">{description}</p>
       {actionLabel && onAction && (
-        <Button variant="soft" size="sm" className="mt-5" onClick={onAction}>
+        <Button variant="outline" size="sm" className="mt-5" onClick={onAction}>
           {actionLabel}
         </Button>
       )}
@@ -76,14 +68,14 @@ export function QueryState({
   if (isLoading) {
     return (
       <div className="space-y-4">
-        {loadingMessage ? <p className="text-xs font-medium text-slate-500">{loadingMessage}</p> : null}
+        {loadingMessage ? <p className="text-xs text-ink-faint">{loadingMessage}</p> : null}
         <Skeleton className="h-32 w-full rounded-2xl" />
         <Skeleton className="h-48 w-full rounded-2xl" />
       </div>
     );
   }
   if (isError) {
-    return <ErrorState message="Unable to load requested data." onRetry={onRetry} />;
+    return <ErrorState message="Something went wrong while loading this page" onRetry={onRetry} />;
   }
   return <>{children}</>;
 }

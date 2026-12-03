@@ -2,9 +2,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   formatCreditDeltaLabel,
   formatDurationLabel,
+  formatRatingSummary,
   formatRelativeTime,
   getInitials,
 } from './formatters';
+
+describe('formatRatingSummary', () => {
+  it.each([
+    [null, 0, 'No reviews yet'],
+    [undefined, undefined, 'No reviews yet'],
+    [4.2, 0, 'No reviews yet'],
+    [null, 3, 'No reviews yet'],
+    [5, 1, '5.0 from 1 review'],
+    [4.25, 12, '4.3 from 12 reviews'],
+  ])('formats %s over %s reviews as %s', (average, count, expected) => {
+    expect(formatRatingSummary(average, count)).toBe(expected);
+  });
+});
 
 describe('formatDurationLabel', () => {
   it.each([

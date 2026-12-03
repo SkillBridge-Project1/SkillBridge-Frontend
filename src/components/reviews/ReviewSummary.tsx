@@ -1,4 +1,3 @@
-import { Star } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/Card';
 import type { RatingDistributionBucket } from '@/types/review.types';
 import { RatingDistribution } from './RatingDistribution';
@@ -19,37 +18,34 @@ export function ReviewSummary({
   averageRating,
   totalReviews,
   distribution,
-  emptyMessage = 'No verified reviews yet.',
+  emptyMessage = 'No reviews yet',
 }: ReviewSummaryProps) {
   return (
     <Card>
-      <CardContent className="space-y-4 pt-5">
+      <CardContent className="space-y-5 pt-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h3 className="text-base font-bold text-slate-900">{title}</h3>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+            <h3 className="text-base font-medium text-ink-strong">{title}</h3>
+            {subtitle && <p className="mt-0.5 text-sm text-ink-faint">{subtitle}</p>}
           </div>
 
           {averageRating !== null && totalReviews > 0 ? (
             <div className="flex items-center gap-3">
-              <div className="flex items-baseline gap-1">
-                <span className="text-3xl font-extrabold text-slate-900">
+              <p className="flex items-baseline gap-1">
+                <span className="font-display text-4xl leading-none tabular-nums text-ink-strong">
                   {averageRating.toFixed(1)}
                 </span>
-                <span className="text-xs font-semibold text-slate-400">/ 5</span>
-              </div>
+                <span className="text-sm text-ink-faint">/ 5</span>
+              </p>
               <div>
                 <StarRating value={averageRating} readOnly size="sm" label={title} />
-                <p className="mt-0.5 text-xs font-medium text-slate-500">
-                  {totalReviews} verified {totalReviews === 1 ? 'review' : 'reviews'}
+                <p className="mt-0.5 text-xs tabular-nums text-ink-faint">
+                  {totalReviews} {totalReviews === 1 ? 'review' : 'reviews'}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              <Star className="h-3.5 w-3.5 text-slate-400" />
-              Unrated ({emptyMessage})
-            </div>
+            <p className="text-sm text-ink-faint">{emptyMessage}</p>
           )}
         </div>
 
