@@ -18,6 +18,7 @@ import {
 import { ReportReviewDialog } from '@/components/reviews/ReportReviewDialog';
 import { ReviewCard } from '@/components/reviews/ReviewCard';
 import { ReviewSummary } from '@/components/reviews/ReviewSummary';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { SkillCard } from '@/components/shared/SkillCard';
 import { UserAvatar } from '@/components/shared/UserAvatar';
@@ -44,14 +45,6 @@ import {
 } from '@/utils/formatters';
 
 const SECTION_TITLE = 'font-display text-2xl leading-tight text-ink-strong';
-
-function MetaDot() {
-  return (
-    <span aria-hidden="true" className="text-ink-faint">
-      &middot;
-    </span>
-  );
-}
 
 export function SkillDetailPage() {
   const { id = '' } = useParams<{ id: string }>();

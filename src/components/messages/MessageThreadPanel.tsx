@@ -5,17 +5,20 @@ import {
   ArrowLeft,
   Bell,
   BellOff,
-  ExternalLink,
   Info,
   Loader2,
+  Lock,
   MapPin,
   Send,
-  ShieldAlert,
   WifiOff,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { UserAvatar } from '@/components/shared/UserAvatar';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Textarea';
 import { useAuthState } from '@/features/auth/useAuth';
 import {
   useArchiveConversationMutation,
@@ -29,9 +32,10 @@ import {
   useSendMessageAction,
 } from '@/features/messages/useMessagesQuery';
 import { useSocket } from '@/features/socket/useSocket';
+import { cn } from '@/lib/utils';
 import type { ConversationView } from '@/types/conversation.types';
 import type { MessageView } from '@/types/message.types';
-import { formatRelativeTime, getInitials } from '@/utils/formatters';
+import { formatRelativeTime } from '@/utils/formatters';
 import { MessageStatusIcon } from './MessageStatusIcon';
 
 interface MessageThreadPanelProps {
@@ -40,6 +44,11 @@ interface MessageThreadPanelProps {
 }
 
 const MAX_MESSAGE_LENGTH = 4000;
+
+const ICON_BUTTON =
+  'inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:cursor-not-allowed disabled:opacity-50';
+
+const TEXT_LINK = 'font-medium text-indigo-700 underline-offset-4 hover:underline';
 
 function formatMessageTime(isoDate: string): string {
   return new Date(isoDate).toLocaleTimeString([], {
@@ -69,10 +78,7 @@ function formatDateSeparator(isoDate: string): string {
   });
 }
 
-export function MessageThreadPanel({
-  conversation,
-  onBackToList,
-}: MessageThreadPanelProps) {
+export function MessageThreadPanel({ conversation, onBackToList }: MessageThreadPanelProps) {
   const { user } = useAuthState();
   const { connectionStatus, isConnected } = useSocket();
   const [draft, setDraft] = useState('');
@@ -121,8 +127,7 @@ export function MessageThreadPanel({
     const latestMsg = messages[messages.length - 1];
     const latestId = latestMsg?.id;
     const isInitialLoad = prevLastMessageIdRef.current === undefined && messages.length > 0;
-    const hasNewTailMessage =
-      latestId !== undefined && latestId !== prevLastMessageIdRef.current;
+    const hasNewTailMessage = latestId !== undefined && latestId !== prevLastMessageIdRef.current;
 
     if (isInitialLoad) {
       container.scrollTop = container.scrollHeight;
@@ -206,7 +211,7 @@ export function MessageThreadPanel({
     const trimmed = draft.trim();
     if (!trimmed || !conversation.canSendMessages) return;
     if (trimmed.length > MAX_MESSAGE_LENGTH) {
-      setSendError(`Message cannot exceed ${MAX_MESSAGE_LENGTH} characters.`);
+      setSendError(`Messages can be at most ${MAX_MESSAGE_LENGTH} characters`);
       return;
     }
 
@@ -221,7 +226,7 @@ export function MessageThreadPanel({
     try {
       await sendOrRetry(trimmed);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to send message';
+      const msg = err instanceof Error ? err.message : 'Could not send the message';
       setSendError(msg);
     }
   };
@@ -231,7 +236,7 @@ export function MessageThreadPanel({
     try {
       await sendOrRetry(msg.content, msg.clientMessageId);
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Retry failed';
+      const errorMsg = err instanceof Error ? err.message : 'Could not send the message';
       setSendError(errorMsg);
     }
   };
@@ -251,12 +256,11 @@ export function MessageThreadPanel({
 
   return (
     <div
-      className="relative flex h-full min-h-0 flex-1 bg-slate-50/60"
+      className="relative flex h-full min-h-0 flex-1 bg-paper-card"
       data-testid="message-thread-panel"
     >
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Conversation Header */}
-        <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
+        <header className="flex items-center justify-between gap-3 border-b border-ink-strong/8 px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             {onBackToList && (
               <button
@@ -264,70 +268,63 @@ export function MessageThreadPanel({
                 onClick={onBackToList}
                 aria-label="Back to conversations"
                 data-testid="mobile-back-to-conversations"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"
+                className={cn(ICON_BUTTON, '-ml-1.5 lg:hidden')}
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               </button>
             )}
 
             <div className="relative shrink-0">
-              {conversation.partner.avatarUrl ? (
-                <img
-                  src={conversation.partner.avatarUrl}
-                  alt={conversation.partner.fullName}
-                  className="h-10 w-10 rounded-full object-cover ring-1 ring-slate-200"
-                />
-              ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
-                  {getInitials(conversation.partner.fullName)}
-                </div>
-              )}
+              <UserAvatar
+                fullName={conversation.partner.fullName}
+                avatarUrl={conversation.partner.avatarUrl}
+                size="md"
+              />
               <span
-                className={`absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
-                  conversation.partner.isOnline ? 'bg-emerald-500' : 'bg-slate-300'
-                }`}
+                aria-hidden="true"
+                className={cn(
+                  'absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full ring-2 ring-paper-card',
+                  conversation.partner.isOnline ? 'bg-emerald-500' : 'bg-ink-faint/50'
+                )}
               />
             </div>
 
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 className="truncate text-sm font-medium text-ink-strong sm:text-base">
                   {conversation.partner.fullName}
                 </h2>
                 {conversation.isMuted && (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                  <Badge variant="slate" className="shrink-0">
                     Muted
-                  </span>
+                  </Badge>
                 )}
                 {conversation.isArchived && (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                  <Badge variant="slate" className="shrink-0">
                     Archived
-                  </span>
+                  </Badge>
                 )}
               </div>
               <p
-                className={`truncate text-xs ${
+                className={cn(
+                  'truncate text-xs',
                   partnerTyping
-                    ? 'font-semibold text-indigo-600'
+                    ? 'font-medium text-indigo-700'
                     : conversation.partner.isOnline
-                      ? 'text-emerald-600'
-                      : 'text-slate-500'
-                }`}
+                      ? 'text-emerald-700'
+                      : 'text-ink-faint'
+                )}
                 data-testid="thread-partner-status"
               >
-                {partnerTyping ? 'Typing...' : partnerPresenceLabel}
+                {partnerTyping ? 'Typing…' : partnerPresenceLabel}
               </p>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Link
-              to={`/users/${conversation.partner.id}`}
-              className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
-            >
-              View Profile
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+              <Link to={`/users/${conversation.partner.id}`}>View profile</Link>
+            </Button>
 
             <button
               type="button"
@@ -340,12 +337,12 @@ export function MessageThreadPanel({
               title={conversation.isMuted ? 'Unmute conversation' : 'Mute conversation'}
               aria-label={conversation.isMuted ? 'Unmute conversation' : 'Mute conversation'}
               data-testid="toggle-mute-button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+              className={ICON_BUTTON}
             >
               {conversation.isMuted ? (
-                <BellOff className="h-4 w-4 text-amber-600" />
+                <BellOff aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               ) : (
-                <Bell className="h-4 w-4" />
+                <Bell aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               )}
             </button>
 
@@ -357,23 +354,15 @@ export function MessageThreadPanel({
                   : archiveMutation.mutate(conversation.id)
               }
               disabled={archiveMutation.isPending || restoreMutation.isPending}
-              title={
-                conversation.isArchived
-                  ? 'Restore conversation'
-                  : 'Archive conversation'
-              }
-              aria-label={
-                conversation.isArchived
-                  ? 'Restore conversation'
-                  : 'Archive conversation'
-              }
+              title={conversation.isArchived ? 'Restore conversation' : 'Archive conversation'}
+              aria-label={conversation.isArchived ? 'Restore conversation' : 'Archive conversation'}
               data-testid="toggle-archive-button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+              className={ICON_BUTTON}
             >
               {conversation.isArchived ? (
-                <ArchiveRestore className="h-4 w-4 text-indigo-600" />
+                <ArchiveRestore aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               ) : (
-                <Archive className="h-4 w-4" />
+                <Archive aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               )}
             </button>
 
@@ -383,50 +372,46 @@ export function MessageThreadPanel({
               title="Participant details"
               aria-label="Toggle participant details"
               data-testid="toggle-info-sidebar"
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border text-slate-600 hover:bg-slate-50 ${
-                showInfoSidebar
-                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                  : 'border-slate-200 bg-white'
-              }`}
+              className={cn(ICON_BUTTON, showInfoSidebar && 'bg-paper-raised text-ink-strong')}
             >
-              <Info className="h-4 w-4" />
+              <Info aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
             </button>
           </div>
         </header>
 
-        {/* Connection Banner */}
         {!isConnected && (
           <div
-            className="flex items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800"
+            className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900"
             data-testid="socket-reconnecting-banner"
           >
-            <span className="inline-flex items-center gap-2 font-medium">
-              <WifiOff className="h-3.5 w-3.5" />
+            <WifiOff aria-hidden="true" className="h-4 w-4 shrink-0 stroke-[1.5] text-amber-700" />
+            <span>
               {connectionStatus === 'reconnecting'
-                ? 'Reconnecting real-time channel... messages still send safely.'
-                : 'Real-time channel paused. Using fallback delivery.'}
+                ? 'Reconnecting live updates. Your messages still send.'
+                : 'Live updates are paused. Your messages still send, but new replies may be delayed.'}
             </span>
           </div>
         )}
 
-        {/* Read-only Eligibility Banner */}
         {!conversation.canSendMessages && (
           <div
-            className="flex items-start gap-2.5 border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800"
+            className="flex items-start gap-2.5 border-b border-ink-strong/8 bg-paper-raised/50 px-4 py-3 text-sm"
             data-testid="conversation-readonly-banner"
           >
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <Lock
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0 stroke-[1.5] text-ink-faint"
+            />
             <div>
-              <p className="font-semibold">Messaging is currently read-only</p>
-              <p className="mt-0.5 text-rose-700">
+              <p className="font-medium text-ink-strong">This conversation is read-only</p>
+              <p className="mt-0.5 text-ink-soft">
                 {conversation.eligibilityReason ||
-                  'Historical messages remain visible, but sending new messages requires an active match or eligible learning request.'}
+                  'You can still read past messages. Sending new ones needs an active match or learning request.'}
               </p>
             </div>
           </div>
         )}
 
-        {/* Messages Scroll Area */}
         <div
           ref={scrollContainerRef}
           onScroll={handleScroll}
@@ -435,38 +420,38 @@ export function MessageThreadPanel({
         >
           {hasMoreOlder && (
             <div className="mb-4 flex justify-center">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => void handleLoadOlder()}
                 disabled={messagesQuery.isFetchingNextPage}
                 data-testid="load-older-messages-button"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 disabled:opacity-60"
               >
                 {messagesQuery.isFetchingNextPage && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
                 )}
-                Load Older Messages
-              </button>
+                Load older messages
+              </Button>
             </div>
           )}
 
           {messagesQuery.isLoading ? (
             <div className="flex h-full min-h-[240px] items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+              <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-ink-faint" />
+              <span className="sr-only">Loading messages</span>
             </div>
           ) : messages.length === 0 ? (
-            <div className="flex h-full min-h-[240px] flex-col items-center justify-center text-center">
-              <div className="rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-xs">
-                <p className="text-sm font-semibold text-slate-800">
-                  Start your private conversation with {conversation.partner.fullName}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Coordinate learning goals, availability, and next steps directly here.
-                </p>
-              </div>
+            <div className="flex h-full min-h-[240px] flex-col items-center justify-center px-6 text-center">
+              <p className="text-sm font-medium text-ink-strong">
+                Start your conversation with {conversation.partner.fullName}
+              </p>
+              <p className="mt-1 max-w-sm text-sm text-ink-soft">
+                Plan learning goals, availability and next steps here
+              </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {messages.map((msg, index) => {
                 const isOwn = msg.senderId === user?.id;
                 const prevMsg = index > 0 ? messages[index - 1] : null;
@@ -476,33 +461,37 @@ export function MessageThreadPanel({
                 return (
                   <div key={msg.clientMessageId || msg.id}>
                     {showDateSeparator && (
-                      <div className="my-4 flex items-center justify-center">
-                        <span className="rounded-full border border-slate-200 bg-white px-3 py-0.5 text-[11px] font-semibold text-slate-500">
+                      <div className="my-4 flex items-center gap-3">
+                        <span aria-hidden="true" className="h-px flex-1 bg-ink-strong/8" />
+                        <span className="text-xs tabular-nums text-ink-faint">
                           {formatDateSeparator(msg.createdAt)}
                         </span>
+                        <span aria-hidden="true" className="h-px flex-1 bg-ink-strong/8" />
                       </div>
                     )}
 
                     <div
-                      className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}
+                      className={cn('flex', isOwn ? 'justify-end' : 'justify-start')}
                       data-testid={`message-row-${msg.clientMessageId}`}
                     >
                       <div
-                        className={`max-w-[82%] rounded-2xl px-4 py-2.5 shadow-xs sm:max-w-[70%] ${
+                        className={cn(
+                          'max-w-[82%] rounded-2xl px-4 py-2.5 sm:max-w-[70%]',
                           isOwn
                             ? msg.status === 'FAILED'
-                              ? 'rounded-br-sm bg-rose-600 text-white'
-                              : 'rounded-br-sm bg-indigo-600 text-white'
-                            : 'rounded-bl-sm border border-slate-200 bg-white text-slate-900'
-                        }`}
+                              ? 'rounded-br-md bg-rose-600 text-white'
+                              : 'rounded-br-md bg-indigo-600 text-white'
+                            : 'rounded-bl-md bg-paper-raised text-ink-strong'
+                        )}
                       >
                         <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
                           {msg.content}
                         </p>
                         <div
-                          className={`mt-1 flex items-center justify-end gap-1.5 text-[11px] ${
-                            isOwn ? 'text-indigo-100/90' : 'text-slate-400'
-                          }`}
+                          className={cn(
+                            'mt-1 flex items-center justify-end gap-1.5 text-xs tabular-nums',
+                            isOwn ? 'text-white/75' : 'text-ink-faint'
+                          )}
                         >
                           <span>{formatMessageTime(msg.createdAt)}</span>
                           <MessageStatusIcon
@@ -519,10 +508,10 @@ export function MessageThreadPanel({
 
               {partnerTyping && (
                 <div className="flex justify-start" data-testid="typing-indicator-bubble">
-                  <div className="inline-flex items-center gap-1 rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-500 [animation-delay:0ms]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-500 [animation-delay:150ms]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-500 [animation-delay:300ms]" />
+                  <div className="inline-flex items-center gap-1 rounded-2xl rounded-bl-md bg-paper-raised px-4 py-3">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-faint [animation-delay:0ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-faint [animation-delay:150ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-faint [animation-delay:300ms]" />
                   </div>
                 </div>
               )}
@@ -531,20 +520,15 @@ export function MessageThreadPanel({
 
           {hasNewUnreadWhileScrolledUp && (
             <div className="sticky bottom-3 flex justify-center">
-              <button
-                type="button"
-                onClick={scrollToBottom}
-                className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md hover:bg-indigo-700"
-              >
+              <Button type="button" size="sm" onClick={scrollToBottom} className="shadow-sm">
                 New messages
-                <ArrowDown className="h-3.5 w-3.5" />
-              </button>
+                <ArrowDown aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+              </Button>
             </div>
           )}
         </div>
 
-        {/* Message Composer */}
-        <div className="border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
+        <div className="border-t border-ink-strong/8 px-4 py-3 sm:px-5">
           {sendError && (
             <p className="mb-2 text-xs font-medium text-rose-600" role="alert">
               {sendError}
@@ -555,10 +539,10 @@ export function MessageThreadPanel({
               e.preventDefault();
               void submitMessage();
             }}
-            className="flex items-end gap-2.5"
+            className="flex items-end gap-2"
           >
             <div className="relative flex-1">
-              <textarea
+              <Textarea
                 rows={1}
                 value={draft}
                 onChange={(e) => handleDraftChange(e.target.value)}
@@ -567,115 +551,100 @@ export function MessageThreadPanel({
                 maxLength={MAX_MESSAGE_LENGTH + 50}
                 placeholder={
                   conversation.canSendMessages
-                    ? 'Write a private message... (Enter to send, Shift+Enter for new line)'
-                    : 'Messaging disabled for this conversation'
+                    ? 'Write a message (Enter to send, Shift+Enter for a new line)'
+                    : 'You can’t send messages in this conversation'
                 }
                 aria-label="Write a private message"
                 data-testid="message-composer-input"
-                className="max-h-36 min-h-[44px] w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="max-h-36 min-h-11 resize-y"
               />
               {draft.length > MAX_MESSAGE_LENGTH - 300 && (
                 <span
-                  className={`mt-1 block text-right text-[11px] font-medium ${
-                    draft.length > MAX_MESSAGE_LENGTH
-                      ? 'text-rose-600'
-                      : 'text-slate-400'
-                  }`}
+                  className={cn(
+                    'mt-1 block text-right text-xs tabular-nums',
+                    draft.length > MAX_MESSAGE_LENGTH ? 'text-rose-600' : 'text-ink-faint'
+                  )}
                 >
                   {draft.length}/{MAX_MESSAGE_LENGTH}
                 </span>
               )}
             </div>
 
-            <button
+            <Button
               type="submit"
               disabled={!conversation.canSendMessages || draft.trim().length === 0}
               data-testid="send-message-submit"
               aria-label="Send message"
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+              className="h-11 shrink-0"
             >
-              <Send className="h-4 w-4" />
+              <Send aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               <span className="hidden sm:inline">Send</span>
-            </button>
+            </Button>
           </form>
         </div>
       </div>
 
-      {/* Collapsible Participant Info Sidebar */}
       {showInfoSidebar && (
+        // Below xl the thread is too narrow to share its width, so the details slide over it.
         <aside
-          className="w-72 shrink-0 border-l border-slate-200 bg-white p-4"
+          className="absolute inset-y-0 right-0 z-10 w-72 max-w-full shrink-0 overflow-y-auto border-l border-ink-strong/8 bg-paper-card p-5 shadow-lg xl:static xl:z-auto xl:shadow-none"
           data-testid="conversation-info-sidebar"
         >
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">Participant</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-medium text-ink-strong">Participant details</h3>
             <button
               type="button"
               onClick={() => setShowInfoSidebar(false)}
               aria-label="Close participant details"
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="-mr-1.5 cursor-pointer rounded-lg p-1.5 text-ink-faint transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong"
             >
-              <X className="h-4 w-4" />
+              <X aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
             </button>
           </div>
 
-          <div className="mt-4 flex flex-col items-center text-center">
-            {conversation.partner.avatarUrl ? (
-              <img
-                src={conversation.partner.avatarUrl}
-                alt={conversation.partner.fullName}
-                className="h-16 w-16 rounded-full object-cover ring-1 ring-slate-200"
-              />
-            ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-indigo-100 text-base font-bold text-indigo-700">
-                {getInitials(conversation.partner.fullName)}
-              </div>
-            )}
-            <p className="mt-3 text-sm font-bold text-slate-900">
+          <div className="mt-5 flex flex-col items-center text-center">
+            <UserAvatar
+              fullName={conversation.partner.fullName}
+              avatarUrl={conversation.partner.avatarUrl}
+              size="lg"
+            />
+            <p className="mt-3 text-sm font-medium text-ink-strong">
               {conversation.partner.fullName}
             </p>
             {conversation.partner.occupation && (
-              <p className="mt-0.5 text-xs text-slate-500">
-                {conversation.partner.occupation}
-              </p>
+              <p className="mt-0.5 text-sm text-ink-soft">{conversation.partner.occupation}</p>
             )}
             {conversation.partner.location && (
-              <p className="mt-1 inline-flex items-center gap-1 text-xs text-slate-500">
-                <MapPin className="h-3.5 w-3.5" />
+              <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink-soft">
+                <MapPin aria-hidden="true" className="h-4 w-4 stroke-[1.5] text-ink-faint" />
                 {conversation.partner.location}
               </p>
             )}
           </div>
 
-          <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs">
-            <div className="flex justify-between">
-              <span className="text-slate-500">Status</span>
-              <span className="font-semibold text-slate-800">{partnerPresenceLabel}</span>
+          <dl className="mt-5 border-t border-ink-strong/8 pt-4 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-ink-faint">Status</dt>
+              <dd className="text-right text-ink-strong">{partnerPresenceLabel}</dd>
             </div>
+          </dl>
+
+          <div className="mt-4 flex flex-col items-start gap-2.5 text-sm">
             {conversation.matchId && (
-              <Link
-                to={`/dashboard/matches/${conversation.matchId}`}
-                className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 font-semibold text-indigo-700 hover:bg-indigo-50"
-              >
-                Related Skill Match
-                <ExternalLink className="h-3.5 w-3.5" />
+              <Link to={`/dashboard/matches/${conversation.matchId}`} className={TEXT_LINK}>
+                Related match
               </Link>
             )}
             {conversation.learningRequestId && (
               <Link
                 to={`/dashboard/learning-requests/${conversation.learningRequestId}`}
-                className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 font-semibold text-indigo-700 hover:bg-indigo-50"
+                className={TEXT_LINK}
               >
-                Related Learning Request
-                <ExternalLink className="h-3.5 w-3.5" />
+                Related learning request
               </Link>
             )}
-            <Link
-              to={`/users/${conversation.partner.id}`}
-              className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              View Public Profile
-              <ExternalLink className="h-3.5 w-3.5" />
+            <Link to={`/users/${conversation.partner.id}`} className={TEXT_LINK}>
+              View public profile
             </Link>
           </div>
         </aside>

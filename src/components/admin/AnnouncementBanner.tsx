@@ -6,18 +6,35 @@ import {
 import { useAuthState } from '@/features/auth/useAuth';
 import type { AnnouncementSeverity } from '@/types/admin.types';
 
-const SEVERITY_STYLES: Record<AnnouncementSeverity, { wrap: string; icon: typeof Info }> = {
-  INFO: { wrap: 'border-sky-200 bg-sky-50 text-sky-900', icon: Info },
-  SUCCESS: { wrap: 'border-emerald-200 bg-emerald-50 text-emerald-900', icon: CheckCircle2 },
-  WARNING: { wrap: 'border-amber-200 bg-amber-50 text-amber-950', icon: AlertTriangle },
-  IMPORTANT: { wrap: 'border-violet-200 bg-violet-50 text-violet-950', icon: Megaphone },
+// Plain notices sit on the card surface. Color is kept for the severities that
+// ask the reader to notice something: success, a warning, or an important change.
+const SEVERITY_STYLES: Record<
+  AnnouncementSeverity,
+  { wrap: string; icon: typeof Info; iconClass: string }
+> = {
+  INFO: {
+    wrap: 'border-ink-strong/10 bg-paper-card text-ink-strong',
+    icon: Info,
+    iconClass: 'text-ink-faint',
+  },
+  SUCCESS: {
+    wrap: 'border-emerald-200 bg-emerald-50 text-emerald-950',
+    icon: CheckCircle2,
+    iconClass: 'text-emerald-700',
+  },
+  WARNING: {
+    wrap: 'border-amber-200 bg-amber-50 text-amber-950',
+    icon: AlertTriangle,
+    iconClass: 'text-amber-700',
+  },
+  IMPORTANT: {
+    wrap: 'border-indigo-200 bg-indigo-50 text-indigo-950',
+    icon: Megaphone,
+    iconClass: 'text-indigo-700',
+  },
 };
 
-export function AnnouncementBanner({
-  publicOnly = false,
-}: {
-  publicOnly?: boolean;
-}) {
+export function AnnouncementBanner({ publicOnly = false }: { publicOnly?: boolean }) {
   const { accessToken } = useAuthState();
   const { data: items = [] } = useAnnouncementsFeedQuery();
   const markRead = useMarkAnnouncementReadMutation();
@@ -37,14 +54,17 @@ export function AnnouncementBanner({
   return (
     <div
       data-testid="platform-announcement-banner"
-      className={`rounded-2xl border px-4 py-3 shadow-xs ${style.wrap}`}
+      className={`rounded-xl border px-4 py-3 ${style.wrap}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <Icon className="mt-0.5 h-5 w-5 shrink-0" />
+          <Icon
+            aria-hidden="true"
+            className={`mt-0.5 h-4 w-4 shrink-0 stroke-[1.5] ${style.iconClass}`}
+          />
           <div>
-            <p className="text-sm font-semibold">{top.title}</p>
-            <p className="mt-0.5 text-xs opacity-90">{top.content}</p>
+            <p className="text-sm font-medium">{top.title}</p>
+            <p className="mt-0.5 text-sm opacity-80">{top.content}</p>
           </div>
         </div>
         {accessToken ? (
@@ -52,11 +72,11 @@ export function AnnouncementBanner({
             type="button"
             onClick={() => markRead.mutate(top.id)}
             disabled={markRead.isPending}
-            className="rounded-lg p-1 opacity-70 transition-opacity hover:opacity-100"
-            aria-label="Mark announcement read"
+            className="-m-1 cursor-pointer rounded-md p-1 opacity-60 transition-opacity duration-150 ease-out-soft hover:opacity-100"
+            aria-label="Dismiss announcement"
             title="Dismiss announcement"
           >
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
           </button>
         ) : null}
       </div>

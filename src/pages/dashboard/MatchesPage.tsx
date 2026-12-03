@@ -10,12 +10,14 @@ import {
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { MatchCard } from '@/components/matches/MatchCard';
 import { MatchDecisionDialog } from '@/components/matches/MatchDecisionDialog';
 import { MatchFilters } from '@/components/matches/MatchFilters';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import {
   useAcceptMatchMutation,
@@ -32,11 +34,11 @@ import type { MatchSortBy, MatchStatusFilter, MatchView } from '@/types/match.ty
 type MatchTab = 'all' | 'PENDING' | 'MUTUALLY_ACCEPTED' | 'DISMISSED' | 'INVALIDATED';
 
 const MATCH_TABS: Array<{ id: MatchTab; label: string }> = [
-  { id: 'all', label: 'All Matches' },
-  { id: 'PENDING', label: 'New Matches' },
-  { id: 'MUTUALLY_ACCEPTED', label: 'Accepted Matches' },
+  { id: 'all', label: 'All' },
+  { id: 'PENDING', label: 'New' },
+  { id: 'MUTUALLY_ACCEPTED', label: 'Both accepted' },
   { id: 'DISMISSED', label: 'Dismissed' },
-  { id: 'INVALIDATED', label: 'History' },
+  { id: 'INVALIDATED', label: 'No longer available' },
 ];
 
 export function MatchesPage() {
@@ -84,11 +86,11 @@ export function MatchesPage() {
       const updated = await acceptMutation.mutateAsync(match.id);
       toast.success(
         updated.status === 'MUTUALLY_ACCEPTED'
-          ? `Mutual match confirmed with ${updated.otherMember.fullName}!`
-          : `Accepted match with ${updated.otherMember.fullName}.`
+          ? `You and ${updated.otherMember.fullName} both accepted the match`
+          : `Match with ${updated.otherMember.fullName} accepted`
       );
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Could not accept match.'));
+      toast.error('Could not accept the match', { description: extractApiErrorMessage(error) });
     } finally {
       setAcceptingId(null);
     }
@@ -97,111 +99,75 @@ export function MatchesPage() {
   async function handleConfirmDismiss(match: MatchView) {
     try {
       await dismissMutation.mutateAsync(match.id);
-      toast.success(`Match with ${match.otherMember.fullName} dismissed.`);
+      toast.success(`Match with ${match.otherMember.fullName} dismissed`);
       setMatchToDismiss(null);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Could not dismiss match.'));
+      toast.error('Could not dismiss the match', { description: extractApiErrorMessage(error) });
     }
   }
 
   async function handleRefreshMatches() {
     try {
       const summary = await refreshMutation.mutateAsync();
-      toast.success(
-        `Match check complete: ${summary.created} new, ${summary.restored} restored.`
-      );
+      toast.success(`Matches refreshed: ${summary.created} new, ${summary.restored} restored`);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Unable to refresh matches.'));
+      toast.error('Could not refresh matches', { description: extractApiErrorMessage(error) });
     }
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            My Matches
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Reciprocal skill-exchange peers matched automatically from your active shared and
-            needed skills.
-          </p>
-        </div>
+      <PageHeader
+        title="Matches"
+        description="Members you can swap skills with, matched from your active skills"
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleRefreshMatches()}
+              disabled={refreshMutation.isPending}
+            >
+              {refreshMutation.isPending ? (
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+              )}
+              Refresh matches
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/dashboard/my-skills">Manage my skills</Link>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            onClick={() => void handleRefreshMatches()}
-            disabled={refreshMutation.isPending}
-          >
-            {refreshMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-            Refresh Matches
-          </Button>
-          <Button asChild size="md">
-            <Link to="/dashboard/my-skills">Manage My Skills</Link>
-          </Button>
-        </div>
-      </div>
-
-      {/* Live Match Stats */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Total Active Matches
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-indigo-700">
-                {stats ? stats.totalActiveMatches : '—'}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <GitCompare className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Pending Your Decision
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-violet-700">
-                {stats ? stats.pendingMatches : '—'}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <Clock className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Mutually Accepted
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-emerald-700">
-                {stats ? stats.mutuallyAcceptedMatches : '—'}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCheck className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
+        <DashboardStatCard
+          label="Active matches"
+          value={stats ? stats.totalActiveMatches : '—'}
+          icon={GitCompare}
+          isLoading={statsQuery.isLoading}
+        />
+        <DashboardStatCard
+          label="Awaiting your decision"
+          value={stats ? stats.pendingMatches : '—'}
+          icon={Clock}
+          isLoading={statsQuery.isLoading}
+        />
+        <DashboardStatCard
+          label="Both accepted"
+          value={stats ? stats.mutuallyAcceptedMatches : '—'}
+          icon={CheckCheck}
+          isLoading={statsQuery.isLoading}
+        />
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3" role="tablist">
+      <div
+        role="tablist"
+        aria-label="Filter matches"
+        className="flex gap-1 overflow-x-auto border-b border-ink-strong/10"
+      >
         {MATCH_TABS.map((tab) => {
           const isSelected = activeTab === tab.id;
           return (
@@ -212,10 +178,10 @@ export function MatchesPage() {
               aria-selected={isSelected}
               onClick={() => handleTabChange(tab.id)}
               className={cn(
-                'rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer',
+                '-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors duration-150 ease-out-soft',
                 isSelected
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'border-indigo-600 font-medium text-ink-strong'
+                  : 'border-transparent text-ink-soft hover:text-ink-strong'
               )}
             >
               {tab.label}
@@ -224,7 +190,6 @@ export function MatchesPage() {
         })}
       </div>
 
-      {/* Search & Sorting */}
       <MatchFilters
         search={search}
         onSearchChange={(val) => {
@@ -243,23 +208,29 @@ export function MatchesPage() {
       />
 
       {matchesQuery.isLoading && (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
-              <div className="flex justify-between">
-                <Skeleton className="h-5 w-28 rounded-full" />
-                <Skeleton className="h-5 w-24 rounded-full" />
+            <Card key={idx} className="space-y-4 p-6">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-12 w-12 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-3 w-28" />
+                </div>
               </div>
-              <Skeleton className="h-12 w-3/4" />
-              <Skeleton className="h-20 w-full" />
-            </div>
+              <Skeleton className="h-12 w-full" />
+              <div className="flex justify-between border-t border-ink-strong/8 pt-4">
+                <Skeleton className="h-9 w-28" />
+                <Skeleton className="h-9 w-40" />
+              </div>
+            </Card>
           ))}
         </div>
       )}
 
       {matchesQuery.isError && (
         <ErrorState
-          title="Unable to load your matches"
+          title="Could not load your matches"
           message={extractApiErrorMessage(matchesQuery.error)}
           onRetry={() => void matchesQuery.refetch()}
         />
@@ -270,21 +241,15 @@ export function MatchesPage() {
         matchesQuery.data &&
         matchesQuery.data.matches.length === 0 && (
           <EmptyState
-            title={
-              hasActiveFilters
-                ? 'No matches found for these filters'
-                : 'No reciprocal matches discovered yet'
-            }
+            title={hasActiveFilters ? 'No matches for these filters' : 'No matches yet'}
             description={
               hasActiveFilters
-                ? 'Clear your filters or switch tabs to review other match states.'
-                : 'Post both skills you can share and skills you want to learn so SkillBridge can match you automatically with complementary peers.'
+                ? 'Clear the filters or switch tabs to see other matches'
+                : 'Add a skill you can teach and one you want to learn to get matched with members'
             }
-            actionLabel={hasActiveFilters ? 'Clear Filters' : 'Post a Skill'}
+            actionLabel={hasActiveFilters ? 'Clear filters' : 'Add a skill'}
             onAction={
-              hasActiveFilters
-                ? handleResetFilters
-                : () => navigate('/dashboard/my-skills/create')
+              hasActiveFilters ? handleResetFilters : () => navigate('/dashboard/my-skills/create')
             }
           />
         )}
@@ -294,7 +259,7 @@ export function MatchesPage() {
         matchesQuery.data &&
         matchesQuery.data.matches.length > 0 && (
           <>
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2">
               {matchesQuery.data.matches.map((match) => (
                 <MatchCard
                   key={match.id}
@@ -308,12 +273,11 @@ export function MatchesPage() {
 
             {matchesQuery.data.meta.totalPages > 1 && (
               <nav
-                className="flex items-center justify-between border-t border-slate-200 pt-5"
+                className="flex flex-wrap items-center justify-between gap-3 pt-2"
                 aria-label="Matches pagination"
               >
-                <p className="text-sm text-slate-600">
-                  Page <strong>{matchesQuery.data.meta.page}</strong> of{' '}
-                  <strong>{matchesQuery.data.meta.totalPages}</strong>
+                <p className="text-sm tabular-nums text-ink-soft">
+                  Page {matchesQuery.data.meta.page} of {matchesQuery.data.meta.totalPages}
                 </p>
                 <div className="flex items-center gap-2">
                   <Button
@@ -322,7 +286,7 @@ export function MatchesPage() {
                     disabled={!matchesQuery.data.meta.hasPrevPage}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                     Previous
                   </Button>
                   <Button
@@ -332,7 +296,7 @@ export function MatchesPage() {
                     onClick={() => setPage((p) => p + 1)}
                   >
                     Next
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                   </Button>
                 </div>
               </nav>

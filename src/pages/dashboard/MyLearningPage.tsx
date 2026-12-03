@@ -4,11 +4,11 @@ export function MyLearningPage() {
   return (
     <RoleLearningWorkspace
       role="learner"
-      title="My Learning"
-      subtitle="Track active learning arrangements, pending requests where you are the learner, reserved credits, and completed learning history."
+      title="My learning"
+      subtitle="Requests and arrangements where you're the learner"
       emptyTitle="No learning activity yet"
-      emptyDescription="Explore available shared skills from peers and send your first Request to Learn."
-      ctaLabel="Explore More Skills"
+      emptyDescription="Find a skill someone is sharing and send your first request to learn"
+      ctaLabel="Explore skills"
       ctaPath="/explore-skills"
     />
   );

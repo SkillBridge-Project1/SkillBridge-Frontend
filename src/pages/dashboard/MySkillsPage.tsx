@@ -10,12 +10,14 @@ import {
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { DeleteSkillDialog } from '@/components/skills/DeleteSkillDialog';
 import { SkillFilters } from '@/components/skills/SkillFilters';
 import { SkillManagementCard } from '@/components/skills/SkillManagementCard';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useCategoriesQuery } from '@/features/categories/useCategoriesQuery';
 import {
@@ -31,10 +33,10 @@ import type { Skill, SkillLevel, SkillSortOption, SkillType } from '@/types/skil
 type SkillTab = 'all' | 'SHARED' | 'NEEDED' | 'inactive';
 
 const TABS: Array<{ id: SkillTab; label: string }> = [
-  { id: 'all', label: 'All Skills' },
-  { id: 'SHARED', label: 'Shared Skills' },
-  { id: 'NEEDED', label: 'Needed Skills' },
-  { id: 'inactive', label: 'Inactive Skills' },
+  { id: 'all', label: 'All' },
+  { id: 'SHARED', label: 'Shared' },
+  { id: 'NEEDED', label: 'Needed' },
+  { id: 'inactive', label: 'Inactive' },
 ];
 
 export function MySkillsPage() {
@@ -70,7 +72,9 @@ export function MySkillsPage() {
   const deleteMutation = useDeleteSkillMutation();
 
   const counts = mySkillsQuery.data?.meta.counts;
-  const hasActiveFilters = Boolean(search || category || level || sortBy !== 'newest' || activeTab !== 'all');
+  const hasActiveFilters = Boolean(
+    search || category || level || sortBy !== 'newest' || activeTab !== 'all'
+  );
 
   function handleTabChange(tab: SkillTab) {
     setActiveTab(tab);
@@ -94,113 +98,74 @@ export function MySkillsPage() {
       });
       toast.success(
         updated.isActive
-          ? `"${updated.title}" is now active and publicly visible.`
-          : `"${updated.title}" has been deactivated and hidden from public search.`
+          ? `"${updated.title}" is active and visible in search`
+          : `"${updated.title}" is inactive and hidden from search`
       );
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to update skill status.'));
+      toast.error('Could not update the skill', { description: extractApiErrorMessage(error) });
     }
   }
 
   async function handleConfirmDelete(skill: Skill) {
     try {
       await deleteMutation.mutateAsync(skill.id);
-      toast.success(`"${skill.title}" has been archived.`);
+      toast.success(`"${skill.title}" archived`);
       setSkillToDelete(null);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to archive skill.'));
+      toast.error('Could not archive the skill', { description: extractApiErrorMessage(error) });
     }
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            My Skills
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Create, organize, and manage the skills you share and want to learn.
-          </p>
-        </div>
+      <PageHeader
+        title="My skills"
+        description="Skills you can teach and skills you want to learn"
+        actions={
+          <Button asChild>
+            <Link to="/dashboard/my-skills/create">
+              <Plus aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+              Add a skill
+            </Link>
+          </Button>
+        }
+      />
 
-        <Button asChild size="md" className="shrink-0">
-          <Link to="/dashboard/my-skills/create">
-            <Plus className="h-4 w-4" />
-            Add New Skill
-          </Link>
-        </Button>
-      </div>
-
-      {/* Live Summary Metrics */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Total Skills
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-slate-900">
-                {counts ? counts.total : '—'}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-              <Layers className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Shared Skills
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-indigo-700">
-                {counts ? counts.shared : '—'}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <BookOpenCheck className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Needed Skills
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-violet-700">
-                {counts ? counts.needed : '—'}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <Compass className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Active Skills
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-emerald-700">
-                {counts ? counts.active : '—'}
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2 className="h-5 w-5" />
-            </span>
-          </CardContent>
-        </Card>
+        <DashboardStatCard
+          label="All skills"
+          value={counts ? counts.total : '—'}
+          icon={Layers}
+          isLoading={mySkillsQuery.isLoading}
+        />
+        <DashboardStatCard
+          label="Shared skills"
+          value={counts ? counts.shared : '—'}
+          hint="Skills you can teach"
+          icon={BookOpenCheck}
+          isLoading={mySkillsQuery.isLoading}
+        />
+        <DashboardStatCard
+          label="Needed skills"
+          value={counts ? counts.needed : '—'}
+          hint="Skills you want to learn"
+          icon={Compass}
+          isLoading={mySkillsQuery.isLoading}
+        />
+        <DashboardStatCard
+          label="Active skills"
+          value={counts ? counts.active : '—'}
+          hint="Visible in search"
+          icon={CheckCircle2}
+          isLoading={mySkillsQuery.isLoading}
+        />
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3" role="tablist">
+      <div
+        role="tablist"
+        aria-label="Filter skills"
+        className="flex gap-1 overflow-x-auto border-b border-ink-strong/10"
+      >
         {TABS.map((tab) => {
           const isSelected = activeTab === tab.id;
           return (
@@ -211,10 +176,10 @@ export function MySkillsPage() {
               aria-selected={isSelected}
               onClick={() => handleTabChange(tab.id)}
               className={cn(
-                'rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer',
+                '-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors duration-150 ease-out-soft',
                 isSelected
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'border-indigo-600 font-medium text-ink-strong'
+                  : 'border-transparent text-ink-soft hover:text-ink-strong'
               )}
             >
               {tab.label}
@@ -223,7 +188,6 @@ export function MySkillsPage() {
         })}
       </div>
 
-      {/* Filters */}
       <SkillFilters
         search={search}
         onSearchChange={(value) => {
@@ -256,22 +220,21 @@ export function MySkillsPage() {
         showLearningMethodFilter={false}
       />
 
-      {/* Results */}
       {mySkillsQuery.isLoading && (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-              <div className="flex justify-between">
-                <Skeleton className="h-5 w-28 rounded-full" />
-                <Skeleton className="h-5 w-20 rounded-full" />
+            <Card key={idx} className="space-y-4 p-6">
+              <div className="flex items-center justify-between gap-3">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-5 w-16" />
               </div>
-              <Skeleton className="h-6 w-3/4" />
-              <Skeleton className="h-14 w-full" />
-              <div className="flex justify-between pt-2">
-                <Skeleton className="h-8 w-32" />
-                <Skeleton className="h-8 w-28" />
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-10 w-full" />
+              <div className="flex justify-between border-t border-ink-strong/8 pt-4">
+                <Skeleton className="h-9 w-36" />
+                <Skeleton className="h-9 w-32" />
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
@@ -289,21 +252,15 @@ export function MySkillsPage() {
         mySkillsQuery.data &&
         mySkillsQuery.data.skills.length === 0 && (
           <EmptyState
-            title={
-              hasActiveFilters
-                ? 'No skills match your selected filters'
-                : 'You have not posted any skills yet'
-            }
+            title={hasActiveFilters ? 'No skills match your filters' : 'No skills yet'}
             description={
               hasActiveFilters
-                ? 'Try clearing your search or filters to view your other skill listings.'
-                : 'Start by adding a skill you can teach or a new skill you want to learn from peers.'
+                ? 'Clear the search or filters to see your other skills'
+                : 'Add a skill you can teach or one you want to learn'
             }
-            actionLabel={hasActiveFilters ? 'Clear Filters' : 'Add Your First Skill'}
+            actionLabel={hasActiveFilters ? 'Clear filters' : 'Add your first skill'}
             onAction={
-              hasActiveFilters
-                ? handleResetFilters
-                : () => navigate('/dashboard/my-skills/create')
+              hasActiveFilters ? handleResetFilters : () => navigate('/dashboard/my-skills/create')
             }
           />
         )}
@@ -313,7 +270,7 @@ export function MySkillsPage() {
         mySkillsQuery.data &&
         mySkillsQuery.data.skills.length > 0 && (
           <>
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2">
               {mySkillsQuery.data.skills.map((skill) => (
                 <SkillManagementCard
                   key={skill.id}
@@ -327,12 +284,11 @@ export function MySkillsPage() {
 
             {mySkillsQuery.data.meta.totalPages > 1 && (
               <nav
-                className="flex items-center justify-between border-t border-slate-200 pt-5"
+                className="flex flex-wrap items-center justify-between gap-3 pt-2"
                 aria-label="My skills pagination"
               >
-                <p className="text-sm text-slate-600">
-                  Page <strong>{mySkillsQuery.data.meta.page}</strong> of{' '}
-                  <strong>{mySkillsQuery.data.meta.totalPages}</strong>
+                <p className="text-sm tabular-nums text-ink-soft">
+                  Page {mySkillsQuery.data.meta.page} of {mySkillsQuery.data.meta.totalPages}
                 </p>
                 <div className="flex items-center gap-2">
                   <Button
@@ -341,7 +297,7 @@ export function MySkillsPage() {
                     disabled={!mySkillsQuery.data.meta.hasPrevPage}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                     Previous
                   </Button>
                   <Button
@@ -351,7 +307,7 @@ export function MySkillsPage() {
                     onClick={() => setPage((p) => p + 1)}
                   >
                     Next
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                   </Button>
                 </div>
               </nav>

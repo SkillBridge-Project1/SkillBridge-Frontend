@@ -8,16 +8,16 @@ interface MatchStatusBadgeProps {
 
 export function MatchStatusBadge({ status, myDecision }: MatchStatusBadgeProps) {
   if (status === 'MUTUALLY_ACCEPTED') {
-    return <Badge variant="emerald">Mutually Accepted</Badge>;
+    return <Badge variant="emerald">Both accepted</Badge>;
   }
   if (status === 'DISMISSED') {
     return <Badge variant="slate">Dismissed</Badge>;
   }
   if (status === 'INVALIDATED') {
-    return <Badge variant="amber">Invalidated</Badge>;
+    return <Badge variant="slate">No longer available</Badge>;
   }
   if (myDecision === 'ACCEPTED') {
-    return <Badge variant="violet">Awaiting Peer</Badge>;
+    return <Badge variant="amber">Awaiting reply</Badge>;
   }
-  return <Badge variant="indigo">Active Match</Badge>;
+  return <Badge variant="indigo">Active</Badge>;
 }

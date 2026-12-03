@@ -1,8 +1,7 @@
-import { ArrowRight, BookOpenCheck, Calendar, Check, Compass, Loader2, X } from 'lucide-react';
+import { ArrowRight, Check, Loader2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MatchStatusBadge } from '@/components/matches/MatchStatusBadge';
 import { UserAvatar } from '@/components/shared/UserAvatar';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/Card';
 import type { MatchView } from '@/types/match.types';
@@ -14,16 +13,12 @@ interface MatchCardProps {
   onRequestDismiss: (match: MatchView) => void;
 }
 
-export function MatchCard({
-  match,
-  isAccepting,
-  onAccept,
-  onRequestDismiss,
-}: MatchCardProps) {
-  const canAccept =
-    match.isEligible && match.status === 'ACTIVE' && match.myDecision === 'PENDING';
+export function MatchCard({ match, isAccepting, onAccept, onRequestDismiss }: MatchCardProps) {
+  const canAccept = match.isEligible && match.status === 'ACTIVE' && match.myDecision === 'PENDING';
   const canDismiss =
-    match.status !== 'DISMISSED' && match.status !== 'INVALIDATED' && match.myDecision !== 'DISMISSED';
+    match.status !== 'DISMISSED' &&
+    match.status !== 'INVALIDATED' &&
+    match.myDecision !== 'DISMISSED';
 
   const createdLabel = new Date(match.createdAt).toLocaleDateString(undefined, {
     year: 'numeric',
@@ -32,20 +27,9 @@ export function MatchCard({
   });
 
   return (
-    <Card className="flex h-full flex-col hover:border-indigo-200">
-      <CardHeader className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="indigo">{match.matchTypeLabel}</Badge>
-            <MatchStatusBadge status={match.status} myDecision={match.myDecision} />
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-            <Calendar className="h-3.5 w-3.5" />
-            {createdLabel}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-3 pt-1">
+    <Card className="flex h-full flex-col">
+      <CardHeader className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <UserAvatar
             fullName={match.otherMember.fullName}
             avatarUrl={match.otherMember.avatarUrl}
@@ -54,69 +38,62 @@ export function MatchCard({
           <div className="min-w-0">
             <Link
               to={`/users/${match.otherMember.id}`}
-              className="truncate text-base font-bold text-slate-900 hover:text-indigo-700"
+              className="block truncate rounded-sm text-base font-medium text-ink-strong transition-colors duration-150 ease-out-soft hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
             >
               {match.otherMember.fullName}
             </Link>
             {match.otherMember.occupation && (
-              <p className="truncate text-xs text-slate-600">{match.otherMember.occupation}</p>
+              <p className="truncate text-sm text-ink-soft">{match.otherMember.occupation}</p>
             )}
           </div>
         </div>
+        <div className="shrink-0">
+          <MatchStatusBadge status={match.status} myDecision={match.myDecision} />
+        </div>
       </CardHeader>
 
-      <CardContent className="flex-1 space-y-3">
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
-            <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
-              <BookOpenCheck className="h-3.5 w-3.5" />
-              You Teach
-            </p>
-            <p className="mt-1 line-clamp-1 text-sm font-bold text-slate-900">
+      <CardContent className="flex-1 space-y-4">
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <div className="min-w-0">
+            <dt className="text-xs text-ink-faint">You teach</dt>
+            <dd className="mt-1 truncate text-sm font-medium text-ink-strong">
               {match.mySharedSkill.title}
-            </p>
+            </dd>
           </div>
-
-          <div className="rounded-xl border border-violet-100 bg-violet-50/60 p-3">
-            <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-violet-700">
-              <Compass className="h-3.5 w-3.5" />
-              You Learn
-            </p>
-            <p className="mt-1 line-clamp-1 text-sm font-bold text-slate-900">
+          <div className="min-w-0">
+            <dt className="text-xs text-ink-faint">You learn</dt>
+            <dd className="mt-1 truncate text-sm font-medium text-ink-strong">
               {match.myNeededSkill.title}
-            </p>
+            </dd>
           </div>
-        </div>
+        </dl>
 
         {match.status === 'INVALIDATED' && match.invalidationReason && (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className="rounded-xl border border-ink-strong/10 bg-paper-raised/50 px-4 py-3 text-sm text-ink-soft">
             {match.invalidationReason}
           </p>
         )}
+
+        <p className="text-xs tabular-nums text-ink-faint">Matched {createdLabel}</p>
       </CardContent>
 
-      <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-        <Button asChild variant="soft" size="sm">
+      <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-strong/8 pt-4">
+        <Button asChild variant="ghost" size="sm">
           <Link to={`/dashboard/matches/${match.id}`}>
-            View Match
-            <ArrowRight className="h-3.5 w-3.5" />
+            View match
+            <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
           </Link>
         </Button>
 
         <div className="flex items-center gap-2">
           {canAccept && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={isAccepting}
-              onClick={() => onAccept(match)}
-            >
+            <Button type="button" size="sm" disabled={isAccepting} onClick={() => onAccept(match)}>
               {isAccepting ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
               ) : (
-                <Check className="h-3.5 w-3.5" />
+                <Check aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               )}
-              Accept Match
+              Accept
             </Button>
           )}
           {canDismiss && (
@@ -126,7 +103,7 @@ export function MatchCard({
               size="sm"
               onClick={() => onRequestDismiss(match)}
             >
-              <X className="h-3.5 w-3.5" />
+              <X aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               Dismiss
             </Button>
           )}

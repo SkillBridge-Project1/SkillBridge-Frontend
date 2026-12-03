@@ -58,122 +58,79 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     title: 'Overview',
     items: [
       { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, end: true },
-      { label: 'Analytics', to: '/dashboard/analytics', icon: BarChart3, end: false },
-      { label: 'Activity', to: '/dashboard/activity', icon: Activity, end: false },
+      { label: 'Analytics', to: '/dashboard/analytics', icon: BarChart3 },
+      { label: 'Activity', to: '/dashboard/activity', icon: Activity },
     ],
   },
   {
-    title: 'Skill Management',
+    title: 'Skills',
     items: [
-      { label: 'My Skills', to: '/dashboard/my-skills', icon: BookOpen, end: false },
-      { label: 'Explore Skills', to: '/explore-skills', icon: Compass, end: false },
-      { label: 'Matches', to: '/dashboard/matches', icon: GitCompare, end: false },
+      { label: 'My skills', to: '/dashboard/my-skills', icon: BookOpen },
+      { label: 'Explore skills', to: '/explore-skills', icon: Compass },
+      { label: 'Matches', to: '/dashboard/matches', icon: GitCompare },
     ],
   },
   {
-    title: 'Learning Management',
+    title: 'Learning',
     items: [
-      { label: 'Learning Requests', to: '/dashboard/learning-requests', icon: Inbox, end: false },
-      { label: 'Sessions', to: '/dashboard/sessions', icon: Calendar, end: false },
-      { label: 'Learning Videos', to: '/dashboard/videos', icon: Video, end: false },
-      { label: 'Reviews', to: '/dashboard/reviews', icon: Star, end: false },
-      { label: 'Messages', to: '/dashboard/messages', icon: MessageSquare, end: false },
-      { label: 'My Learning', to: '/dashboard/my-learning', icon: GraduationCap, end: false },
-      { label: 'My Teaching', to: '/dashboard/my-teaching', icon: Presentation, end: false },
+      { label: 'Learning requests', to: '/dashboard/learning-requests', icon: Inbox },
+      { label: 'Sessions', to: '/dashboard/sessions', icon: Calendar },
+      { label: 'Learning videos', to: '/dashboard/videos', icon: Video },
+      { label: 'Reviews', to: '/dashboard/reviews', icon: Star },
+      { label: 'Messages', to: '/dashboard/messages', icon: MessageSquare },
+      { label: 'My learning', to: '/dashboard/my-learning', icon: GraduationCap },
+      { label: 'My teaching', to: '/dashboard/my-teaching', icon: Presentation },
     ],
   },
   {
-    title: 'Account & Credits',
+    title: 'Account',
     items: [
-      { label: 'Credit Wallet', to: '/dashboard/credits', icon: Coins, end: true },
-      {
-        label: 'Transaction History',
-        to: '/dashboard/credits/transactions',
-        icon: History,
-        end: false,
-      },
-      { label: 'Notifications', to: '/dashboard/notifications', icon: Bell, end: false },
-      { label: 'My Profile', to: '/dashboard/profile', icon: User, end: false },
-      { label: 'Settings', to: '/dashboard/settings', icon: Settings, end: false },
+      { label: 'Credit wallet', to: '/dashboard/credits', icon: Coins, end: true },
+      { label: 'Transactions', to: '/dashboard/credits/transactions', icon: History },
+      { label: 'Notifications', to: '/dashboard/notifications', icon: Bell },
+      { label: 'Profile', to: '/dashboard/profile', icon: User },
+      { label: 'Settings', to: '/dashboard/settings', icon: Settings },
     ],
   },
 ];
 
-function getPageHeaderMeta(pathname: string): { title: string; breadcrumb: string } {
-  if (pathname === '/dashboard/sessions') {
-    return { title: 'Learning Sessions', breadcrumb: 'Sessions' };
-  }
-  if (pathname === '/dashboard/sessions/create') {
-    return { title: 'Schedule Learning Session', breadcrumb: 'Schedule Session' };
-  }
-  if (pathname.startsWith('/dashboard/sessions/')) {
-    return { title: 'Session Details', breadcrumb: 'Session Details' };
-  }
-  if (pathname === '/dashboard/videos/upload') {
-    return { title: 'Upload Learning Video', breadcrumb: 'Upload Video' };
-  }
-  if (pathname.startsWith('/dashboard/videos')) {
-    return { title: 'Learning Videos', breadcrumb: 'Learning Videos' };
-  }
-  if (pathname === '/dashboard/reviews') {
-    return { title: 'Ratings & Reviews', breadcrumb: 'Reviews' };
-  }
-  if (pathname === '/dashboard/messages') {
-    return { title: 'Private Messages', breadcrumb: 'Messages' };
-  }
-  if (pathname.startsWith('/dashboard/messages/')) {
-    return { title: 'Private Conversation', breadcrumb: 'Messages' };
-  }
-  if (pathname === '/dashboard/analytics') {
-    return { title: 'Learning & Credit Analytics', breadcrumb: 'Analytics' };
-  }
-  if (pathname === '/dashboard/activity') {
-    return { title: 'Personal Activity Timeline', breadcrumb: 'Activity' };
-  }
-  if (pathname === '/dashboard/my-learning') {
-    return { title: 'My Learning', breadcrumb: 'My Learning' };
-  }
-  if (pathname === '/dashboard/my-teaching') {
-    return { title: 'My Teaching', breadcrumb: 'My Teaching' };
-  }
-  if (pathname === '/dashboard/profile') {
-    return { title: 'My Profile', breadcrumb: 'My Profile' };
-  }
-  if (pathname === '/dashboard/settings') {
-    return { title: 'Account Settings', breadcrumb: 'Settings' };
-  }
-  if (pathname === '/dashboard/my-skills') {
-    return { title: 'My Skills', breadcrumb: 'My Skills' };
-  }
-  if (pathname === '/dashboard/my-skills/create') {
-    return { title: 'Post a New Skill', breadcrumb: 'Create Skill' };
-  }
+/** Name of the current screen for the header breadcrumb. Pages show their own title. */
+function getScreenLabel(pathname: string): string {
+  if (pathname === '/dashboard/sessions') return 'Sessions';
+  if (pathname === '/dashboard/sessions/create') return 'Schedule a session';
+  if (pathname.startsWith('/dashboard/sessions/')) return 'Session details';
+  if (pathname === '/dashboard/videos/upload') return 'Upload a video';
+  if (pathname.startsWith('/dashboard/videos')) return 'Learning videos';
+  if (pathname === '/dashboard/reviews') return 'Reviews';
+  if (pathname.startsWith('/dashboard/messages')) return 'Messages';
+  if (pathname === '/dashboard/analytics') return 'Analytics';
+  if (pathname === '/dashboard/activity') return 'Activity';
+  if (pathname === '/dashboard/my-learning') return 'My learning';
+  if (pathname === '/dashboard/my-teaching') return 'My teaching';
+  if (pathname === '/dashboard/profile') return 'Profile';
+  if (pathname === '/dashboard/settings') return 'Settings';
+  if (pathname === '/dashboard/my-skills') return 'My skills';
+  if (pathname === '/dashboard/my-skills/create') return 'New skill';
   if (pathname.startsWith('/dashboard/my-skills/') && pathname.endsWith('/edit')) {
-    return { title: 'Edit Skill Listing', breadcrumb: 'Edit Skill' };
+    return 'Edit skill';
   }
-  if (pathname === '/dashboard/matches') {
-    return { title: 'Reciprocal Skill Matches', breadcrumb: 'Matches' };
-  }
-  if (pathname.startsWith('/dashboard/matches/')) {
-    return { title: 'Match Details', breadcrumb: 'Match Details' };
-  }
-  if (pathname === '/dashboard/learning-requests') {
-    return { title: 'Learning Requests', breadcrumb: 'Learning Requests' };
-  }
-  if (pathname.startsWith('/dashboard/learning-requests/')) {
-    return { title: 'Learning Arrangement Details', breadcrumb: 'Request Details' };
-  }
-  if (pathname === '/dashboard/credits') {
-    return { title: 'Credit Wallet', breadcrumb: 'Credit Wallet' };
-  }
-  if (pathname === '/dashboard/credits/transactions') {
-    return { title: 'Transaction History', breadcrumb: 'Transaction History' };
-  }
-  if (pathname === '/dashboard/notifications') {
-    return { title: 'Notifications', breadcrumb: 'Notifications' };
-  }
-  return { title: 'Member Dashboard', breadcrumb: 'Overview' };
+  if (pathname === '/dashboard/matches') return 'Matches';
+  if (pathname.startsWith('/dashboard/matches/')) return 'Match details';
+  if (pathname === '/dashboard/learning-requests') return 'Learning requests';
+  if (pathname.startsWith('/dashboard/learning-requests/')) return 'Request details';
+  if (pathname === '/dashboard/credits') return 'Credit wallet';
+  if (pathname === '/dashboard/credits/transactions') return 'Transactions';
+  if (pathname === '/dashboard/notifications') return 'Notifications';
+  return 'Overview';
 }
+
+const ICON_BUTTON =
+  'inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600';
+
+const MENU_ITEM =
+  'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-ink-soft transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong';
+
+const MENU_ICON = 'h-4 w-4 shrink-0 stroke-[1.5] text-ink-faint';
 
 export function DashboardLayout() {
   useNeutralSurface();
@@ -195,7 +152,8 @@ export function DashboardLayout() {
   const unreadCount = unreadQuery.data ?? 0;
   const unreadMessagesCount = unreadMessagesQuery.data ?? 0;
   const availableCredits = walletQuery.data?.availableCredits ?? user?.creditBalance ?? 0;
-  const pageMeta = getPageHeaderMeta(location.pathname);
+  const isOverview = location.pathname === '/dashboard';
+  const screenLabel = getScreenLabel(location.pathname);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -222,43 +180,38 @@ export function DashboardLayout() {
     setMobileOpen(false);
     setUserMenuOpen(false);
     await logoutMutation.mutateAsync();
-    toast.success('Signed out successfully.');
+    toast.success('Signed out');
     navigate('/');
   }
 
   function renderSidebar(compact: boolean) {
+    const footerLink = cn(
+      'flex w-full cursor-pointer items-center rounded-lg py-2 text-left text-sm text-ink-soft transition-colors duration-150 ease-out-soft hover:bg-paper-raised/60 hover:text-ink-strong',
+      compact ? 'justify-center px-2' : 'gap-3 px-3'
+    );
+
     return (
-      <div className={cn('flex h-full flex-col justify-between py-5', compact ? 'px-2.5' : 'px-4')}>
-        <div className="space-y-5">
-          <div className={cn('flex items-center', compact ? 'justify-center' : 'justify-between px-1')}>
-            {compact ? (
-              <Link
-                to="/"
-                title="SkillBridge Home"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-extrabold text-white"
-              >
-                SB
-              </Link>
-            ) : (
-              <BrandLogo />
-            )}
+      <div className={cn('flex h-full flex-col justify-between py-5', compact ? 'px-3' : 'px-4')}>
+        <div className="space-y-6">
+          <div
+            className={cn('flex items-center', compact ? 'justify-center' : 'justify-between px-2')}
+          >
+            <BrandLogo markOnly={compact} />
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close sidebar"
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden cursor-pointer"
+              className={cn(ICON_BUTTON, 'lg:hidden')}
             >
-              <X className="h-5 w-5" />
+              <X aria-hidden="true" className="h-5 w-5 stroke-[1.5]" />
             </button>
           </div>
 
-          <nav className="space-y-5" aria-label="Dashboard navigation">
+          <nav className="space-y-6" aria-label="Dashboard navigation">
             {SIDEBAR_GROUPS.map((group) => (
-              <div key={group.title} className="space-y-1">
+              <div key={group.title} className="space-y-0.5">
                 {!compact && (
-                  <p className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    {group.title}
-                  </p>
+                  <p className="px-3 pb-1.5 text-xs font-medium text-ink-faint">{group.title}</p>
                 )}
                 {group.items.map((item) => {
                   const Icon = item.icon;
@@ -278,30 +231,42 @@ export function DashboardLayout() {
                       onClick={() => setMobileOpen(false)}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center rounded-xl py-2 text-sm font-medium transition-colors',
+                          'group flex items-center rounded-lg py-2 text-sm transition-colors duration-150 ease-out-soft',
                           compact ? 'justify-center px-2' : 'justify-between px-3',
                           isActive
-                            ? 'bg-indigo-50 font-semibold text-indigo-700'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                            ? 'bg-paper-raised font-medium text-ink-strong'
+                            : 'text-ink-soft hover:bg-paper-raised/60 hover:text-ink-strong'
                         )
                       }
                     >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <Icon className="h-4 w-4 shrink-0" />
-                        {!compact && <span className="truncate">{item.label}</span>}
-                      </span>
-                      {!compact && showUnread && (
-                        <Badge
-                          variant="indigo"
-                          className="px-2 py-0 text-[11px]"
-                          data-testid={
-                            item.to === '/dashboard/messages'
-                              ? 'sidebar-messages-unread-badge'
-                              : undefined
-                          }
-                        >
-                          {badgeCount > 99 ? '99+' : badgeCount}
-                        </Badge>
+                      {({ isActive }) => (
+                        <>
+                          <span className="flex min-w-0 items-center gap-3">
+                            <Icon
+                              aria-hidden="true"
+                              className={cn(
+                                'h-4 w-4 shrink-0 stroke-[1.5] transition-colors duration-150 ease-out-soft',
+                                isActive
+                                  ? 'text-indigo-600'
+                                  : 'text-ink-faint group-hover:text-ink-soft'
+                              )}
+                            />
+                            {!compact && <span className="truncate">{item.label}</span>}
+                          </span>
+                          {!compact && showUnread && (
+                            <Badge
+                              variant="indigo"
+                              className="px-1.5 py-0 tabular-nums"
+                              data-testid={
+                                item.to === '/dashboard/messages'
+                                  ? 'sidebar-messages-unread-badge'
+                                  : undefined
+                              }
+                            >
+                              {badgeCount > 99 ? '99+' : badgeCount}
+                            </Badge>
+                          )}
+                        </>
                       )}
                     </NavLink>
                   );
@@ -311,44 +276,31 @@ export function DashboardLayout() {
           </nav>
         </div>
 
-        <div className="space-y-1.5 border-t border-slate-200 pt-4">
+        <div className="mt-6 space-y-0.5 border-t border-ink-strong/8 pt-4">
           {user?.role === 'ADMIN' ? (
             <Link
               to="/admin"
-              title={compact ? 'Admin Console' : undefined}
+              title={compact ? 'Admin console' : undefined}
               data-testid="sidebar-admin-console-link"
-              className={cn(
-                'flex items-center gap-3 rounded-xl py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50',
-                compact ? 'justify-center px-2' : 'px-3'
-              )}
+              className={footerLink}
             >
-              <Shield className="h-4 w-4 shrink-0" />
-              {!compact && <span>Admin Console</span>}
+              <Shield aria-hidden="true" className={MENU_ICON} />
+              {!compact && <span>Admin console</span>}
             </Link>
           ) : null}
-          <Link
-            to="/"
-            title={compact ? 'Back to Website' : undefined}
-            className={cn(
-              'flex items-center rounded-xl py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-              compact ? 'justify-center px-2' : 'gap-3 px-3'
-            )}
-          >
-            <Home className="h-4 w-4 shrink-0" />
-            {!compact && <span>Back to Website</span>}
+          <Link to="/" title={compact ? 'Back to website' : undefined} className={footerLink}>
+            <Home aria-hidden="true" className={MENU_ICON} />
+            {!compact && <span>Back to website</span>}
           </Link>
           <button
             type="button"
             onClick={() => void handleLogout()}
             disabled={logoutMutation.isPending}
-            title={compact ? 'Logout' : undefined}
-            className={cn(
-              'flex w-full items-center rounded-xl py-2 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer',
-              compact ? 'justify-center px-2' : 'gap-3 px-3'
-            )}
+            title={compact ? 'Log out' : undefined}
+            className={footerLink}
           >
-            <LogOut className="h-4 w-4 shrink-0" />
-            {!compact && <span>Logout</span>}
+            <LogOut aria-hidden="true" className={MENU_ICON} />
+            {!compact && <span>Log out</span>}
           </button>
         </div>
       </div>
@@ -356,17 +308,17 @@ export function DashboardLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50/80 text-slate-900">
+    <div className="flex min-h-screen bg-paper text-ink-strong">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
       >
         Skip to main content
       </a>
-      {/* Desktop & Tablet Collapsible Sidebar */}
+
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-slate-200 bg-white transition-[width] duration-200 lg:block',
+          'hidden shrink-0 border-r border-ink-strong/8 bg-paper-card transition-[width] duration-200 ease-out-soft lg:block',
           sidebarCollapsed ? 'w-20' : 'w-68'
         )}
       >
@@ -375,87 +327,94 @@ export function DashboardLayout() {
         </div>
       </aside>
 
-      {/* Mobile Drawer Sidebar */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="relative z-10 w-72 max-w-[85vw] overflow-y-auto bg-white shadow-xl">
+          <div className="fixed inset-0 bg-ink-strong/40" onClick={() => setMobileOpen(false)} />
+          <aside className="relative z-10 w-72 max-w-[85vw] overflow-y-auto bg-paper-card shadow-xl">
             {renderSidebar(false)}
           </aside>
         </div>
       )}
 
-      {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            {/* Mobile Drawer Trigger */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-ink-strong/8 bg-paper-card px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open dashboard menu"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 lg:hidden cursor-pointer"
+              className={cn(ICON_BUTTON, 'lg:hidden')}
             >
-              <Menu className="h-5 w-5" />
+              <Menu aria-hidden="true" className="h-5 w-5 stroke-[1.5]" />
             </button>
 
-            {/* Desktop Collapse Toggle */}
             <button
               type="button"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 lg:inline-flex cursor-pointer"
+              className={cn(ICON_BUTTON, 'hidden lg:inline-flex')}
             >
               {sidebarCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
+                <PanelLeftOpen aria-hidden="true" className="h-[18px] w-[18px] stroke-[1.5]" />
               ) : (
-                <PanelLeftClose className="h-4 w-4" />
+                <PanelLeftClose aria-hidden="true" className="h-[18px] w-[18px] stroke-[1.5]" />
               )}
             </button>
 
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900 leading-tight">
-                {pageMeta.title}
-              </p>
-              <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-xs sm:flex">
-                <Link to="/dashboard" className="font-medium text-slate-500 hover:text-slate-900">
-                  Dashboard
-                </Link>
-                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                <span className="truncate font-semibold text-indigo-700">
-                  {pageMeta.breadcrumb}
-                </span>
-              </nav>
-            </div>
+            <nav aria-label="Breadcrumb" className="min-w-0">
+              <ol className="flex min-w-0 items-center gap-1.5 text-sm">
+                {isOverview ? (
+                  <li className="truncate font-medium text-ink-strong">
+                    <span aria-current="page">Dashboard</span>
+                  </li>
+                ) : (
+                  <>
+                    <li className="hidden sm:block">
+                      <Link
+                        to="/dashboard"
+                        className="text-ink-soft transition-colors duration-150 ease-out-soft hover:text-ink-strong"
+                      >
+                        Dashboard
+                      </Link>
+                    </li>
+                    <li aria-hidden="true" className="hidden text-ink-faint sm:block">
+                      <ChevronRight className="h-3.5 w-3.5 stroke-[1.5]" />
+                    </li>
+                    <li className="truncate font-medium text-ink-strong">
+                      <span aria-current="page">{screenLabel}</span>
+                    </li>
+                  </>
+                )}
+              </ol>
+            </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <Link
               to="/dashboard/credits"
-              title="Available Credit Balance"
-              className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 sm:px-3"
+              title="Available credits"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-ink-soft transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong"
             >
-              <Coins className="h-3.5 w-3.5 text-indigo-600" />
-              <span>{availableCredits}</span>
-              <span className="hidden sm:inline">Credits</span>
+              <Coins aria-hidden="true" className="h-4 w-4 stroke-[1.5] text-ink-faint" />
+              <span className="font-medium tabular-nums text-ink-strong">{availableCredits}</span>
+              <span className="hidden sm:inline">credits</span>
             </Link>
 
             <Link
               to="/dashboard/messages"
-              title="Private Messages"
-              aria-label="Private Messages"
+              title="Messages"
+              aria-label={
+                unreadMessagesCount > 0 ? `Messages (${unreadMessagesCount} unread)` : 'Messages'
+              }
               data-testid="header-messages-link"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+              className={cn(ICON_BUTTON, 'relative')}
             >
-              <MessageSquare className="h-4 w-4" />
+              <MessageSquare aria-hidden="true" className="h-[18px] w-[18px] stroke-[1.5]" />
               {unreadMessagesCount > 0 && (
                 <span
                   data-testid="header-messages-unread-badge"
-                  className="absolute -top-1 -right-1 inline-flex min-w-4.5 items-center justify-center rounded-full bg-indigo-600 px-1 py-0.5 text-[10px] leading-none font-bold text-white"
+                  className="absolute top-0.5 right-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] leading-4 font-medium tabular-nums text-white"
                 >
                   {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
                 </span>
@@ -472,65 +431,73 @@ export function DashboardLayout() {
                   aria-expanded={userMenuOpen}
                   aria-label="Account menu"
                   onClick={() => setUserMenuOpen((prev) => !prev)}
-                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/70 py-1 pr-2.5 pl-1.5 hover:border-indigo-200 cursor-pointer"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg py-1 pr-2 pl-1 transition-colors duration-150 ease-out-soft hover:bg-paper-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                 >
                   <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="sm" />
-                  <span className="hidden max-w-[130px] truncate text-sm font-semibold text-slate-800 sm:inline">
+                  <span className="hidden max-w-[140px] truncate text-sm font-medium text-ink-strong sm:inline">
                     {user.fullName}
                   </span>
-                  <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 stroke-[1.5] text-ink-faint"
+                  />
                 </button>
 
                 {userMenuOpen && (
                   <div
                     role="menu"
-                    aria-label="User account actions"
-                    className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg z-50"
+                    aria-label="Account"
+                    className="absolute right-0 z-50 mt-2 w-60 rounded-xl border border-ink-strong/8 bg-paper-card p-1 shadow-lg"
                   >
-                    <div className="border-b border-slate-100 px-3 py-2">
-                      <p className="truncate text-sm font-bold text-slate-900">{user.fullName}</p>
-                      <p className="truncate text-xs text-slate-500">{user.email}</p>
+                    <div className="px-3 py-2.5">
+                      <p className="truncate text-sm font-medium text-ink-strong">
+                        {user.fullName}
+                      </p>
+                      <p className="truncate text-xs text-ink-faint">{user.email}</p>
                     </div>
+                    <div className="my-1 border-t border-ink-strong/8" />
                     <Link
                       to="/dashboard/profile"
                       role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
-                      className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                      className={MENU_ITEM}
                     >
-                      <User className="h-4 w-4 text-slate-500" />
-                      My Profile
+                      <User aria-hidden="true" className={MENU_ICON} />
+                      Profile
                     </Link>
                     <Link
                       to="/dashboard/credits"
                       role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                      className={cn(MENU_ITEM, 'justify-between')}
                     >
                       <span className="flex items-center gap-2.5">
-                        <Coins className="h-4 w-4 text-indigo-600" />
-                        Credit Wallet
+                        <Coins aria-hidden="true" className={MENU_ICON} />
+                        Credit wallet
                       </span>
-                      <span className="text-xs font-bold text-indigo-700">{availableCredits}</span>
+                      <span className="text-xs tabular-nums text-ink-faint">
+                        {availableCredits}
+                      </span>
                     </Link>
                     <Link
                       to="/dashboard/settings"
                       role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                      className={MENU_ITEM}
                     >
-                      <Settings className="h-4 w-4 text-slate-500" />
+                      <Settings aria-hidden="true" className={MENU_ICON} />
                       Settings
                     </Link>
-                    <div className="my-1 border-t border-slate-100" />
+                    <div className="my-1 border-t border-ink-strong/8" />
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => void handleLogout()}
                       disabled={logoutMutation.isPending}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      className={MENU_ITEM}
                     >
-                      <LogOut className="h-4 w-4" />
-                      Logout
+                      <LogOut aria-hidden="true" className={MENU_ICON} />
+                      Log out
                     </button>
                   </div>
                 )}
@@ -542,15 +509,15 @@ export function DashboardLayout() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 space-y-5 p-4 sm:p-6 lg:p-8 focus:outline-none"
+          className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 focus:outline-none sm:p-6 lg:p-8"
         >
           {connectionStatus === 'reconnecting' ? (
             <div
               role="status"
               aria-live="polite"
-              className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-900"
+              className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900"
             >
-              Reconnecting live updates and messaging...
+              Reconnecting live updates and messages…
             </div>
           ) : null}
           <AnnouncementBanner />

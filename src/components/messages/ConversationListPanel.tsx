@@ -1,6 +1,10 @@
 import { Archive, BellOff, MessageSquare, Search } from 'lucide-react';
+import { UserAvatar } from '@/components/shared/UserAvatar';
+import { Input } from '@/components/ui/Input';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { cn } from '@/lib/utils';
 import type { ConversationFilter, ConversationView } from '@/types/conversation.types';
-import { formatRelativeTime, getInitials } from '@/utils/formatters';
+import { formatRelativeTime } from '@/utils/formatters';
 
 interface ConversationListPanelProps {
   conversations: ConversationView[];
@@ -32,32 +36,30 @@ export function ConversationListPanel({
   isFetching = false,
 }: ConversationListPanelProps) {
   return (
-    <div
-      className="flex h-full flex-col bg-white"
-      data-testid="conversation-list-panel"
-    >
-      <div className="border-b border-slate-200 p-4">
+    <div className="flex h-full flex-col bg-paper-card" data-testid="conversation-list-panel">
+      <div className="border-b border-ink-strong/8 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900">Inbox</h2>
-          {isFetching && (
-            <span className="text-xs font-medium text-slate-400">Syncing...</span>
-          )}
+          <h2 className="text-base font-medium text-ink-strong">Inbox</h2>
+          {isFetching && <span className="text-xs text-ink-faint">Updating…</span>}
         </div>
 
         <div className="relative mt-3">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-ink-faint"
+          />
+          <Input
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search conversations..."
+            placeholder="Search conversations"
             aria-label="Search conversations"
             data-testid="conversation-search-input"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            className="pl-10"
           />
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+        <div className="mt-3 flex rounded-lg border border-ink-strong/10 bg-paper-card p-0.5">
           {FILTER_TABS.map((tab) => {
             const active = filter === tab.key;
             return (
@@ -66,11 +68,12 @@ export function ConversationListPanel({
                 type="button"
                 onClick={() => onFilterChange(tab.key)}
                 data-testid={`conversation-filter-${tab.key}`}
-                className={`rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
+                className={cn(
+                  'flex-1 cursor-pointer rounded-md px-3 py-1.5 text-sm transition-colors duration-150 ease-out-soft',
                   active
-                    ? 'bg-white text-indigo-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                    ? 'bg-paper-raised font-medium text-ink-strong'
+                    : 'text-ink-soft hover:text-ink-strong'
+                )}
               >
                 {tab.label}
               </button>
@@ -79,32 +82,27 @@ export function ConversationListPanel({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+      <div className="flex-1 divide-y divide-ink-strong/8 overflow-y-auto">
         {isLoading ? (
-          <div className="space-y-3 p-4">
+          <div className="space-y-4 p-4">
             {[1, 2, 3, 4].map((item) => (
-              <div
-                key={item}
-                className="flex animate-pulse items-center gap-3 rounded-xl p-2"
-              >
-                <div className="h-11 w-11 shrink-0 rounded-full bg-slate-200" />
+              <div key={item} className="flex items-center gap-3">
+                <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-3.5 w-2/3 rounded bg-slate-200" />
-                  <div className="h-3 w-full rounded bg-slate-100" />
+                  <Skeleton className="h-3.5 w-2/3" />
+                  <Skeleton className="h-3 w-full" />
                 </div>
               </div>
             ))}
           </div>
         ) : conversations.length === 0 ? (
           <div className="flex h-full min-h-[240px] flex-col items-center justify-center px-6 py-10 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-              {filter === 'archived' ? (
-                <Archive className="h-5 w-5" />
-              ) : (
-                <MessageSquare className="h-5 w-5" />
-              )}
-            </div>
-            <p className="mt-3 text-sm font-semibold text-slate-800">
+            {filter === 'archived' ? (
+              <Archive aria-hidden="true" className="h-5 w-5 stroke-[1.5] text-ink-faint" />
+            ) : (
+              <MessageSquare aria-hidden="true" className="h-5 w-5 stroke-[1.5] text-ink-faint" />
+            )}
+            <p className="mt-3 text-sm font-medium text-ink-strong">
               {filter === 'archived'
                 ? 'No archived conversations'
                 : filter === 'unread'
@@ -113,18 +111,16 @@ export function ConversationListPanel({
                     ? 'No matching conversations'
                     : 'No conversations yet'}
             </p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <p className="mt-1 max-w-xs text-sm text-ink-soft">
               {filter === 'all' && !searchQuery.trim()
-                ? 'Accept a mutual match or learning request to start private messaging.'
-                : 'Try adjusting your filter tabs or search query.'}
+                ? 'A conversation opens once a match or learning request is accepted'
+                : 'Try another filter or search'}
             </p>
           </div>
         ) : (
           conversations.map((conv) => {
             const isSelected = conv.id === selectedConversationId;
-            const previewText = conv.lastMessage
-              ? conv.lastMessage.content
-              : 'Conversation ready — say hello!';
+            const previewText = conv.lastMessage ? conv.lastMessage.content : 'No messages yet';
             const timestamp = conv.lastMessageAt
               ? formatRelativeTime(conv.lastMessageAt)
               : formatRelativeTime(conv.createdAt);
@@ -135,64 +131,57 @@ export function ConversationListPanel({
                 type="button"
                 onClick={() => onSelectConversation(conv.id)}
                 data-testid={`conversation-item-${conv.id}`}
-                className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors ${
-                  isSelected
-                    ? 'border-l-4 border-l-indigo-600 bg-indigo-50/75'
-                    : 'hover:bg-slate-50'
-                }`}
+                className={cn(
+                  'flex w-full cursor-pointer items-start gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-out-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-inset',
+                  isSelected ? 'bg-paper-raised' : 'hover:bg-paper-raised/50'
+                )}
               >
                 <div className="relative shrink-0">
-                  {conv.partner.avatarUrl ? (
-                    <img
-                      src={conv.partner.avatarUrl}
-                      alt={conv.partner.fullName}
-                      className="h-11 w-11 rounded-full object-cover ring-1 ring-slate-200"
-                    />
-                  ) : (
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
-                      {getInitials(conv.partner.fullName)}
-                    </div>
-                  )}
+                  <UserAvatar
+                    fullName={conv.partner.fullName}
+                    avatarUrl={conv.partner.avatarUrl}
+                    size="md"
+                  />
                   <span
                     aria-label={conv.partner.isOnline ? 'Online' : 'Offline'}
                     data-testid={`partner-presence-${conv.partner.id}`}
-                    className={`absolute right-0 bottom-0 h-3 w-3 rounded-full ring-2 ring-white ${
-                      conv.partner.isOnline ? 'bg-emerald-500' : 'bg-slate-300'
-                    }`}
+                    className={cn(
+                      'absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full ring-2 ring-paper-card',
+                      conv.partner.isOnline ? 'bg-emerald-500' : 'bg-ink-faint/50'
+                    )}
                   />
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-semibold text-slate-900">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-sm font-medium text-ink-strong">
                       {conv.partner.fullName}
                     </span>
-                    <span className="shrink-0 text-[11px] font-medium text-slate-400">
+                    <span className="shrink-0 text-xs tabular-nums text-ink-faint">
                       {timestamp}
                     </span>
                   </div>
 
                   <div className="mt-0.5 flex items-center justify-between gap-2">
                     <p
-                      className={`truncate text-xs ${
-                        conv.unreadCount > 0
-                          ? 'font-semibold text-slate-800'
-                          : 'text-slate-500'
-                      }`}
+                      className={cn(
+                        'truncate text-sm',
+                        conv.unreadCount > 0 ? 'font-medium text-ink-strong' : 'text-ink-soft'
+                      )}
                     >
                       {previewText}
                     </p>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {conv.isMuted && (
                         <BellOff
-                          className="h-3.5 w-3.5 text-slate-400"
+                          className="h-4 w-4 stroke-[1.5] text-ink-faint"
                           aria-label="Muted conversation"
                         />
                       )}
                       {conv.unreadCount > 0 && (
                         <span
                           data-testid={`conversation-unread-badge-${conv.id}`}
-                          className="inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 py-0.5 text-[11px] font-bold text-white"
+                          className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-xs font-medium tabular-nums text-white"
                         >
                           {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
                         </span>

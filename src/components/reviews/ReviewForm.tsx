@@ -1,12 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Dialog from '@radix-ui/react-dialog';
-import { CheckCircle2, Loader2, ShieldCheck, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { UserAvatar } from '@/components/shared/UserAvatar';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Label } from '@/components/ui/Label';
 import { Textarea } from '@/components/ui/Textarea';
@@ -43,11 +42,11 @@ interface ReviewFormProps {
 }
 
 const PROVIDER_CRITERIA: Array<{ key: keyof ReviewCriteriaRatings; label: string }> = [
-  { key: 'knowledgeAndExpertise', label: 'Knowledge & Expertise' },
+  { key: 'knowledgeAndExpertise', label: 'Knowledge and expertise' },
   { key: 'communication', label: 'Communication' },
-  { key: 'teachingQuality', label: 'Teaching Quality' },
+  { key: 'teachingQuality', label: 'Teaching quality' },
   { key: 'reliability', label: 'Reliability' },
-  { key: 'learningExperience', label: 'Learning Experience' },
+  { key: 'learningExperience', label: 'Learning experience' },
 ];
 
 const LEARNER_CRITERIA: Array<{ key: keyof ReviewCriteriaRatings; label: string }> = [
@@ -57,7 +56,7 @@ const LEARNER_CRITERIA: Array<{ key: keyof ReviewCriteriaRatings; label: string 
   { key: 'engagement', label: 'Engagement' },
 ];
 
-  const criteriaInt = z.number().int().min(1).max(5).optional();
+const criteriaInt = z.number().int().min(1).max(5).optional();
 
 const reviewFormSchema = z.object({
   rating: z
@@ -139,7 +138,7 @@ export function ReviewForm({ target, onClose }: ReviewFormProps) {
             criteriaRatings: cleanedCriteria(),
           },
         });
-        toast.success('Review updated and reputation recalculated.');
+        toast.success('Review updated');
       } else {
         await createMutation.mutateAsync({
           ...(target.learningRequestId ? { learningRequestId: target.learningRequestId } : {}),
@@ -156,63 +155,57 @@ export function ReviewForm({ target, onClose }: ReviewFormProps) {
           comment: values.comment,
           criteriaRatings: cleanedCriteria(),
         });
-        toast.success('Verified review published!');
+        toast.success('Review published');
       }
       onClose();
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Unable to save review.'));
+      toast.error('Could not save the review', { description: extractApiErrorMessage(err) });
     }
   };
 
   return (
     <Dialog.Root open={Boolean(target)} onOpenChange={(open) => !open && !isBusy && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[94vw] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl focus:outline-none">
-          <div className="flex items-start justify-between gap-3">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-strong/40" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[94vw] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-ink-strong/8 bg-paper-card p-6 shadow-lg focus:outline-none">
+          <div className="flex items-start justify-between gap-4">
             <div>
-              <Badge variant="emerald" className="gap-1">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Verified Learning Experience
-              </Badge>
-              <Dialog.Title className="mt-2 text-lg font-bold text-slate-900">
+              <Dialog.Title className="text-lg font-medium text-ink-strong">
                 {target.mode === 'edit'
-                  ? 'Edit Your Review'
+                  ? 'Edit your review'
                   : target.reviewDirection === 'LEARNER_TO_PROVIDER'
-                    ? 'Rate Skill Provider'
-                    : 'Share Learner Feedback'}
+                    ? 'Review your teacher'
+                    : 'Review your learner'}
               </Dialog.Title>
-              <Dialog.Description className="mt-0.5 text-xs text-slate-500">
+              <Dialog.Description className="mt-0.5 text-sm text-ink-faint">
                 {target.reviewDirection === 'LEARNER_TO_PROVIDER'
-                  ? 'Feedback contributes to the provider’s teaching reputation and skill rating.'
-                  : 'Feedback contributes separately to the learner’s learning reputation.'}
+                  ? 'Counts toward their teaching rating and the rating of this skill'
+                  : 'Counts toward their learning rating, separate from their teaching rating'}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
                 disabled={isBusy}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                className="-mt-1 -mr-1.5 cursor-pointer rounded-lg p-1.5 text-ink-faint transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong"
                 aria-label="Close review form"
               >
-                <X className="h-4 w-4" />
+                <X aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               </button>
             </Dialog.Close>
           </div>
 
-          <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+          <div className="mt-4 flex items-center gap-3 rounded-xl border border-ink-strong/8 bg-paper-raised/50 p-3">
             <UserAvatar
               fullName={target.recipient.fullName}
               avatarUrl={target.recipient.avatarUrl}
               size="md"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-slate-900">
+              <p className="truncate text-sm font-medium text-ink-strong">
                 {target.recipient.fullName}
               </p>
-              <p className="truncate text-xs text-slate-600">
-                Skill: <strong className="text-indigo-700">{target.skillTitle}</strong>
-              </p>
+              <p className="truncate text-xs text-ink-soft">{target.skillTitle}</p>
             </div>
           </div>
 
@@ -223,9 +216,9 @@ export function ReviewForm({ target, onClose }: ReviewFormProps) {
             }}
             className="mt-5 space-y-5"
           >
-            <div>
-              <Label>Overall Rating *</Label>
-              <div className="mt-1.5">
+            <div className="space-y-1.5">
+              <Label>Overall rating</Label>
+              <div className="-ml-1">
                 <StarRating
                   value={ratingValue}
                   onChange={(val) => form.setValue('rating', val, { shouldValidate: true })}
@@ -237,17 +230,17 @@ export function ReviewForm({ target, onClose }: ReviewFormProps) {
               </div>
             </div>
 
-            <div className="space-y-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Optional Criteria Ratings
+            <div className="rounded-xl border border-ink-strong/8 bg-paper-raised/50 p-4">
+              <p className="text-sm font-medium text-ink-strong">
+                Ratings by area <span className="font-normal text-ink-faint">(optional)</span>
               </p>
-              <div className="space-y-2">
+              <div className="mt-3 space-y-2">
                 {criteriaList.map((item) => (
                   <div
                     key={item.key}
-                    className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
                   >
-                    <span className="font-medium text-slate-700">{item.label}</span>
+                    <span className="text-sm text-ink-soft">{item.label}</span>
                     <StarRating
                       value={criteria[item.key] ?? 0}
                       onChange={(val) =>
@@ -264,10 +257,10 @@ export function ReviewForm({ target, onClose }: ReviewFormProps) {
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="review-comment">Written Review *</Label>
-                <span className="text-[11px] font-medium text-slate-400">
+            <div className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <Label htmlFor="review-comment">Written review</Label>
+                <span className="text-xs tabular-nums text-ink-faint">
                   {commentValue.length} / 2000
                 </span>
               </div>
@@ -275,28 +268,23 @@ export function ReviewForm({ target, onClose }: ReviewFormProps) {
                 id="review-comment"
                 rows={4}
                 maxLength={2000}
-                placeholder="Share clear, constructive feedback about what went well and what others can expect..."
-                className="mt-1.5"
+                placeholder="What went well, and what can others expect?"
                 {...form.register('comment')}
               />
               {form.formState.errors.comment && (
-                <p className="mt-1 text-xs text-rose-600">
+                <p className="text-xs font-medium text-rose-600">
                   {form.formState.errors.comment.message}
                 </p>
               )}
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-2">
+            <div className="flex flex-wrap justify-end gap-2.5 pt-2">
               <Button type="button" variant="outline" disabled={isBusy} onClick={onClose}>
                 Cancel
               </Button>
               <Button type="submit" disabled={isBusy} data-testid="submit-review-button">
-                {isBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4" />
-                )}
-                {target.mode === 'edit' ? 'Save Review Changes' : 'Submit Review'}
+                {isBusy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+                {target.mode === 'edit' ? 'Save changes' : 'Publish review'}
               </Button>
             </div>
           </form>

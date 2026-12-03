@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { AlertCircle, Loader2, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { MatchView } from '@/types/match.types';
 
@@ -19,33 +19,31 @@ export function MatchDecisionDialog({
   return (
     <Dialog.Root open={Boolean(match)} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl focus:outline-none">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-strong/40" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-ink-strong/8 bg-paper-card p-6 shadow-lg focus:outline-none">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <AlertCircle className="h-5 w-5" />
-            </div>
+            <Dialog.Title className="text-lg font-medium text-ink-strong">
+              Dismiss this match?
+            </Dialog.Title>
             <Dialog.Close asChild>
               <button
                 type="button"
                 disabled={isSubmitting}
                 aria-label="Close dismiss dialog"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                className="-mt-1 -mr-1.5 cursor-pointer rounded-lg p-1.5 text-ink-faint transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong"
               >
-                <X className="h-4 w-4" />
+                <X aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               </button>
             </Dialog.Close>
           </div>
 
-          <Dialog.Title className="mt-4 text-lg font-bold text-slate-900">
-            Dismiss Skill Match
-          </Dialog.Title>
-          <Dialog.Description className="mt-2 text-sm leading-relaxed text-slate-600">
-            Dismissing your match with{' '}
-            <strong className="text-slate-900">{match?.otherMember.fullName}</strong> (
-            <strong>{match?.mySharedSkill.title}</strong> &harr;{' '}
-            <strong>{match?.myNeededSkill.title}</strong>) moves it to your Dismissed history and
-            prevents this exact skill pair from reappearing automatically.
+          <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+            Your match with{' '}
+            <span className="font-medium text-ink-strong">{match?.otherMember.fullName}</span>,
+            where you teach{' '}
+            <span className="font-medium text-ink-strong">{match?.mySharedSkill.title}</span> and
+            learn <span className="font-medium text-ink-strong">{match?.myNeededSkill.title}</span>,
+            moves to Dismissed. This skill pair won&rsquo;t be matched again automatically.
           </Dialog.Description>
 
           <div className="mt-6 flex flex-wrap justify-end gap-2.5">
@@ -56,15 +54,14 @@ export function MatchDecisionDialog({
               type="button"
               disabled={isSubmitting || !match}
               onClick={() => match && onConfirmDismiss(match)}
-              className="bg-slate-900 text-white hover:bg-slate-800"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Dismissing...
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                  Dismissing…
                 </>
               ) : (
-                'Confirm Dismiss'
+                'Dismiss match'
               )}
             </Button>
           </div>

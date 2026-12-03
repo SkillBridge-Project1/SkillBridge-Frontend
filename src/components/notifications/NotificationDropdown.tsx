@@ -81,9 +81,11 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
   async function handleMarkAll() {
     try {
       await markAllMutation.mutateAsync();
-      toast.success('All notifications marked as read.');
+      toast.success('All notifications marked as read');
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Could not mark notifications as read.'));
+      toast.error('Could not mark notifications as read', {
+        description: extractApiErrorMessage(error),
+      });
     }
   }
 
@@ -94,30 +96,30 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
     <div
       role="dialog"
       aria-label="Notifications panel"
-      className="absolute right-0 z-50 mt-2 w-88 max-w-[92vw] rounded-2xl border border-slate-200 bg-white shadow-xl"
+      className="absolute right-0 z-50 mt-2 w-88 max-w-[92vw] rounded-xl border border-ink-strong/8 bg-paper-card shadow-lg"
     >
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-        <h2 className="text-sm font-bold text-slate-900">Notifications</h2>
+      <div className="flex items-center justify-between gap-3 border-b border-ink-strong/8 px-4 py-3">
+        <h2 className="text-sm font-medium text-ink-strong">Notifications</h2>
         {unreadCount > 0 && (
           <button
             type="button"
             onClick={() => void handleMarkAll()}
             disabled={markAllMutation.isPending}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-indigo-700 transition-colors duration-150 ease-out-soft hover:text-indigo-800 disabled:opacity-50"
           >
             {markAllMutation.isPending ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <CheckCheck className="h-3.5 w-3.5" />
+              <CheckCheck aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
             )}
-            Mark All as Read
+            Mark all as read
           </button>
         )}
       </div>
 
-      <div className="max-h-96 overflow-y-auto p-2">
+      <div className="max-h-96 overflow-y-auto p-1">
         {notificationsQuery.isLoading && (
-          <div className="space-y-2 p-2">
+          <div className="space-y-1 p-1">
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
@@ -125,18 +127,18 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
         )}
 
         {notificationsQuery.isError && (
-          <div className="p-4 text-center text-xs text-rose-600">
-            {extractApiErrorMessage(notificationsQuery.error, 'Could not load notifications.')}
-          </div>
+          <p className="px-4 py-6 text-center text-sm text-rose-700">
+            {extractApiErrorMessage(notificationsQuery.error, 'Could not load notifications')}
+          </p>
         )}
 
         {!notificationsQuery.isLoading &&
           !notificationsQuery.isError &&
           notifications.length === 0 && (
             <div className="px-4 py-8 text-center">
-              <p className="text-sm font-semibold text-slate-800">No notifications yet</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Match alerts and peer responses will appear here.
+              <p className="text-sm font-medium text-ink-strong">No notifications yet</p>
+              <p className="mt-1 text-sm text-ink-soft">
+                Updates on your matches, requests and sessions show up here
               </p>
             </div>
           )}
@@ -144,7 +146,7 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
         {!notificationsQuery.isLoading &&
           !notificationsQuery.isError &&
           notifications.length > 0 && (
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {notifications.map((item) => (
                 <NotificationItemRow
                   key={item.id}
@@ -157,13 +159,13 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
           )}
       </div>
 
-      <div className="border-t border-slate-100 px-4 py-2.5 text-center">
+      <div className="border-t border-ink-strong/8 px-4 py-2.5 text-center">
         <Link
           to="/dashboard/notifications"
           onClick={onClose}
-          className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          className="text-sm font-medium text-indigo-700 underline-offset-4 hover:underline"
         >
-          View All Notifications
+          View all notifications
         </Link>
       </div>
     </div>

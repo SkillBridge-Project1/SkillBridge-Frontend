@@ -2,6 +2,8 @@ import {
   Calendar,
   CalendarPlus,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   List,
   Search,
@@ -10,11 +12,13 @@ import {
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { SessionCalendar } from '@/components/sessions/SessionCalendar';
 import { SessionCard } from '@/components/sessions/SessionCard';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -27,7 +31,13 @@ import {
 } from '@/features/sessions/useSessionsQuery';
 import { useDebounce } from '@/hooks/useDebounce';
 import { extractApiErrorMessage } from '@/lib/apiClient';
+import { cn } from '@/lib/utils';
 import type { SessionStatusFilter } from '@/types/session.types';
+
+const VIEW_OPTION =
+  'inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors duration-150 ease-out-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600';
+const VIEW_OPTION_ACTIVE = 'bg-paper-raised font-medium text-ink-strong';
+const VIEW_OPTION_IDLE = 'text-ink-soft hover:text-ink-strong';
 
 export function SessionsPage() {
   const { user } = useAuthState();
@@ -62,18 +72,22 @@ export function SessionsPage() {
   const handleAccept = async (id: string) => {
     try {
       await acceptMutation.mutateAsync(id);
-      toast.success('Session invitation accepted.');
+      toast.success('Invitation accepted');
     } catch (err) {
-      toast.error(extractApiErrorMessage(err));
+      toast.error('Could not accept the invitation', {
+        description: extractApiErrorMessage(err),
+      });
     }
   };
 
   const handleReject = async (id: string) => {
     try {
       await rejectMutation.mutateAsync(id);
-      toast.success('Session invitation declined.');
+      toast.success('Invitation declined');
     } catch (err) {
-      toast.error(extractApiErrorMessage(err));
+      toast.error('Could not decline the invitation', {
+        description: extractApiErrorMessage(err),
+      });
     }
   };
 
@@ -83,181 +97,150 @@ export function SessionsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            Learning Sessions
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Manage session invitations, upcoming Google Meet schedules, reschedules, and meeting history.
-          </p>
-        </div>
+      <PageHeader
+        title="Sessions"
+        description="Invitations, upcoming Google Meet sessions, reschedules and past sessions"
+        actions={
+          <>
+            <div className="inline-flex rounded-lg border border-ink-strong/10 bg-paper-card p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-pressed={viewMode === 'list'}
+                data-testid="sessions-view-list"
+                className={cn(
+                  VIEW_OPTION,
+                  viewMode === 'list' ? VIEW_OPTION_ACTIVE : VIEW_OPTION_IDLE
+                )}
+              >
+                <List aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                List
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('calendar')}
+                aria-pressed={viewMode === 'calendar'}
+                data-testid="sessions-view-calendar"
+                className={cn(
+                  VIEW_OPTION,
+                  viewMode === 'calendar' ? VIEW_OPTION_ACTIVE : VIEW_OPTION_IDLE
+                )}
+              >
+                <Calendar aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                Calendar
+              </button>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              data-testid="sessions-view-list"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                viewMode === 'list' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <List className="h-3.5 w-3.5" />
-              List
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('calendar')}
-              data-testid="sessions-view-calendar"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                viewMode === 'calendar'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              Calendar
-            </button>
-          </div>
+            <Button asChild data-testid="schedule-session-cta">
+              <Link to="/dashboard/sessions/create">
+                <CalendarPlus aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                Schedule a session
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
-          <Button asChild data-testid="schedule-session-cta">
-            <Link to="/dashboard/sessions/create">
-              <CalendarPlus className="h-4 w-4" />
-              Schedule Session
-            </Link>
-          </Button>
-        </div>
-      </div>
-
-      {/* Metrics */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
+          { label: 'Upcoming', value: stats?.upcomingCount ?? 0, icon: Calendar },
           {
-            label: 'Upcoming Scheduled',
-            value: stats?.upcomingCount ?? 0,
-            icon: Calendar,
-            tone: 'bg-indigo-50 text-indigo-600',
-          },
-          {
-            label: 'Pending Invitations',
+            label: 'Pending invitations',
             value: stats?.pendingInvitationsCount ?? 0,
             icon: Clock,
-            tone: 'bg-amber-50 text-amber-600',
           },
-          {
-            label: 'Completed Sessions',
-            value: stats?.completedCount ?? 0,
-            icon: CheckCircle2,
-            tone: 'bg-emerald-50 text-emerald-600',
-          },
-          {
-            label: 'Cancelled',
-            value: stats?.cancelledCount ?? 0,
-            icon: XCircle,
-            tone: 'bg-slate-100 text-slate-600',
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <Card key={item.label}>
-              <CardContent className="flex items-center justify-between pt-5">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    {item.label}
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold text-slate-900">{item.value}</p>
-                </div>
-                <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-2xl ${item.tone}`}
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-              </CardContent>
-            </Card>
-          );
-        })}
+          { label: 'Completed', value: stats?.completedCount ?? 0, icon: CheckCircle2 },
+          { label: 'Cancelled', value: stats?.cancelledCount ?? 0, icon: XCircle },
+        ].map((item) => (
+          <DashboardStatCard
+            key={item.label}
+            label={item.label}
+            value={item.value}
+            icon={item.icon}
+            isLoading={statsQuery.isLoading}
+          />
+        ))}
       </div>
 
-      {/* Filters */}
-      <Card>
-        <CardContent className="grid gap-3 pt-5 md:grid-cols-12">
-          <div className="relative md:col-span-4">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search sessions, skills, or peers..."
-              aria-label="Search sessions"
-              className="pl-9"
-            />
-          </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="relative min-w-60 flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-ink-faint"
+          />
+          <Input
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search sessions, skills or people"
+            aria-label="Search sessions"
+            className="pl-10"
+          />
+        </div>
 
-          <div className="md:col-span-2">
-            <Select
-              aria-label="Filter by status"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as SessionStatusFilter);
-                setPage(1);
-              }}
-            >
-              <option value="all">All Statuses</option>
-              <option value="UPCOMING">Upcoming</option>
-              <option value="PENDING">Pending Invites</option>
-              <option value="SCHEDULED">Scheduled</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="CANCELLED">Cancelled</option>
-              <option value="PAST">Past History</option>
-            </Select>
-          </div>
+        <Select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as SessionStatusFilter);
+            setPage(1);
+          }}
+          className="sm:w-auto"
+        >
+          <option value="all">All statuses</option>
+          <option value="UPCOMING">Upcoming</option>
+          <option value="PENDING">Pending invites</option>
+          <option value="SCHEDULED">Scheduled</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="CANCELLED">Cancelled</option>
+          <option value="PAST">Past sessions</option>
+        </Select>
 
-          <div className="md:col-span-2">
-            <Select
-              aria-label="Filter by role"
-              value={roleFilter}
-              onChange={(e) => {
-                setRoleFilter(e.target.value as 'all' | 'learner' | 'provider');
-                setPage(1);
-              }}
-            >
-              <option value="all">All Roles</option>
-              <option value="learner">Learning</option>
-              <option value="provider">Teaching</option>
-            </Select>
-          </div>
+        <Select
+          aria-label="Filter by role"
+          value={roleFilter}
+          onChange={(e) => {
+            setRoleFilter(e.target.value as 'all' | 'learner' | 'provider');
+            setPage(1);
+          }}
+          className="sm:w-auto"
+        >
+          <option value="all">All roles</option>
+          <option value="learner">Learning</option>
+          <option value="provider">Teaching</option>
+        </Select>
 
-          <div className="md:col-span-2">
-            <Input
-              type="date"
-              aria-label="From date"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
+        <label className="flex w-full flex-col gap-1.5 sm:w-auto">
+          <span className="text-xs text-ink-faint">From</span>
+          <Input
+            type="date"
+            aria-label="From date"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setPage(1);
+            }}
+            className="sm:w-auto"
+          />
+        </label>
 
-          <div className="md:col-span-2">
-            <Input
-              type="date"
-              aria-label="To date"
-              value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-        </CardContent>
-      </Card>
+        <label className="flex w-full flex-col gap-1.5 sm:w-auto">
+          <span className="text-xs text-ink-faint">To</span>
+          <Input
+            type="date"
+            aria-label="To date"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setPage(1);
+            }}
+            className="sm:w-auto"
+          />
+        </label>
+      </div>
 
-      {/* Content */}
       {sessionsQuery.isLoading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((idx) => (
@@ -266,7 +249,7 @@ export function SessionsPage() {
         </div>
       ) : sessionsQuery.isError ? (
         <ErrorState
-          title="Unable to load learning sessions"
+          title="Could not load your sessions"
           message={extractApiErrorMessage(sessionsQuery.error)}
           onRetry={() => void sessionsQuery.refetch()}
         />
@@ -279,8 +262,8 @@ export function SessionsPage() {
       ) : sessions.length === 0 ? (
         <EmptyState
           title="No sessions match these filters"
-          description="Schedule a Google Meet learning session from any accepted learning request or mutually accepted match."
-          actionLabel="Schedule Session"
+          description="You can schedule a Google Meet session once a learning request or match is accepted"
+          actionLabel="Schedule a session"
           onAction={() => navigate('/dashboard/sessions/create')}
         />
       ) : (
@@ -297,11 +280,17 @@ export function SessionsPage() {
           ))}
 
           {meta && meta.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
-              <span>
-                Page {meta.page} of {meta.totalPages} ({meta.total} sessions)
-              </span>
-              <div className="flex gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-strong/8 pt-5">
+              <p className="flex flex-wrap items-center gap-x-2 text-sm tabular-nums text-ink-soft">
+                <span>
+                  Page {meta.page} of {meta.totalPages}
+                </span>
+                <MetaDot />
+                <span>
+                  {meta.total} {meta.total === 1 ? 'session' : 'sessions'}
+                </span>
+              </p>
+              <div className="flex items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -309,6 +298,7 @@ export function SessionsPage() {
                   disabled={!meta.hasPrevPage}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                   Previous
                 </Button>
                 <Button
@@ -319,6 +309,7 @@ export function SessionsPage() {
                   onClick={() => setPage((p) => p + 1)}
                 >
                   Next
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                 </Button>
               </div>
             </div>

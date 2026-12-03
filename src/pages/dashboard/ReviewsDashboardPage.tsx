@@ -1,5 +1,4 @@
 import {
-  Award,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
@@ -10,17 +9,19 @@ import {
   Star,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { ReportReviewDialog } from '@/components/reviews/ReportReviewDialog';
 import { ReputationBadge } from '@/components/reviews/ReputationBadge';
 import { ReviewCard } from '@/components/reviews/ReviewCard';
 import { ReviewForm, type ReviewFormTarget } from '@/components/reviews/ReviewForm';
 import { ReviewSummary } from '@/components/reviews/ReviewSummary';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { UserAvatar } from '@/components/shared/UserAvatar';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -39,7 +40,12 @@ import { formatRelativeTime } from '@/utils/formatters';
 
 type ReviewsTab = 'received' | 'written' | 'pending';
 
+function countLabel(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
 export function ReviewsDashboardPage() {
+  const navigate = useNavigate();
   const { user } = useAuthState();
   const [activeTab, setActiveTab] = useState<ReviewsTab>('received');
   const [search, setSearch] = useState('');
@@ -94,365 +100,370 @@ export function ReviewsDashboardPage() {
   const meta = currentListQuery.data?.meta;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            Ratings, Reviews &amp; Reputation
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Track verified teaching and learning feedback, respond to peers, and submit pending exchange reviews.
-          </p>
-        </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="Reviews"
+        description="See your ratings, reply to reviews and review completed exchanges"
+        actions={
+          user ? (
+            <Button asChild variant="outline">
+              <Link to={`/users/${user.id}`}>View public profile</Link>
+            </Button>
+          ) : undefined
+        }
+      />
 
-        {user && (
-          <Button asChild variant="outline">
-            <Link to={`/users/${user.id}`}>View Public Profile Reputation</Link>
-          </Button>
-        )}
-      </div>
-
-      {/* Reputation Overview Metrics */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {
-            label: 'Teaching Rating',
+            label: 'Teaching rating',
             value:
               reputation?.teaching.averageRating !== null &&
               reputation?.teaching.averageRating !== undefined
                 ? `${reputation.teaching.averageRating.toFixed(1)} / 5`
                 : 'Unrated',
-            sub: `${reputation?.teaching.totalReviews ?? 0} provider reviews`,
+            hint: `${countLabel(reputation?.teaching.totalReviews ?? 0, 'review')} from learners`,
             icon: Presentation,
-            tone: 'bg-indigo-50 text-indigo-600',
+            isLoading: reputationQuery.isLoading,
           },
           {
-            label: 'Learning Rating',
+            label: 'Learning rating',
             value:
               reputation?.learning.averageRating !== null &&
               reputation?.learning.averageRating !== undefined
                 ? `${reputation.learning.averageRating.toFixed(1)} / 5`
                 : 'Unrated',
-            sub: `${reputation?.learning.totalReviews ?? 0} learner reviews`,
+            hint: `${countLabel(reputation?.learning.totalReviews ?? 0, 'review')} from teachers`,
             icon: GraduationCap,
-            tone: 'bg-violet-50 text-violet-600',
+            isLoading: reputationQuery.isLoading,
           },
           {
-            label: 'Written Reviews',
+            label: 'Reviews written',
             value: writtenQuery.data?.meta.total ?? 0,
-            sub: `${receivedQuery.data?.meta.total ?? 0} received total`,
+            hint: `${countLabel(receivedQuery.data?.meta.total ?? 0, 'review')} received`,
             icon: Pencil,
-            tone: 'bg-emerald-50 text-emerald-600',
+            isLoading: writtenQuery.isLoading,
           },
           {
-            label: 'Pending Eligible',
+            label: 'Ready to review',
             value: pendingItems.length,
-            sub: 'Completed exchanges ready to rate',
+            hint: 'From completed exchanges',
             icon: Inbox,
-            tone: 'bg-amber-50 text-amber-600',
+            isLoading: eligibleQuery.isLoading,
           },
-        ].map((metric) => {
-          const Icon = metric.icon;
-          return (
-            <Card key={metric.label}>
-              <CardContent className="flex items-center justify-between pt-5">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    {metric.label}
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold text-slate-900">{metric.value}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">{metric.sub}</p>
-                </div>
-                <span
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${metric.tone}`}
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Earned Badges & Separate Rating Distributions */}
-      {reputation && (
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center gap-2 pb-2">
-              <Award className="h-4 w-4 text-indigo-600" />
-              <h2 className="text-sm font-bold text-slate-900">
-                Earned Reputation Milestones
-              </h2>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              {reputation.badges.map((badge) => (
-                <ReputationBadge key={badge.id} badge={badge} showThreshold />
-              ))}
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <ReviewSummary
-              title="Teaching Reputation"
-              subtitle={`${reputation.teaching.completedArrangements} completed requests • ${reputation.teaching.completedSessions} completed sessions`}
-              averageRating={reputation.teaching.averageRating}
-              totalReviews={reputation.teaching.totalReviews}
-              distribution={reputation.teaching.distribution}
-              emptyMessage="Complete teaching exchanges to earn provider reviews"
-            />
-            <ReviewSummary
-              title="Learning Reputation"
-              subtitle={`${reputation.learning.completedArrangements} completed requests • ${reputation.learning.completedSessions} completed sessions`}
-              averageRating={reputation.learning.averageRating}
-              totalReviews={reputation.learning.totalReviews}
-              distribution={reputation.learning.distribution}
-              emptyMessage="Feedback from your skill providers appears here"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Tabs + Filters */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
-        {[
-          {
-            id: 'received' as const,
-            label: `Received Reviews (${receivedQuery.data?.meta.total ?? 0})`,
-          },
-          {
-            id: 'written' as const,
-            label: `Written Reviews (${writtenQuery.data?.meta.total ?? 0})`,
-          },
-          {
-            id: 'pending' as const,
-            label: `Pending Reviews (${pendingItems.length})`,
-          },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              setActiveTab(tab.id);
-              setPage(1);
-            }}
-            data-testid={`reviews-tab-${tab.id}`}
-            className={cn(
-              'rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer',
-              activeTab === tab.id
-                ? 'bg-indigo-600 text-white'
-                : 'bg-white text-slate-600 hover:bg-slate-100'
-            )}
-          >
-            {tab.label}
-          </button>
+        ].map((metric) => (
+          <DashboardStatCard
+            key={metric.label}
+            label={metric.label}
+            value={metric.value}
+            hint={metric.hint}
+            icon={metric.icon}
+            isLoading={metric.isLoading}
+          />
         ))}
       </div>
 
-      {activeTab !== 'pending' ? (
-        <>
-          <Card>
-            <CardContent className="grid gap-3 pt-5 md:grid-cols-12">
-              <div className="relative md:col-span-5">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      {reputation && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-base font-medium text-ink-strong">Reputation</h2>
+            <p className="mt-0.5 text-sm text-ink-faint">
+              From reviews left after completed sessions
+            </p>
+          </div>
+
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle as="h3">Badges</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                {reputation.badges.map((badge) => (
+                  <ReputationBadge key={badge.id} badge={badge} showThreshold />
+                ))}
+              </CardContent>
+            </Card>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <ReviewSummary
+                title="As a teacher"
+                subtitle={`${countLabel(reputation.teaching.completedArrangements, 'completed request')} · ${countLabel(reputation.teaching.completedSessions, 'completed session')}`}
+                averageRating={reputation.teaching.averageRating}
+                totalReviews={reputation.teaching.totalReviews}
+                distribution={reputation.teaching.distribution}
+                emptyMessage="Reviews from your learners appear here"
+              />
+              <ReviewSummary
+                title="As a learner"
+                subtitle={`${countLabel(reputation.learning.completedArrangements, 'completed request')} · ${countLabel(reputation.learning.completedSessions, 'completed session')}`}
+                averageRating={reputation.learning.averageRating}
+                totalReviews={reputation.learning.totalReviews}
+                distribution={reputation.learning.distribution}
+                emptyMessage="Feedback from your teachers appears here"
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="space-y-5">
+        <div
+          role="tablist"
+          aria-label="Reviews"
+          className="flex gap-1 overflow-x-auto border-b border-ink-strong/10"
+        >
+          {[
+            {
+              id: 'received' as const,
+              label: 'Received',
+              count: receivedQuery.data?.meta.total ?? 0,
+            },
+            {
+              id: 'written' as const,
+              label: 'Written',
+              count: writtenQuery.data?.meta.total ?? 0,
+            },
+            {
+              id: 'pending' as const,
+              label: 'To review',
+              count: pendingItems.length,
+            },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setPage(1);
+              }}
+              data-testid={`reviews-tab-${tab.id}`}
+              className={cn(
+                '-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors duration-150 ease-out-soft',
+                activeTab === tab.id
+                  ? 'border-indigo-600 font-medium text-ink-strong'
+                  : 'border-transparent text-ink-soft hover:text-ink-strong'
+              )}
+            >
+              {tab.label} <span className="ml-1 tabular-nums text-ink-faint">{tab.count}</span>
+            </button>
+          ))}
+        </div>
+
+        {activeTab !== 'pending' ? (
+          <>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="relative min-w-60 flex-1">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-ink-faint"
+                />
                 <Input
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Search reviews by skill, member, or feedback..."
+                  placeholder="Search by skill, member or review"
                   aria-label="Search reviews"
-                  className="pl-9"
+                  className="pl-10"
                 />
               </div>
 
-              <div className="md:col-span-2">
-                <Select
-                  aria-label="Filter by star rating"
-                  value={ratingFilter}
-                  onChange={(e) => {
-                    setRatingFilter(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All Ratings</option>
-                  {[5, 4, 3, 2, 1].map((s) => (
-                    <option key={s} value={String(s)}>
-                      {s} Stars
-                    </option>
-                  ))}
-                </Select>
-              </div>
+              <Select
+                aria-label="Filter by star rating"
+                value={ratingFilter}
+                onChange={(e) => {
+                  setRatingFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="sm:w-auto"
+              >
+                <option value="">All ratings</option>
+                {[5, 4, 3, 2, 1].map((s) => (
+                  <option key={s} value={String(s)}>
+                    {s} {s === 1 ? 'star' : 'stars'}
+                  </option>
+                ))}
+              </Select>
 
-              <div className="md:col-span-3">
-                <Select
-                  aria-label="Filter by direction"
-                  value={directionFilter}
-                  onChange={(e) => {
-                    setDirectionFilter(e.target.value as ReviewDirection | '');
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All Feedback Types</option>
-                  <option value="LEARNER_TO_PROVIDER">Provider Reviews</option>
-                  <option value="PROVIDER_TO_LEARNER">Learner Feedback</option>
-                </Select>
-              </div>
+              <Select
+                aria-label="Filter by direction"
+                value={directionFilter}
+                onChange={(e) => {
+                  setDirectionFilter(e.target.value as ReviewDirection | '');
+                  setPage(1);
+                }}
+                className="sm:w-auto"
+              >
+                <option value="">All reviews</option>
+                <option value="LEARNER_TO_PROVIDER">Teaching reviews</option>
+                <option value="PROVIDER_TO_LEARNER">Learning reviews</option>
+              </Select>
 
-              <div className="md:col-span-2">
-                <Select
-                  aria-label="Sort reviews"
-                  value={sortBy}
-                  onChange={(e) => {
-                    setSortBy(e.target.value as ReviewSortBy);
-                    setPage(1);
-                  }}
-                >
-                  <option value="newest">Most Recent</option>
-                  <option value="highest">Highest Rating</option>
-                  <option value="lowest">Lowest Rating</option>
-                </Select>
-              </div>
-            </CardContent>
-          </Card>
-
-          {currentListQuery.isLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((k) => (
-                <Skeleton key={k} className="h-40 rounded-2xl" />
-              ))}
+              <Select
+                aria-label="Sort reviews"
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value as ReviewSortBy);
+                  setPage(1);
+                }}
+                className="sm:w-auto"
+              >
+                <option value="newest">Most recent</option>
+                <option value="highest">Highest rating</option>
+                <option value="lowest">Lowest rating</option>
+              </Select>
             </div>
-          ) : currentListQuery.isError ? (
-            <ErrorState
-              title="Unable to load reviews"
-              message={extractApiErrorMessage(currentListQuery.error)}
-              onRetry={() => void currentListQuery.refetch()}
-            />
-          ) : reviews.length === 0 ? (
-            <EmptyState
-              title={
-                activeTab === 'received' ? 'No received reviews yet' : 'No written reviews yet'
-              }
-              description={
-                activeTab === 'received'
-                  ? 'Verified feedback from completed exchanges will appear here.'
-                  : 'Complete a learning request or reciprocal match session to leave your first verified review.'
-              }
-              actionLabel={pendingItems.length > 0 ? 'View Pending Reviews' : 'Explore Skills'}
-              onAction={() => {
-                if (pendingItems.length > 0) setActiveTab('pending');
-              }}
-            />
-          ) : (
-            <div className="space-y-4">
-              {reviews.map((review) => (
-                <ReviewCard
-                  key={review.id}
-                  review={review}
-                  showRecipient={activeTab === 'written'}
-                  onEdit={handleEditReview}
-                  onReport={(id) => setReportingReviewId(id)}
-                />
-              ))}
 
-              {meta && meta.totalPages > 1 && (
-                <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
-                  <span>
-                    Page {meta.page} of {meta.totalPages} ({meta.total} total)
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!meta.hasPrevPage}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      Prev
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!meta.hasNextPage}
-                      onClick={() => setPage((p) => p + 1)}
-                    >
-                      Next
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
+            {currentListQuery.isLoading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((k) => (
+                  <Skeleton key={k} className="h-40 rounded-2xl" />
+                ))}
+              </div>
+            ) : currentListQuery.isError ? (
+              <ErrorState
+                title="Could not load reviews"
+                message={extractApiErrorMessage(currentListQuery.error)}
+                onRetry={() => void currentListQuery.refetch()}
+              />
+            ) : reviews.length === 0 ? (
+              <EmptyState
+                title={
+                  activeTab === 'received' ? 'No reviews yet' : 'You haven’t written a review yet'
+                }
+                description={
+                  activeTab === 'received'
+                    ? 'Reviews from your completed exchanges appear here'
+                    : 'Finish a learning request or match session to write your first review'
+                }
+                actionLabel={
+                  pendingItems.length > 0 ? 'Show exchanges to review' : 'Explore skills'
+                }
+                onAction={() => {
+                  if (pendingItems.length > 0) setActiveTab('pending');
+                  else navigate('/explore-skills');
+                }}
+              />
+            ) : (
+              <div className="space-y-4">
+                {reviews.map((review) => (
+                  <ReviewCard
+                    key={review.id}
+                    review={review}
+                    showRecipient={activeTab === 'written'}
+                    onEdit={handleEditReview}
+                    onReport={(id) => setReportingReviewId(id)}
+                  />
+                ))}
+
+                {meta && meta.totalPages > 1 && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-sm text-ink-soft">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                      <span>
+                        Page {meta.page} of {meta.totalPages}
+                      </span>
+                      <MetaDot />
+                      <span>{countLabel(meta.total, 'review')}</span>
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!meta.hasPrevPage}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      >
+                        <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                        Previous
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!meta.hasNextPage}
+                        onClick={() => setPage((p) => p + 1)}
+                      >
+                        Next
+                        <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      ) : eligibleQuery.isLoading ? (
-        <Skeleton className="h-48 rounded-2xl" />
-      ) : pendingItems.length === 0 ? (
-        <EmptyState
-          title="All eligible exchanges reviewed"
-          description="When you complete new learning requests or dual-confirmed reciprocal match sessions, they will appear here ready for feedback."
-        />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {pendingItems.map((opp, idx) => (
-            <Card key={`${opp.sourceType}-${opp.learningRequestId ?? opp.matchId}-${opp.skill.id}-${idx}`}>
-              <CardContent className="flex flex-col justify-between gap-4 pt-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                )}
+              </div>
+            )}
+          </>
+        ) : eligibleQuery.isLoading ? (
+          <Skeleton className="h-48 rounded-2xl" />
+        ) : pendingItems.length === 0 ? (
+          <EmptyState
+            title="Nothing to review"
+            description="Completed learning requests and match sessions appear here, ready for your review"
+          />
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            {pendingItems.map((opp, idx) => (
+              <Card
+                key={`${opp.sourceType}-${opp.learningRequestId ?? opp.matchId}-${opp.skill.id}-${idx}`}
+              >
+                <CardContent className="flex h-full flex-col justify-between gap-4 pt-5">
+                  <div className="flex items-start gap-3">
                     <UserAvatar
                       fullName={opp.recipient.fullName}
                       avatarUrl={opp.recipient.avatarUrl}
                       size="md"
                     />
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">{opp.recipient.fullName}</p>
-                      <p className="text-xs font-medium text-indigo-700">{opp.skill.title}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
-                        Completed {formatRelativeTime(opp.completedAt)}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink-strong">
+                        {opp.recipient.fullName}
+                      </p>
+                      <p className="truncate text-sm text-ink-soft">{opp.skill.title}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint">
+                        <span>
+                          {opp.reviewDirection === 'LEARNER_TO_PROVIDER'
+                            ? 'Your teacher'
+                            : 'Your learner'}
+                        </span>
+                        <MetaDot />
+                        <span className="tabular-nums">
+                          Completed {formatRelativeTime(opp.completedAt)}
+                        </span>
                       </p>
                     </div>
                   </div>
-                  <Badge variant={opp.reviewDirection === 'LEARNER_TO_PROVIDER' ? 'indigo' : 'violet'}>
-                    {opp.reviewDirection === 'LEARNER_TO_PROVIDER'
-                      ? 'Rate Provider'
-                      : 'Feedback for Learner'}
-                  </Badge>
-                </div>
 
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    setReviewFormTarget({
-                      mode: 'create',
-                      learningRequestId: opp.learningRequestId,
-                      matchId: opp.matchId,
-                      learningSessionId: opp.learningSessionId,
-                      skillId: opp.skill.id,
-                      skillTitle: opp.skill.title,
-                      reviewDirection: opp.reviewDirection,
-                      recipient: opp.recipient,
-                    })
-                  }
-                  data-testid={`write-pending-review-${opp.learningRequestId ?? opp.matchId}`}
-                >
-                  <Star className="h-3.5 w-3.5" />
-                  Write Verified Review
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="self-start"
+                    onClick={() =>
+                      setReviewFormTarget({
+                        mode: 'create',
+                        learningRequestId: opp.learningRequestId,
+                        matchId: opp.matchId,
+                        learningSessionId: opp.learningSessionId,
+                        skillId: opp.skill.id,
+                        skillTitle: opp.skill.title,
+                        reviewDirection: opp.reviewDirection,
+                        recipient: opp.recipient,
+                      })
+                    }
+                    data-testid={`write-pending-review-${opp.learningRequestId ?? opp.matchId}`}
+                  >
+                    <Star aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                    Write a review
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
 
       <ReviewForm target={reviewFormTarget} onClose={() => setReviewFormTarget(null)} />
-      <ReportReviewDialog
-        reviewId={reportingReviewId}
-        onClose={() => setReportingReviewId(null)}
-      />
+      <ReportReviewDialog reviewId={reportingReviewId} onClose={() => setReportingReviewId(null)} />
     </div>
   );
 }

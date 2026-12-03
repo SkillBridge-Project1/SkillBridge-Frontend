@@ -1,21 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Film,
-  Loader2,
-  UploadCloud,
-  X,
-} from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, Film, Loader2, UploadCloud, X } from 'lucide-react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { PageHeader } from '@/components/dashboard/PageHeader';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Card, CardDescription, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { Select } from '@/components/ui/Select';
@@ -25,19 +19,12 @@ import { useEligibleSessionArrangementsQuery } from '@/features/sessions/useSess
 import { useMySkillsQuery } from '@/features/skills/useSkillsQuery';
 import { useCompleteVideoUploadMutation } from '@/features/videos/useVideosQuery';
 import { extractApiErrorMessage } from '@/lib/apiClient';
-import {
-  authorizeVideoUpload,
-  uploadFileToCloudinaryDirect,
-} from '@/services/videoService';
+import { cn } from '@/lib/utils';
+import { authorizeVideoUpload, uploadFileToCloudinaryDirect } from '@/services/videoService';
 import type { VideoVisibility } from '@/types/video.types';
 import { formatFileSize } from '@/utils/timezone';
 
-const ALLOWED_VIDEO_MIME_TYPES = [
-  'video/mp4',
-  'video/webm',
-  'video/quicktime',
-  'video/x-m4v',
-];
+const ALLOWED_VIDEO_MIME_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'];
 const MAX_CLIENT_VIDEO_BYTES = 100 * 1024 * 1024;
 
 const uploadVideoFormSchema = z.object({
@@ -49,6 +36,28 @@ const uploadVideoFormSchema = z.object({
 });
 
 type UploadFormValues = z.infer<typeof uploadVideoFormSchema>;
+
+const FIELD_ERROR = 'text-xs font-medium text-rose-600';
+
+function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-4 p-6">
+      <div>
+        <CardTitle>{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export function VideoUploadPage() {
   const navigate = useNavigate();
@@ -120,11 +129,11 @@ export function VideoUploadPage() {
       return;
     }
     if (!ALLOWED_VIDEO_MIME_TYPES.includes(file.type)) {
-      setFileError('Unsupported file format. Choose MP4, WebM, MOV, or M4V.');
+      setFileError('Choose an MP4, WebM, MOV or M4V file');
       return;
     }
     if (file.size <= 0 || file.size > MAX_CLIENT_VIDEO_BYTES) {
-      setFileError('Video file must be under 100 MB.');
+      setFileError('Choose a video under 100 MB');
       return;
     }
     setSelectedFile(file);
@@ -136,7 +145,7 @@ export function VideoUploadPage() {
 
   const runUploadFlow = async (values: UploadFormValues, publishImmediately: boolean) => {
     if (!selectedFile) {
-      setFileError('Please select a video file to upload.');
+      setFileError('Choose a video file to upload');
       return;
     }
 
@@ -180,9 +189,7 @@ export function VideoUploadPage() {
       });
 
       setUploadPhase('done');
-      toast.success(
-        publishImmediately ? 'Learning video published cleanly!' : 'Learning video saved as draft.'
-      );
+      toast.success(publishImmediately ? 'Video published' : 'Video saved as a draft');
       navigate(`/dashboard/videos/${finalized.id}`);
     } catch (err) {
       const msg = extractApiErrorMessage(err);
@@ -197,7 +204,7 @@ export function VideoUploadPage() {
       }
       setUploadPhase('error');
       setUploadError(msg);
-      toast.error(msg);
+      toast.error('Could not upload the video', { description: msg });
     } finally {
       abortControllerRef.current = null;
     }
@@ -208,65 +215,38 @@ export function VideoUploadPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/dashboard/videos">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Video Library
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        back={{ to: '/dashboard/videos', label: 'Back to learning videos' }}
+        title="Upload a video"
+        description="Share a recorded lesson and choose who can watch it"
+      />
 
       {mySkillsQuery.isLoading ? (
         <Skeleton className="h-96 rounded-2xl" />
       ) : mySkillsQuery.isError ? (
         <ErrorState
-          title="Could not load your active skills"
+          title="Could not load your skills"
           message={extractApiErrorMessage(mySkillsQuery.error)}
           onRetry={() => void mySkillsQuery.refetch()}
         />
       ) : skills.length === 0 ? (
         <EmptyState
-          title="Post an active skill first"
-          description="You must own at least one active skill before uploading and sharing a learning video."
-          actionLabel="Post a Skill"
+          title="Post a skill first"
+          description="Every video belongs to one of your active skills, so you need one before uploading"
+          actionLabel="Post a skill"
           onAction={() => navigate('/dashboard/my-skills/create')}
         />
       ) : (
         <Card>
-          <CardHeader>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Upload Learning Video
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Signed direct-to-Cloudinary upload with explicit visibility control and server asset verification.
-            </p>
-          </CardHeader>
-
-          <CardContent className="space-y-5">
-            {uploadError && (
-              <div
-                className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800"
-                role="alert"
-              >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                <div>
-                  <p className="font-bold">Upload could not be completed</p>
-                  <p className="mt-0.5">{uploadError}</p>
-                </div>
-              </div>
-            )}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void form.handleSubmit((vals) => runUploadFlow(vals, publishMode))(e);
-              }}
-              className="space-y-5"
-            >
-              {/* Drag & Drop Picker */}
-              <div>
-                <Label>Video File (MP4, WebM, MOV, M4V — max 100 MB)</Label>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void form.handleSubmit((vals) => runUploadFlow(vals, publishMode))(e);
+            }}
+            className="divide-y divide-ink-strong/8"
+          >
+            <FormSection title="Video file" description="MP4, WebM, MOV or M4V, up to 100 MB">
+              <div className="space-y-1.5">
                 <div
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -279,11 +259,12 @@ export function VideoUploadPage() {
                     const file = e.dataTransfer.files?.[0] ?? null;
                     validateAndPickFile(file);
                   }}
-                  className={`mt-1.5 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
+                  className={cn(
+                    'flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-colors duration-150 ease-out-soft',
                     isDragging
-                      ? 'border-indigo-500 bg-indigo-50/70'
-                      : 'border-slate-200 bg-slate-50/70 hover:border-indigo-300'
-                  }`}
+                      ? 'border-indigo-600 bg-indigo-50'
+                      : 'border-ink-strong/15 hover:border-ink-strong/25'
+                  )}
                 >
                   <input
                     ref={fileInputRef}
@@ -296,14 +277,19 @@ export function VideoUploadPage() {
                   />
 
                   {selectedFile ? (
-                    <div className="flex items-center gap-3 text-left">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
-                        <Film className="h-5 w-5" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold text-slate-900">{selectedFile.name}</p>
-                        <p className="text-xs text-slate-500">
-                          {formatFileSize(selectedFile.size)} &bull; {selectedFile.type}
+                    <div className="flex w-full max-w-md items-center gap-3 text-left">
+                      <Film
+                        aria-hidden="true"
+                        className="h-5 w-5 shrink-0 stroke-[1.5] text-ink-faint"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-ink-strong">
+                          {selectedFile.name}
+                        </p>
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint">
+                          <span className="tabular-nums">{formatFileSize(selectedFile.size)}</span>
+                          <MetaDot />
+                          <span>{selectedFile.type}</span>
                         </p>
                       </div>
                       {!isUploadingBusy && (
@@ -311,146 +297,146 @@ export function VideoUploadPage() {
                           type="button"
                           onClick={() => validateAndPickFile(null)}
                           aria-label="Remove selected file"
-                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                          className="shrink-0 cursor-pointer rounded-lg p-1.5 text-ink-faint transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong"
                         >
-                          <X className="h-4 w-4" />
+                          <X aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                         </button>
                       )}
                     </div>
                   ) : (
                     <>
-                      <UploadCloud className="h-8 w-8 text-indigo-600" />
-                      <p className="mt-2 text-sm font-semibold text-slate-800">
-                        Drag and drop your lesson video here
-                      </p>
+                      <UploadCloud
+                        aria-hidden="true"
+                        className="h-6 w-6 stroke-[1.5] text-ink-faint"
+                      />
+                      <p className="mt-3 text-sm text-ink-strong">Drag and drop your video here</p>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="mt-3"
+                        className="mt-4"
                         onClick={() => fileInputRef.current?.click()}
                       >
-                        Choose Video File
+                        Choose a file
                       </Button>
                     </>
                   )}
                 </div>
-                {fileError && <p className="mt-1.5 text-xs text-rose-600">{fileError}</p>}
+                {fileError && <p className={FIELD_ERROR}>{fileError}</p>}
               </div>
+            </FormSection>
 
-              <div>
-                <Label htmlFor="videoTitle">Video Title</Label>
+            <FormSection title="Details">
+              <div className="space-y-1.5">
+                <Label htmlFor="videoTitle">Title</Label>
                 <Input
                   id="videoTitle"
-                  placeholder="e.g., Custom React Hooks Refactoring Walkthrough"
+                  placeholder="Refactoring custom React hooks"
                   disabled={isUploadingBusy}
-                  className="mt-1.5"
                   {...form.register('title')}
                 />
                 {form.formState.errors.title && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {form.formState.errors.title.message}
-                  </p>
+                  <p className={FIELD_ERROR}>{form.formState.errors.title.message}</p>
                 )}
               </div>
 
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="videoDescription">Description</Label>
                 <Textarea
                   id="videoDescription"
                   rows={3}
                   disabled={isUploadingBusy}
-                  placeholder="Summarize what learners will gain from this video..."
-                  className="mt-1.5"
+                  placeholder="What learners will get from this video"
                   {...form.register('description')}
                 />
                 {form.formState.errors.description && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {form.formState.errors.description.message}
-                  </p>
+                  <p className={FIELD_ERROR}>{form.formState.errors.description.message}</p>
                 )}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="videoSkill">Related Skill (Owned)</Label>
-                  <Select
-                    id="videoSkill"
-                    disabled={isUploadingBusy}
-                    className="mt-1.5"
-                    {...form.register('skillId')}
-                  >
-                    {skills.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.title}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="videoVisibility">Visibility</Label>
-                  <Select
-                    id="videoVisibility"
-                    disabled={isUploadingBusy}
-                    className="mt-1.5"
-                    {...form.register('visibility')}
-                  >
-                    <option value="LEARNING_PARTICIPANTS">
-                      Learning Participants (Restricted)
+              <div className="space-y-1.5">
+                <Label htmlFor="videoSkill">Skill</Label>
+                <Select id="videoSkill" disabled={isUploadingBusy} {...form.register('skillId')}>
+                  {skills.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
                     </option>
-                    <option value="PRIVATE">Private (Only Me)</option>
-                    <option value="PUBLIC">Public Learning Library</option>
-                  </Select>
-                </div>
+                  ))}
+                </Select>
+              </div>
+            </FormSection>
+
+            <FormSection
+              title="Who can watch"
+              description="Public videos appear in the public library for anyone to watch. Participants-only videos are for the people in the linked request, match or session, and private videos are just for you."
+            >
+              <div className="space-y-1.5">
+                <Label htmlFor="videoVisibility">Visibility</Label>
+                <Select
+                  id="videoVisibility"
+                  disabled={isUploadingBusy}
+                  {...form.register('visibility')}
+                >
+                  <option value="LEARNING_PARTICIPANTS">Participants only</option>
+                  <option value="PRIVATE">Private</option>
+                  <option value="PUBLIC">Public</option>
+                </Select>
               </div>
 
               {arrangementOptions.length > 0 && (
-                <div>
-                  <Label htmlFor="arrangementKey">
-                    Link to Learning Arrangement (Recommended for Participant Sharing)
-                  </Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="arrangementKey">Linked request or match</Label>
                   <Select
                     id="arrangementKey"
                     disabled={isUploadingBusy}
-                    className="mt-1.5"
                     {...form.register('arrangementKey')}
                   >
-                    <option value="">None (Skill owner library only)</option>
+                    <option value="">None</option>
                     {arrangementOptions.map((opt) => (
                       <option key={opt.key} value={opt.key}>
                         {opt.label}
                       </option>
                     ))}
                   </Select>
+                  <p className="text-xs text-ink-faint">Recommended for participants-only videos</p>
                 </div>
               )}
+            </FormSection>
 
-              {/* Real Upload Progress Bar */}
+            <div className="space-y-4 p-6">
               {isUploadingBusy && (
-                <div className="space-y-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4">
-                  <div className="flex items-center justify-between text-xs font-semibold text-indigo-900">
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      {uploadPhase === 'authorizing'
-                        ? 'Requesting signed upload authorization...'
-                        : uploadPhase === 'uploading'
-                          ? `Uploading directly to Cloudinary (${uploadProgress}%)`
-                          : 'Verifying uploaded video asset on server...'}
-                    </span>
+                <div className="space-y-3 rounded-xl border border-ink-strong/10 bg-paper-raised/50 px-4 py-3 text-sm text-ink-soft">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="flex items-center gap-2">
+                      <Loader2
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 animate-spin text-ink-faint"
+                      />
+                      {uploadPhase === 'authorizing' ? (
+                        'Preparing the upload…'
+                      ) : uploadPhase === 'uploading' ? (
+                        <span>
+                          Uploading… <span className="tabular-nums">{uploadProgress}%</span>
+                        </span>
+                      ) : (
+                        'Checking the upload…'
+                      )}
+                    </p>
                     {uploadPhase === 'uploading' && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={handleCancelUpload}
-                        className="font-bold text-rose-600 hover:underline"
+                        className="-my-1.5 -mr-2 text-rose-700 hover:bg-rose-50 hover:text-rose-700"
                       >
-                        Cancel Upload
-                      </button>
+                        Cancel upload
+                      </Button>
                     )}
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-ink-strong/8">
                     <div
-                      className="h-full rounded-full bg-indigo-600 transition-all"
+                      className="h-full rounded-full bg-indigo-600 transition-[width] duration-300 ease-out-soft"
                       style={{ width: `${uploadPhase === 'verifying' ? 100 : uploadProgress}%` }}
                     />
                   </div>
@@ -458,13 +444,32 @@ export function VideoUploadPage() {
               )}
 
               {uploadPhase === 'done' && (
-                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Upload complete!
+                <p className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                  <CheckCircle2
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0 stroke-[1.5] text-emerald-700"
+                  />
+                  Upload complete
+                </p>
+              )}
+
+              {uploadError && (
+                <div
+                  className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+                  role="alert"
+                >
+                  <AlertCircle
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0 stroke-[1.5] text-rose-700"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-medium">Could not upload the video</p>
+                    <p className="mt-0.5 wrap-break-word">{uploadError}</p>
+                  </div>
                 </div>
               )}
 
-              <div className="flex flex-wrap justify-end gap-3 pt-2">
+              <div className="flex flex-wrap justify-end gap-3">
                 <Button
                   type="submit"
                   variant="outline"
@@ -472,7 +477,7 @@ export function VideoUploadPage() {
                   onClick={() => setPublishMode(false)}
                   data-testid="upload-save-draft"
                 >
-                  Save as Draft
+                  Save as draft
                 </Button>
                 <Button
                   type="submit"
@@ -480,12 +485,12 @@ export function VideoUploadPage() {
                   onClick={() => setPublishMode(true)}
                   data-testid="upload-publish-video"
                 >
-                  <UploadCloud className="h-4 w-4" />
-                  Publish Video
+                  <UploadCloud aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                  Publish video
                 </Button>
               </div>
-            </form>
-          </CardContent>
+            </div>
+          </form>
         </Card>
       )}
     </div>

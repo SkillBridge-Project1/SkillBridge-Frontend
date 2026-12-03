@@ -7,17 +7,19 @@ import {
   Coins,
   Compass,
   Layers,
-  Lock,
+  Plus,
   RotateCcw,
   Search,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { LearningRequestCard } from '@/components/learning-requests/LearningRequestCard';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -110,6 +112,8 @@ export function RoleLearningWorkspace({
   const categories = categoriesQuery.data?.categories ?? [];
   const requests = requestsQuery.data?.requests ?? [];
   const meta = requestsQuery.data?.meta;
+  const creditsOnHold = stats?.creditsReserved ?? 0;
+  const CtaIcon = role === 'learner' ? Compass : Plus;
 
   async function handleAction(id: string, fn: () => Promise<unknown>, successMessage: string) {
     setBusyId(id);
@@ -117,7 +121,7 @@ export function RoleLearningWorkspace({
       await fn();
       toast.success(successMessage);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Unable to update arrangement.'));
+      toast.error('Could not update the request', { description: extractApiErrorMessage(error) });
     } finally {
       setBusyId(null);
     }
@@ -125,201 +129,160 @@ export function RoleLearningWorkspace({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{title}</h1>
-          <p className="mt-1 text-sm text-slate-600">{subtitle}</p>
-        </div>
+      <PageHeader
+        title={title}
+        description={subtitle}
+        actions={
+          <>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/dashboard/sessions">Sessions</Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/dashboard/videos">Learning videos</Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/dashboard/learning-requests">Learning requests</Link>
+            </Button>
+            <Button asChild size="sm">
+              <Link to={ctaPath}>
+                <CtaIcon aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                {ctaLabel}
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button asChild variant="outline" size="sm">
-            <Link to="/dashboard/sessions">Sessions</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/dashboard/videos">Videos</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/dashboard/learning-requests">All Learning Requests</Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link to={ctaPath}>
-              <Compass className="h-4 w-4" />
-              {ctaLabel}
-            </Link>
-          </Button>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <DashboardStatCard
+          label="Active"
+          value={stats?.activeArrangements ?? 0}
+          icon={Layers}
+          isLoading={statsQuery.isLoading}
+        />
+        <DashboardStatCard
+          label="Pending"
+          value={stats?.pendingRequests ?? 0}
+          icon={Clock}
+          isLoading={statsQuery.isLoading}
+        />
+        <DashboardStatCard
+          label="Completed"
+          value={stats?.completedRequests ?? 0}
+          icon={CheckCheck}
+          isLoading={statsQuery.isLoading}
+        />
+        <DashboardStatCard
+          label="Disputed"
+          value={stats?.disputedRequests ?? 0}
+          icon={AlertTriangle}
+          isLoading={statsQuery.isLoading}
+        />
+        <DashboardStatCard
+          label={role === 'learner' ? 'Credits spent' : 'Credits earned'}
+          value={role === 'learner' ? (stats?.creditsSpent ?? 0) : (stats?.creditsEarned ?? 0)}
+          hint={
+            role === 'learner'
+              ? `${creditsOnHold} ${creditsOnHold === 1 ? 'credit' : 'credits'} on hold`
+              : undefined
+          }
+          icon={Coins}
+          isLoading={statsQuery.isLoading}
+        />
       </div>
 
-      {/* Role-Specific Metrics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5 pb-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Active
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-indigo-700">
-                {statsQuery.isLoading ? '—' : (stats?.activeArrangements ?? 0)}
-              </p>
-            </div>
-            <Layers className="h-5 w-5 text-indigo-600" />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5 pb-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Pending
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-violet-700">
-                {statsQuery.isLoading ? '—' : (stats?.pendingRequests ?? 0)}
-              </p>
-            </div>
-            <Clock className="h-5 w-5 text-violet-600" />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5 pb-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Completed
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-emerald-700">
-                {statsQuery.isLoading ? '—' : (stats?.completedRequests ?? 0)}
-              </p>
-            </div>
-            <CheckCheck className="h-5 w-5 text-emerald-600" />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5 pb-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Disputed
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-amber-700">
-                {statsQuery.isLoading ? '—' : (stats?.disputedRequests ?? 0)}
-              </p>
-            </div>
-            <AlertTriangle className="h-5 w-5 text-amber-600" />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5 pb-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {role === 'learner' ? 'Credits Spent' : 'Credits Earned'}
-              </p>
-              <p
-                className={cn(
-                  'mt-1 text-2xl font-extrabold',
-                  role === 'learner' ? 'text-rose-700' : 'text-emerald-700'
-                )}
-              >
-                {statsQuery.isLoading
-                  ? '—'
-                  : role === 'learner'
-                    ? (stats?.creditsSpent ?? 0)
-                    : (stats?.creditsEarned ?? 0)}
-              </p>
-              {role === 'learner' && (
-                <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
-                  <Lock className="h-3 w-3 text-amber-600" />
-                  {stats?.creditsReserved ?? 0} reserved
-                </p>
-              )}
-            </div>
-            <Coins className="h-5 w-5 text-indigo-600" />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filters & Tabs */}
-      <Card>
-        <CardContent className="space-y-4 pt-6">
-          <div className="flex flex-wrap gap-2">
+      <div className="space-y-4">
+        {/* The scroll wrapper keeps the tab underline from making the row scroll vertically. */}
+        <div className="overflow-x-auto">
+          <div
+            role="tablist"
+            aria-label="Filter by status"
+            className="flex min-w-max gap-1 border-b border-ink-strong/10"
+          >
             {WORKSPACE_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
                 onClick={() => {
                   setActiveTab(tab.id);
                   setPage(1);
                 }}
                 className={cn(
-                  'rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
+                  '-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors duration-150 ease-out-soft',
                   activeTab === tab.id
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'border-indigo-600 font-medium text-ink-strong'
+                    : 'border-transparent text-ink-soft hover:text-ink-strong'
                 )}
               >
                 {tab.label}
               </button>
             ))}
           </div>
+        </div>
 
-          <div className="grid gap-3 md:grid-cols-4">
-            <div className="relative md:col-span-2">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search skill title, peer name, or message..."
-                className="pl-9"
-              />
-            </div>
-
-            <Select
-              value={category}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="relative min-w-60 flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-ink-faint"
+            />
+            <Input
+              value={search}
               onChange={(e) => {
-                setCategory(e.target.value);
+                setSearch(e.target.value);
                 setPage(1);
               }}
-              aria-label="Filter by category"
-            >
-              <option value="all">All Categories</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.slug}>
-                  {cat.name}
-                </option>
-              ))}
-            </Select>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setActiveTab('all');
-                setSearch('');
-                setCategory('all');
-                setPage(1);
-              }}
-            >
-              <RotateCcw className="h-4 w-4" />
-              Reset Filters
-            </Button>
+              placeholder="Search by skill, name or message"
+              aria-label="Search learning requests"
+              className="pl-10"
+            />
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Arrangement Cards */}
+          <Select
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter by category"
+            className="sm:w-auto"
+          >
+            <option value="all">All categories</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.slug}>
+                {cat.name}
+              </option>
+            ))}
+          </Select>
+
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setActiveTab('all');
+              setSearch('');
+              setCategory('all');
+              setPage(1);
+            }}
+          >
+            <RotateCcw aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+            Clear filters
+          </Button>
+        </div>
+      </div>
+
       {requestsQuery.isLoading ? (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {[1, 2, 3, 4].map((item) => (
             <Skeleton key={item} className="h-64 rounded-2xl" />
           ))}
         </div>
       ) : requestsQuery.isError ? (
         <ErrorState
-          title="Unable to load arrangements"
-          message="Could not fetch arrangements from the server."
+          title="Could not load your requests"
+          message="Something went wrong. Try again in a moment."
           onRetry={() => void requestsQuery.refetch()}
         />
       ) : requests.length === 0 ? (
@@ -331,7 +294,7 @@ export function RoleLearningWorkspace({
         />
       ) : (
         <div className="space-y-6">
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {requests.map((request) => (
               <LearningRequestCard
                 key={request.id}
@@ -342,46 +305,39 @@ export function RoleLearningWorkspace({
                   void handleAction(
                     id,
                     () => acceptMutation.mutateAsync(id),
-                    'Accepted! Credits reserved cleanly.'
+                    'Request accepted and credits put on hold'
                   )
                 }
                 onReject={(id) =>
-                  void handleAction(
-                    id,
-                    () => rejectMutation.mutateAsync(id),
-                    'Request declined.'
-                  )
+                  void handleAction(id, () => rejectMutation.mutateAsync(id), 'Request declined')
                 }
                 onCancel={(id) =>
                   void handleAction(
                     id,
                     () => cancelMutation.mutateAsync({ id }),
-                    'Request cancelled.'
+                    'Request cancelled'
                   )
                 }
                 onStart={(id) =>
-                  void handleAction(
-                    id,
-                    () => startMutation.mutateAsync(id),
-                    'Marked as In Progress.'
-                  )
+                  void handleAction(id, () => startMutation.mutateAsync(id), 'Learning started')
                 }
                 onConfirmCompletion={(id) =>
-                  void handleAction(
-                    id,
-                    () => confirmMutation.mutateAsync(id),
-                    'Completion confirmation saved.'
-                  )
+                  void handleAction(id, () => confirmMutation.mutateAsync(id), 'Confirmation saved')
                 }
               />
             ))}
           </div>
 
           {meta && meta.totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-3.5">
-              <p className="text-xs text-slate-600">
-                Showing page <strong>{meta.page}</strong> of <strong>{meta.totalPages}</strong> (
-                {meta.total} total)
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-strong/8 pt-5">
+              <p className="flex flex-wrap items-center gap-x-2 text-sm tabular-nums text-ink-soft">
+                <span>
+                  Page {meta.page} of {meta.totalPages}
+                </span>
+                <MetaDot />
+                <span>
+                  {meta.total} {meta.total === 1 ? 'request' : 'requests'}
+                </span>
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -390,7 +346,7 @@ export function RoleLearningWorkspace({
                   disabled={!meta.hasPrevPage}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                   Previous
                 </Button>
                 <Button
@@ -400,7 +356,7 @@ export function RoleLearningWorkspace({
                   onClick={() => setPage((p) => p + 1)}
                 >
                   Next
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                 </Button>
               </div>
             </div>

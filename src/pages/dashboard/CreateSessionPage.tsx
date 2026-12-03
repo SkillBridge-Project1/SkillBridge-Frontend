@@ -1,20 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CalendarPlus,
-  ExternalLink,
-  Loader2,
-  Video,
-} from 'lucide-react';
+import { AlertTriangle, CalendarPlus, ExternalLink, Loader2 } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Card, CardContent } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { Select } from '@/components/ui/Select';
@@ -32,7 +26,7 @@ import {
 } from '@/utils/timezone';
 
 const createSessionFormSchema = z.object({
-  arrangementKey: z.string().min(1, 'Select an eligible learning arrangement'),
+  arrangementKey: z.string().min(1, 'Select a learning request or match'),
   skillId: z.string().min(1, 'Select the skill being taught'),
   title: z.string().trim().min(3, 'Title must be at least 3 characters').max(160),
   description: z.string().trim().max(1500).optional(),
@@ -44,17 +38,19 @@ const createSessionFormSchema = z.object({
     .int()
     .min(15, 'Minimum duration is 15 minutes')
     .max(180, 'Maximum duration is 180 minutes'),
-  timezone: z.string().min(2, 'Timezone is required'),
+  timezone: z.string().min(2, 'Select a time zone'),
   meetingUrl: z
     .string()
     .trim()
     .refine(
       (val) => isValidGoogleMeetUrlClient(val),
-      'Enter a valid Google Meet HTTPS URL (e.g., https://meet.google.com/abc-defg-hij)'
+      'Enter a Google Meet link like https://meet.google.com/abc-defg-hij'
     ),
 });
 
 type CreateSessionFormValues = z.infer<typeof createSessionFormSchema>;
+
+const FIELD_ERROR = 'text-xs font-medium text-rose-600';
 
 function getDefaultTomorrowDate(): string {
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -105,14 +101,16 @@ export function CreateSessionPage() {
       key: `lr:${r.id}`,
       type: 'lr' as const,
       id: r.id,
-      label: `Learning Request: ${r.skill.title} with ${r.partner.fullName} (${r.myRole})`,
+      label: `Learning request: ${r.skill.title} with ${r.partner.fullName} (${
+        r.myRole === 'provider' ? 'teaching' : 'learning'
+      })`,
       skills: [r.skill],
     }));
     const matchOpts = arrangements.matches.map((m) => ({
       key: `match:${m.id}`,
       type: 'match' as const,
       id: m.id,
-      label: `Reciprocal Match with ${m.partner.fullName} (${m.teachSkill.title} <-> ${m.learnSkill.title})`,
+      label: `Match with ${m.partner.fullName}: ${m.teachSkill.title} ↔ ${m.learnSkill.title}`,
       skills: [m.teachSkill, m.learnSkill],
     }));
     return [...lrOpts, ...matchOpts];
@@ -126,12 +124,10 @@ export function CreateSessionPage() {
       : prefillMatchId
         ? `match:${prefillMatchId}`
         : arrangementOptions[0].key;
-    const found =
-      arrangementOptions.find((o) => o.key === matchKey) ?? arrangementOptions[0];
+    const found = arrangementOptions.find((o) => o.key === matchKey) ?? arrangementOptions[0];
     if (found) {
       form.setValue('arrangementKey', found.key);
-      const skillToPick =
-        found.skills.find((s) => s.id === prefillSkillId) ?? found.skills[0];
+      const skillToPick = found.skills.find((s) => s.id === prefillSkillId) ?? found.skills[0];
       if (skillToPick) {
         form.setValue('skillId', skillToPick.id);
         if (!form.getValues('title')) {
@@ -139,14 +135,21 @@ export function CreateSessionPage() {
         }
       }
     }
-  }, [arrangementOptions, form, prefillLrId, prefillMatchId, prefillSkillId, selectedArrangementKey]);
+  }, [
+    arrangementOptions,
+    form,
+    prefillLrId,
+    prefillMatchId,
+    prefillSkillId,
+    selectedArrangementKey,
+  ]);
 
   const activeOption = arrangementOptions.find((o) => o.key === selectedArrangementKey);
 
   const onSubmit = async (values: CreateSessionFormValues) => {
     const startDate = new Date(`${values.date}T${values.startTime}:00`);
     if (Number.isNaN(startDate.getTime())) {
-      toast.error('Please enter a valid date and start time.');
+      toast.error('Enter a valid date and start time');
       return;
     }
     const endDate = new Date(startDate.getTime() + values.durationMinutes * 60_000);
@@ -165,70 +168,62 @@ export function CreateSessionPage() {
         scheduledEndAt: endDate.toISOString(),
         timezone: values.timezone,
       });
-      toast.success('Session invitation sent!');
+      toast.success('Session invitation sent');
       navigate(`/dashboard/sessions/${created.id}`);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err));
+      toast.error('Could not schedule the session', {
+        description: extractApiErrorMessage(err),
+      });
     }
   };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/dashboard/sessions">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Sessions
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        back={{ to: '/dashboard/sessions', label: 'Back to sessions' }}
+        title="Schedule a session"
+        description="Pick a time, choose the skill and add a Google Meet link"
+      />
 
       {arrangementsQuery.isLoading ? (
         <Skeleton className="h-96 rounded-2xl" />
       ) : arrangementsQuery.isError ? (
         <ErrorState
-          title="Could not load eligible arrangements"
+          title="Could not load your requests and matches"
           message={extractApiErrorMessage(arrangementsQuery.error)}
           onRetry={() => void arrangementsQuery.refetch()}
         />
       ) : arrangementOptions.length === 0 ? (
         <EmptyState
-          title="No eligible learning arrangements yet"
-          description="Accept a learning request or establish a mutually accepted reciprocal match before scheduling a live Google Meet session."
-          actionLabel="Explore Matches"
+          title="Nothing to schedule yet"
+          description="You can schedule a Google Meet session once a learning request or match is accepted"
+          actionLabel="Explore matches"
           onAction={() => navigate('/dashboard/matches')}
         />
       ) : (
         <Card>
-          <CardHeader>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Schedule a Learning Session
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Propose a live peer session, select the taught skill and timezone, and attach a validated Google Meet link.
-            </p>
-          </CardHeader>
-
-          <CardContent>
+          <CardContent className="pt-6">
             {createMutation.isError && (
               <div
-                className="mb-5 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800"
+                className="mb-6 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
                 role="alert"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <AlertTriangle
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0 stroke-[1.5] text-rose-700"
+                />
                 <div>
-                  <p className="font-bold">Could not schedule session</p>
+                  <p className="font-medium text-rose-950">Could not schedule the session</p>
                   <p className="mt-0.5">{extractApiErrorMessage(createMutation.error)}</p>
                 </div>
               </div>
             )}
 
             <form onSubmit={(e) => void form.handleSubmit(onSubmit)(e)} className="space-y-5">
-              <div>
-                <Label htmlFor="arrangementKey">Eligible Learning Arrangement</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="arrangementKey">Learning request or match</Label>
                 <Select
                   id="arrangementKey"
-                  className="mt-1.5"
                   {...form.register('arrangementKey', {
                     onChange: (e) => {
                       const next = arrangementOptions.find((o) => o.key === e.target.value);
@@ -245,15 +240,13 @@ export function CreateSessionPage() {
                   ))}
                 </Select>
                 {form.formState.errors.arrangementKey && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {form.formState.errors.arrangementKey.message}
-                  </p>
+                  <p className={FIELD_ERROR}>{form.formState.errors.arrangementKey.message}</p>
                 )}
               </div>
 
-              <div>
-                <Label htmlFor="skillId">Skill Taught in This Session</Label>
-                <Select id="skillId" className="mt-1.5" {...form.register('skillId')}>
+              <div className="space-y-1.5">
+                <Label htmlFor="skillId">Skill being taught</Label>
+                <Select id="skillId" {...form.register('skillId')}>
                   {(activeOption?.skills ?? []).map((skill) => (
                     <option key={skill.id} value={skill.id}>
                       {skill.title} ({skill.categoryName})
@@ -261,60 +254,47 @@ export function CreateSessionPage() {
                   ))}
                 </Select>
                 {form.formState.errors.skillId && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {form.formState.errors.skillId.message}
-                  </p>
+                  <p className={FIELD_ERROR}>{form.formState.errors.skillId.message}</p>
                 )}
               </div>
 
-              <div>
-                <Label htmlFor="title">Session Title</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="title">Session title</Label>
                 <Input
                   id="title"
-                  placeholder="e.g., React State & Custom Hooks Deep Dive"
-                  className="mt-1.5"
+                  placeholder="e.g., React state and custom hooks"
                   {...form.register('title')}
                 />
                 {form.formState.errors.title && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {form.formState.errors.title.message}
-                  </p>
+                  <p className={FIELD_ERROR}>{form.formState.errors.title.message}</p>
                 )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div>
+                <div className="space-y-1.5">
                   <Label htmlFor="date">Date</Label>
-                  <Input id="date" type="date" className="mt-1.5" {...form.register('date')} />
+                  <Input id="date" type="date" {...form.register('date')} />
                 </div>
-                <div>
-                  <Label htmlFor="startTime">Start Time</Label>
-                  <Input
-                    id="startTime"
-                    type="time"
-                    className="mt-1.5"
-                    {...form.register('startTime')}
-                  />
+                <div className="space-y-1.5">
+                  <Label htmlFor="startTime">Start time</Label>
+                  <Input id="startTime" type="time" {...form.register('startTime')} />
                 </div>
-                <div>
-                  <Label htmlFor="durationMinutes">Duration (Minutes: 15–180)</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="durationMinutes">Duration (15–180 minutes)</Label>
                   <Input
                     id="durationMinutes"
                     type="number"
                     min={15}
                     max={180}
-                    className="mt-1.5"
                     {...form.register('durationMinutes', { valueAsNumber: true })}
                   />
                   {form.formState.errors.durationMinutes && (
-                    <p className="mt-1 text-xs text-rose-600">
-                      {form.formState.errors.durationMinutes.message}
-                    </p>
+                    <p className={FIELD_ERROR}>{form.formState.errors.durationMinutes.message}</p>
                   )}
                 </div>
-                <div>
-                  <Label htmlFor="timezone">Timezone (IANA)</Label>
-                  <Select id="timezone" className="mt-1.5" {...form.register('timezone')}>
+                <div className="space-y-1.5">
+                  <Label htmlFor="timezone">Time zone</Label>
+                  <Select id="timezone" {...form.register('timezone')}>
                     {timezones.map((tz) => (
                       <option key={tz} value={tz}>
                         {tz}
@@ -324,66 +304,52 @@ export function CreateSessionPage() {
                 </div>
               </div>
 
-              {/* Google Meet Integration */}
-              <div className="space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4">
-                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                  <div className="flex items-center gap-2">
-                    <Video className="h-4 w-4 text-indigo-600" />
-                    <span className="text-sm font-bold text-slate-900">
-                      Google Meet Conference Link
-                    </span>
-                  </div>
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <Label htmlFor="meetingUrl">Google Meet link</Label>
                   <a
                     href="https://meet.google.com/"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="create-google-meet-link"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 underline-offset-4 hover:underline"
                   >
-                    Create Google Meet Link
-                    <ExternalLink className="h-3.5 w-3.5" />
+                    Create a Google Meet link
+                    <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
+                    <span className="sr-only">(opens in a new tab)</span>
                   </a>
                 </div>
-
-                <div>
-                  <Label htmlFor="meetingUrl">Validated Meeting URL</Label>
-                  <Input
-                    id="meetingUrl"
-                    placeholder="https://meet.google.com/abc-defg-hij"
-                    className="mt-1.5 bg-white"
-                    {...form.register('meetingUrl')}
-                  />
-                  {form.formState.errors.meetingUrl && (
-                    <p className="mt-1 text-xs text-rose-600">
-                      {form.formState.errors.meetingUrl.message}
-                    </p>
-                  )}
-                </div>
+                <Input
+                  id="meetingUrl"
+                  placeholder="https://meet.google.com/abc-defg-hij"
+                  {...form.register('meetingUrl')}
+                />
+                {form.formState.errors.meetingUrl && (
+                  <p className={FIELD_ERROR}>{form.formState.errors.meetingUrl.message}</p>
+                )}
               </div>
 
-              <div>
-                <Label htmlFor="description">Description (Optional)</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="description">Description (optional)</Label>
                 <Textarea
                   id="description"
                   rows={2}
-                  placeholder="Goals and expectations for this learning session..."
-                  className="mt-1.5"
+                  placeholder="Goals and expectations for this session"
                   {...form.register('description')}
                 />
               </div>
 
-              <div>
-                <Label htmlFor="agenda">Session Agenda (Optional)</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="agenda">Agenda (optional)</Label>
                 <Textarea
                   id="agenda"
                   rows={3}
                   placeholder="1. Concept walkthrough&#10;2. Live exercises&#10;3. Q&A and next steps"
-                  className="mt-1.5"
                   {...form.register('agenda')}
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-wrap justify-end gap-2.5 pt-2">
                 <Button asChild type="button" variant="outline">
                   <Link to="/dashboard/sessions">Cancel</Link>
                 </Button>
@@ -393,11 +359,11 @@ export function CreateSessionPage() {
                   data-testid="submit-create-session"
                 >
                   {createMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
                   ) : (
-                    <CalendarPlus className="h-4 w-4" />
+                    <CalendarPlus aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                   )}
-                  Send Session Invitation
+                  Send invitation
                 </Button>
               </div>
             </form>

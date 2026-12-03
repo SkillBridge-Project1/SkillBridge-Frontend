@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { MetaDot } from '@/components/shared/MetaDot';
+import { cn } from '@/lib/utils';
 import type { CreditTrendPoint } from '@/types/dashboard.types';
 import { ChartCardFrame } from './ChartCardFrame';
-import { compactSeries } from './chartUtils';
+import { columnPath, compactSeries } from './chartUtils';
 
 interface CreditActivityChartProps {
   data: CreditTrendPoint[];
@@ -36,10 +38,7 @@ export function CreditActivityChart({
   );
 
   const hasActivity = series.some((p) => p.creditsEarned > 0 || p.creditsSpent > 0);
-  const maxValue = Math.max(
-    20,
-    ...series.flatMap((p) => [p.creditsEarned, p.creditsSpent])
-  );
+  const maxValue = Math.max(20, ...series.flatMap((p) => [p.creditsEarned, p.creditsSpent]));
 
   const chartHeight = 160;
   const chartWidth = Math.max(320, series.length * 44);
@@ -48,44 +47,47 @@ export function CreditActivityChart({
 
   return (
     <ChartCardFrame
-      title="Credits Earned vs. Credits Spent"
+      title="Credits earned and spent"
       subtitle={
         rangeLabel
-          ? `Settled teaching rewards vs learning debits (${rangeLabel}, UTC — excludes temporary holds/releases)`
-          : 'Settled teaching rewards vs learning debits (UTC — excludes temporary holds/releases)'
+          ? `Completed requests only, holds not counted · ${rangeLabel} (UTC)`
+          : 'Completed requests only, holds not counted (UTC)'
       }
       isLoading={isLoading}
       isError={isError}
       onRetry={onRetry}
       isEmpty={!hasActivity}
-      emptyTitle="No settled credit transfers in range"
-      emptyDescription="Completed teaching and learning settlements will populate this chart. Temporary holds and releases are intentionally excluded."
+      emptyTitle="No credits earned or spent in this period"
+      emptyDescription="Credits from completed requests show up here. Holds are not counted."
       headerRight={
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-faint">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-xs bg-emerald-600" />
+            <span aria-hidden="true" className="h-2 w-2 rounded-sm bg-indigo-600" />
             Earned
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-xs bg-rose-500" />
+            <span aria-hidden="true" className="h-2 w-2 rounded-sm bg-indigo-300" />
             Spent
           </span>
         </div>
       }
     >
       <div className="space-y-2">
-        <div className="min-h-6 text-xs text-slate-600">
+        <div className="min-h-6 text-xs text-ink-faint">
           {hovered ? (
-            <span className="inline-flex flex-wrap items-center gap-3 rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-800">
-              <strong>{hovered.label}:</strong>
-              <span className="text-emerald-700">+{hovered.creditsEarned} earned</span>
-              <span className="text-rose-700">-{hovered.creditsSpent} spent</span>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums text-ink-soft">
+              <span className="font-medium text-ink-strong">{hovered.label}</span>
+              <MetaDot />
+              <span>+{hovered.creditsEarned} earned</span>
+              <MetaDot />
+              <span>-{hovered.creditsSpent} spent</span>
+              <MetaDot />
               <span>
-                Net: {hovered.netCredits >= 0 ? `+${hovered.netCredits}` : hovered.netCredits}
+                net {hovered.netCredits >= 0 ? `+${hovered.netCredits}` : hovered.netCredits}
               </span>
-            </span>
+            </p>
           ) : (
-            <span className="text-slate-400">Hover or focus a bar group to view net credits.</span>
+            <p>Hover over or focus a bar to see net credits</p>
           )}
         </div>
 
@@ -105,8 +107,7 @@ export function CreditActivityChart({
                   x2={chartWidth}
                   y1={y}
                   y2={y}
-                  stroke="#e2e8f0"
-                  strokeDasharray="3 3"
+                  className="stroke-ink-strong/8"
                 />
               );
             })}
@@ -126,30 +127,45 @@ export function CreditActivityChart({
                   onBlur={() => setActiveIndex(null)}
                   className="cursor-pointer outline-none"
                 >
+                  {/* Column band: the hover and focus target, tinted while active. */}
                   <rect
-                    x={cx - 16}
-                    y={chartHeight - hEarned}
-                    width={14}
-                    height={Math.max(hEarned, point.creditsEarned > 0 ? 4 : 0)}
-                    rx={4}
-                    fill="#059669"
+                    x={idx * groupWidth + 2}
+                    y={4}
+                    width={Math.max(0, groupWidth - 4)}
+                    height={chartHeight + 22}
+                    rx={6}
+                    className={cn(
+                      'transition-colors duration-150 ease-out-soft',
+                      activeIndex === idx ? 'fill-ink-strong/5' : 'fill-transparent'
+                    )}
                   />
-                  <rect
-                    x={cx + 2}
-                    y={chartHeight - hSpent}
-                    width={14}
-                    height={Math.max(hSpent, point.creditsSpent > 0 ? 4 : 0)}
-                    rx={4}
-                    fill="#f43f5e"
+                  <path
+                    d={columnPath(
+                      cx - 16,
+                      chartHeight,
+                      14,
+                      Math.max(hEarned, point.creditsEarned > 0 ? 4 : 0)
+                    )}
+                    className="fill-indigo-600"
+                  />
+                  <path
+                    d={columnPath(
+                      cx + 2,
+                      chartHeight,
+                      14,
+                      Math.max(hSpent, point.creditsSpent > 0 ? 4 : 0)
+                    )}
+                    className="fill-indigo-300"
                   />
                   <text
                     x={cx}
                     y={chartHeight + 18}
                     textAnchor="middle"
-                    fill="#64748b"
                     fontSize="10"
+                    className="fill-ink-faint"
                   >
-                    {point.label.slice(0, 8)}
+                    {/* First day of the bucket; the readout above names the whole range. */}
+                    {point.label.split('–')[0].slice(0, 8)}
                   </text>
                 </g>
               );

@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, KeyRound, Loader2, LogOut } from 'lucide-react';
+import { Eye, EyeOff, Loader2, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
 import { useChangePasswordMutation, useLogoutMutation } from '@/features/auth/useAuth';
 import { extractApiErrorMessage } from '@/lib/apiClient';
 
@@ -30,6 +32,11 @@ const changePasswordSchema = z
   });
 
 type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+
+const FIELD_ERROR = 'text-xs font-medium text-rose-600';
+
+const VISIBILITY_TOGGLE =
+  'absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-md text-ink-faint transition-colors duration-150 ease-out-soft hover:text-ink-strong';
 
 export function SettingsPage() {
   const [showCurrent, setShowCurrent] = useState(false);
@@ -55,45 +62,37 @@ export function SettingsPage() {
         newPassword: values.newPassword,
       });
       reset();
-      toast.success('Password changed. Active sessions were revoked — please sign in again.');
+      toast.success('Password changed', {
+        description: 'You were logged out on every device. Log in again with your new password.',
+      });
       navigate('/login', { replace: true });
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to change password.'));
+      toast.error('Could not change your password', {
+        description: extractApiErrorMessage(error),
+      });
     }
   }
 
   async function handleLogout() {
     await logoutMutation.mutateAsync();
-    toast.success('Logged out successfully.');
+    toast.success('Signed out');
     navigate('/');
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Account Settings</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Manage your account password and active authentication session.
-        </p>
-      </div>
+      <PageHeader title="Settings" description="Change your password or log out of this device" />
 
       <Card>
         <CardHeader>
-          <h2 className="text-lg font-bold text-slate-900">Change Password</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Changing your password revokes all existing refresh tokens for security.
-          </p>
+          <CardTitle>Change password</CardTitle>
+          <CardDescription>This logs you out on every device, including this one</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="max-w-md space-y-4">
-            <div>
-              <label
-                htmlFor="current-password"
-                className="block text-sm font-semibold text-slate-800"
-              >
-                Current Password
-              </label>
-              <div className="relative mt-1.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="current-password">Current password</Label>
+              <div className="relative">
                 <Input
                   id="current-password"
                   type={showCurrent ? 'text' : 'password'}
@@ -105,21 +104,23 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setShowCurrent((prev) => !prev)}
                   aria-label={showCurrent ? 'Hide current password' : 'Show current password'}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className={VISIBILITY_TOGGLE}
                 >
-                  {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showCurrent ? (
+                    <EyeOff aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                  ) : (
+                    <Eye aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                  )}
                 </button>
               </div>
               {errors.currentPassword && (
-                <p className="mt-1 text-xs text-rose-600">{errors.currentPassword.message}</p>
+                <p className={FIELD_ERROR}>{errors.currentPassword.message}</p>
               )}
             </div>
 
-            <div>
-              <label htmlFor="new-password" className="block text-sm font-semibold text-slate-800">
-                New Password
-              </label>
-              <div className="relative mt-1.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="new-password">New password</Label>
+              <div className="relative">
                 <Input
                   id="new-password"
                   type={showNew ? 'text' : 'password'}
@@ -131,70 +132,63 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setShowNew((prev) => !prev)}
                   aria-label={showNew ? 'Hide new password' : 'Show new password'}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className={VISIBILITY_TOGGLE}
                 >
-                  {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showNew ? (
+                    <EyeOff aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                  ) : (
+                    <Eye aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                  )}
                 </button>
               </div>
-              {errors.newPassword && (
-                <p className="mt-1 text-xs text-rose-600">{errors.newPassword.message}</p>
-              )}
+              {errors.newPassword && <p className={FIELD_ERROR}>{errors.newPassword.message}</p>}
             </div>
 
-            <div>
-              <label
-                htmlFor="confirm-new-password"
-                className="block text-sm font-semibold text-slate-800"
-              >
-                Confirm New Password
-              </label>
+            <div className="space-y-1.5">
+              <Label htmlFor="confirm-new-password">Confirm new password</Label>
               <Input
                 id="confirm-new-password"
                 type="password"
                 autoComplete="new-password"
-                className="mt-1.5"
                 {...register('confirmNewPassword')}
               />
               {errors.confirmNewPassword && (
-                <p className="mt-1 text-xs text-rose-600">{errors.confirmNewPassword.message}</p>
+                <p className={FIELD_ERROR}>{errors.confirmNewPassword.message}</p>
               )}
             </div>
 
-            <Button type="submit" disabled={changePasswordMutation.isPending}>
-              {changePasswordMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Updating Password...
-                </>
-              ) : (
-                <>
-                  <KeyRound className="h-4 w-4" />
-                  Change Password
-                </>
-              )}
-            </Button>
+            <div className="pt-1">
+              <Button type="submit" disabled={changePasswordMutation.isPending}>
+                {changePasswordMutation.isPending ? (
+                  <>
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Changing password…
+                  </>
+                ) : (
+                  'Change password'
+                )}
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <h2 className="text-lg font-bold text-slate-900">Session Control</h2>
-        </CardHeader>
-        <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <p className="text-sm text-slate-600">
-            End your current SkillBridge session and clear your refresh token cookie on this device.
-          </p>
+        <CardHeader className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>Session</CardTitle>
+            <CardDescription>End your SkillBridge session on this device</CardDescription>
+          </div>
           <Button
             variant="outline"
             onClick={() => void handleLogout()}
             disabled={logoutMutation.isPending}
-            className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300"
+            className="shrink-0 self-start sm:self-auto"
           >
-            <LogOut className="h-4 w-4" />
-            Logout
+            <LogOut aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+            Log out
           </Button>
-        </CardContent>
+        </CardHeader>
       </Card>
     </div>
   );

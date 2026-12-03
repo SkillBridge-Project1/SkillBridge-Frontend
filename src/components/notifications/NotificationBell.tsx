@@ -49,16 +49,14 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpenPath((prev) => (prev === pathname ? null : pathname))}
-        aria-label={
-          unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'
-        }
+        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-colors hover:border-indigo-200 hover:bg-slate-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer"
+        className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 ease-out-soft hover:bg-paper-raised hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
       >
-        <Bell className="h-4.5 w-4.5" />
+        <Bell aria-hidden="true" className="h-[18px] w-[18px] stroke-[1.5]" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-xs">
+          <span className="absolute top-0.5 right-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] leading-4 font-medium tabular-nums text-white">
             {badgeText}
           </span>
         )}

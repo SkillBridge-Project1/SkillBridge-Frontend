@@ -1,19 +1,14 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import {
   ArrowRight,
   Bell,
   BookOpenCheck,
-  Calendar,
-  CheckCheck,
   Clock,
   Coins,
-  Film,
   GitCompare,
   GraduationCap,
   Inbox,
-  MessageSquare,
   Presentation,
-  Star,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CreditTransactionTypeBadge } from '@/components/credits/CreditTransactionBadge';
@@ -29,10 +24,11 @@ import { MatchStatusBadge } from '@/components/matches/MatchStatusBadge';
 import { ReputationBadge } from '@/components/reviews/ReputationBadge';
 import { ReviewCard } from '@/components/reviews/ReviewCard';
 import { SessionStatusBadge } from '@/components/sessions/SessionStatusBadge';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { VideoCard } from '@/components/videos/VideoCard';
 import { Badge } from '@/components/ui/Badge';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import {
   useDashboardActivityQuery,
@@ -40,12 +36,10 @@ import {
   useDashboardOverviewQuery,
   useDashboardRecommendationsQuery,
 } from '@/features/dashboard/useDashboardQuery';
-import { formatCreditDeltaLabel, formatRelativeTime } from '@/utils/formatters';
-import {
-  formatCountdownLabel,
-  formatSessionDate,
-  formatSessionTimeRange,
-} from '@/utils/timezone';
+import { cn } from '@/lib/utils';
+import type { CreditDirection } from '@/types/credit.types';
+import { formatRelativeTime } from '@/utils/formatters';
+import { formatCountdownLabel, formatSessionDate, formatSessionTimeRange } from '@/utils/timezone';
 
 const LazyLearningActivityChart = lazy(() =>
   import('@/components/dashboard/LearningActivityChart').then((mod) => ({
@@ -59,6 +53,53 @@ const LazyCreditActivityChart = lazy(() =>
   }))
 );
 
+/** Text link at the end of a row, such as "Manage". */
+const ROW_LINK =
+  'shrink-0 rounded-sm text-sm font-medium text-indigo-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600';
+
+/** Title inside a whole-row link: turns indigo while the row is hovered. */
+const ROW_TITLE_HOVER = 'transition-colors duration-150 ease-out-soft group-hover:text-indigo-700';
+
+/** Rows of a list inside a card, split by hairlines. */
+const LIST_ROW = 'py-3.5 first:pt-0 last:pb-0';
+
+function SeeAllLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-md text-sm font-medium text-indigo-700 transition-colors duration-150 ease-out-soft hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+    >
+      {children}
+      <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+    </Link>
+  );
+}
+
+function countLabel(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+/**
+ * Signed amount for a transaction row, worded like the credit wallet. Credits coming in
+ * are green; everything else stays neutral, since the type badge says what happened.
+ */
+function formatSignedCredits(
+  amount: number,
+  direction: CreditDirection
+): { text: string; className: string } {
+  switch (direction) {
+    case 'CREDIT':
+      return { text: `+${amount}`, className: 'text-emerald-700' };
+    case 'DEBIT':
+      // U+2212 minus sign, so the sign lines up with "+" in tabular figures.
+      return { text: `−${amount}`, className: 'text-ink-strong' };
+    case 'HOLD':
+      return { text: `${amount} held`, className: 'text-ink-strong' };
+    case 'RELEASE':
+      return { text: `${amount} released`, className: 'text-ink-strong' };
+  }
+}
+
 export function DashboardOverviewPage() {
   const navigate = useNavigate();
   const overviewQuery = useDashboardOverviewQuery();
@@ -69,13 +110,16 @@ export function DashboardOverviewPage() {
   if (overviewQuery.isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-36 w-full rounded-3xl" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-3">
+          <Skeleton className="h-9 w-72 max-w-full" />
+          <Skeleton className="h-4 w-96 max-w-full" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((idx) => (
             <Skeleton key={idx} className="h-28 rounded-2xl" />
           ))}
         </div>
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <Skeleton className="h-64 rounded-2xl" />
           <Skeleton className="h-64 rounded-2xl" />
         </div>
@@ -86,8 +130,8 @@ export function DashboardOverviewPage() {
   if (overviewQuery.isError || !overviewQuery.data) {
     return (
       <ErrorState
-        title="Unable to load your dashboard overview"
-        message="Could not fetch centralized member dashboard metrics."
+        title="Could not load your dashboard"
+        message="Check your connection and try again"
         onRetry={() => void overviewQuery.refetch()}
       />
     );
@@ -101,83 +145,69 @@ export function DashboardOverviewPage() {
 
   return (
     <div className="space-y-6">
-      {/* Section 1: Welcome Header */}
       <DashboardWelcome overview={overview} />
 
-      {/* Section 2: Primary Statistics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Key numbers */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardStatCard
-          label="Available Credits"
+          label="Available credits"
           value={overview.credits.availableCredits}
-          hint={`${overview.credits.reservedCredits} reserved • ${overview.credits.totalOwnedCredits} total`}
+          hint={`${overview.credits.reservedCredits} on hold · ${overview.credits.totalOwnedCredits} total`}
           icon={Coins}
-          tone="indigo"
           to="/dashboard/credits"
         />
         <DashboardStatCard
-          label="My Shared Skills"
+          label="Shared skills"
           value={overview.skills.totalSharedSkills}
-          hint={`${overview.skills.activeSkills} active • ${overview.skills.totalNeededSkills} needed`}
+          hint={`${overview.skills.totalNeededSkills} needed · ${overview.skills.activeSkills} active in total`}
           icon={BookOpenCheck}
-          tone="violet"
           to="/dashboard/my-skills"
         />
         <DashboardStatCard
-          label="Active Matches"
+          label="Active matches"
           value={overview.matches.activeMatches}
-          hint={`${overview.matches.mutuallyAcceptedMatches} mutually accepted`}
+          hint={`${overview.matches.mutuallyAcceptedMatches} accepted by both`}
           icon={GitCompare}
-          tone="emerald"
           to="/dashboard/matches"
         />
         <DashboardStatCard
-          label="Active Arrangements"
+          label="Active requests"
           value={overview.learning.activeArrangements}
-          hint={`${overview.learning.activeLearningArrangements} learning • ${overview.learning.activeTeachingArrangements} teaching`}
+          hint={`${overview.learning.activeLearningArrangements} learning · ${overview.learning.activeTeachingArrangements} teaching`}
           icon={Inbox}
-          tone="amber"
           to="/dashboard/learning-requests"
         />
-      </div>
-
-      {/* Section 3: Secondary Statistics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardStatCard
-          label="Pending Requests"
+          label="Pending requests"
           value={overview.learning.totalPendingRequests}
-          hint={`${overview.learning.incomingPendingRequests} incoming • ${overview.learning.outgoingPendingRequests} outgoing`}
+          hint={`${overview.learning.incomingPendingRequests} received · ${overview.learning.outgoingPendingRequests} sent`}
           icon={Clock}
-          tone="slate"
           to="/dashboard/learning-requests"
         />
         <DashboardStatCard
-          label="Completed Learning"
+          label="Completed learning"
           value={overview.learning.completedLearningArrangements}
-          hint="Verified as learner"
+          hint="As the learner"
           icon={GraduationCap}
-          tone="indigo"
           to="/dashboard/my-learning"
         />
         <DashboardStatCard
-          label="Completed Teaching"
+          label="Completed teaching"
           value={overview.learning.completedTeachingArrangements}
-          hint="Verified as provider"
+          hint="As the teacher"
           icon={Presentation}
-          tone="emerald"
           to="/dashboard/my-teaching"
         />
         <DashboardStatCard
-          label="Unread Notifications"
+          label="Unread notifications"
           value={overview.notifications.unreadCount}
-          hint="Live account alerts"
           icon={Bell}
-          tone="rose"
           to="/dashboard/notifications"
         />
       </div>
 
-      {/* Sections 4 & 5: Learning/Teaching Activity & Credit Activity Charts */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Learning and credit trends */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Suspense fallback={<Skeleton className="h-72 rounded-2xl" />}>
           <LazyLearningActivityChart
             data={analytics?.activityTrend ?? []}
@@ -198,118 +228,116 @@ export function DashboardOverviewPage() {
         </Suspense>
       </div>
 
-      {/* Sections 6 & 7: Active Learning Arrangements + Recent Reciprocal Matches */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Open requests and recent matches */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Active Learning & Requests</h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Real-time learning progress and participant confirmation stages.
-              </p>
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div className="min-w-0">
+              <CardTitle>Open requests</CardTitle>
+              <CardDescription>Requests waiting on a reply or still under way</CardDescription>
             </div>
-            <Link
-              to="/dashboard/my-learning"
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-            >
-              My Learning &rarr;
-            </Link>
+            <SeeAllLink to="/dashboard/my-learning">My learning</SeeAllLink>
           </CardHeader>
           <CardContent>
             {activeOrPendingArrangements.length === 0 ? (
               <EmptyState
-                title="No learning activity yet"
-                description="Explore available shared skills or respond to incoming teaching requests."
-                actionLabel="Explore Skills"
+                title="No open requests"
+                description="Find a skill to learn or answer a request you received"
+                actionLabel="Explore skills"
                 onAction={() => navigate('/explore-skills')}
               />
             ) : (
-              <div className="space-y-3.5">
+              <ul className="divide-y divide-ink-strong/8">
                 {activeOrPendingArrangements.map((req) => (
-                  <div
-                    key={req.id}
-                    className="space-y-2.5 rounded-2xl border border-slate-200 p-3.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  <li key={req.id} className={cn('space-y-3', LIST_ROW)}>
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900">
+                        <p className="truncate text-sm font-medium text-ink-strong">
                           {req.skill.title}
                         </p>
-                        <p className="text-xs text-slate-500">
-                          {req.myRole === 'LEARNER'
-                            ? `Provider: ${req.provider.fullName}`
-                            : `Learner: ${req.learner.fullName}`}{' '}
-                          • {req.creditCost} Credits
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-soft">
+                          <span>
+                            {req.myRole === 'LEARNER'
+                              ? `Learning from ${req.provider.fullName}`
+                              : `Teaching ${req.learner.fullName}`}
+                          </span>
+                          <MetaDot />
+                          <span className="tabular-nums">
+                            {countLabel(req.creditCost, 'credit')}
+                          </span>
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-3">
                         <LearningRequestStatusBadge status={req.status} />
-                        <Link
-                          to={`/dashboard/learning-requests/${req.id}`}
-                          className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-                        >
-                          Manage &rarr;
+                        <Link to={`/dashboard/learning-requests/${req.id}`} className={ROW_LINK}>
+                          Manage <span className="sr-only">{req.skill.title}</span>
                         </Link>
                       </div>
                     </div>
                     <LearningProgress request={req} compact />
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Recent Reciprocal Matches</h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Two-way peer skill swaps discovered from your shared and needed skills.
-              </p>
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div className="min-w-0">
+              <CardTitle>Recent matches</CardTitle>
+              <CardDescription>
+                Members who teach what you need and need what you teach
+              </CardDescription>
             </div>
-            <Link
-              to="/dashboard/matches"
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-            >
-              View All &rarr;
-            </Link>
+            <SeeAllLink to="/dashboard/matches">All matches</SeeAllLink>
           </CardHeader>
           <CardContent>
             {overview.recentMatches.length === 0 ? (
               <EmptyState
                 title="No matches yet"
-                description="Add both skills you can teach and skills you want to learn to unlock matches."
-                actionLabel="Post Skills"
+                description="Add skills you can teach and skills you want to learn to get matched"
+                actionLabel="Add a skill"
                 onAction={() => navigate('/dashboard/my-skills/create')}
               />
             ) : (
-              <div className="space-y-3">
+              <ul className="divide-y divide-ink-strong/8">
                 {overview.recentMatches.map((match) => (
-                  <Link
-                    key={match.id}
-                    to={`/dashboard/matches/${match.id}`}
-                    className="block rounded-xl border border-slate-200 p-3.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-bold text-slate-900">
-                        {match.otherMember.fullName}
+                  <li key={match.id} className={LIST_ROW}>
+                    <Link to={`/dashboard/matches/${match.id}`} className="group block rounded-lg">
+                      <div className="flex items-start justify-between gap-3">
+                        <p
+                          className={cn(
+                            'truncate text-sm font-medium text-ink-strong',
+                            ROW_TITLE_HOVER
+                          )}
+                        >
+                          {match.otherMember.fullName}
+                        </p>
+                        <span className="shrink-0">
+                          <MatchStatusBadge status={match.status} />
+                        </span>
+                      </div>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-soft">
+                        <span>
+                          You teach{' '}
+                          <span className="text-ink-strong">{match.mySharedSkill.title}</span>
+                        </span>
+                        <MetaDot />
+                        <span>
+                          You learn{' '}
+                          <span className="text-ink-strong">{match.otherSharedSkill.title}</span>
+                        </span>
                       </p>
-                      <MatchStatusBadge status={match.status} />
-                    </div>
-                    <p className="mt-1 text-xs text-slate-600">
-                      Teach: <strong>{match.mySharedSkill.title}</strong> • Learn:{' '}
-                      <strong>{match.otherSharedSkill.title}</strong>
-                    </p>
-                  </Link>
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Section 8: Personalized Recommended Skills */}
       <RecommendedSkills
         skills={recommendationsQuery.data ?? []}
         isLoading={recommendationsQuery.isLoading}
@@ -317,26 +345,21 @@ export function DashboardOverviewPage() {
         onRetry={() => void recommendationsQuery.refetch()}
       />
 
-      {/* Sections 9 & 10: Profile Completion + Recent Activity Timeline */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      {/* Profile completion and recent activity */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <ProfileCompletionCard completion={overview.profileCompletion} />
         </div>
         <div className="lg:col-span-7">
           <Card className="h-full">
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Recent Activity Timeline</h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Latest verified events across your skills, requests, matches, and wallet.
-                </p>
+            <CardHeader className="flex flex-row items-start justify-between gap-4">
+              <div className="min-w-0">
+                <CardTitle>Recent activity</CardTitle>
+                <CardDescription>
+                  The latest changes to your skills, requests, matches and credits
+                </CardDescription>
               </div>
-              <Link
-                to="/dashboard/activity"
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-              >
-                Full Timeline &rarr;
-              </Link>
+              <SeeAllLink to="/dashboard/activity">All activity</SeeAllLink>
             </CardHeader>
             <CardContent>
               {activityQuery.isLoading ? (
@@ -347,8 +370,8 @@ export function DashboardOverviewPage() {
                 </div>
               ) : activityQuery.isError ? (
                 <ErrorState
-                  title="Unable to load recent activity"
-                  message="Could not fetch activity feed."
+                  title="Could not load recent activity"
+                  message="Check your connection and try again"
                   onRetry={() => void activityQuery.refetch()}
                 />
               ) : (
@@ -359,64 +382,61 @@ export function DashboardOverviewPage() {
         </div>
       </div>
 
-      {/* Section 11: Recent Credit Transactions + Quick Actions */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      {/* Recent transactions and quick actions */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <Card className="h-full">
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Recent Credit Transactions</h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Available: {overview.credits.availableCredits} • Reserved:{' '}
-                  {overview.credits.reservedCredits}
-                </p>
+            <CardHeader className="flex flex-row items-start justify-between gap-4">
+              <div className="min-w-0">
+                <CardTitle>Recent transactions</CardTitle>
+                <CardDescription className="tabular-nums">
+                  {overview.credits.availableCredits} available · {overview.credits.reservedCredits}{' '}
+                  on hold
+                </CardDescription>
               </div>
-              <Link
-                to="/dashboard/credits/transactions"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-              >
-                Full Ledger
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              <SeeAllLink to="/dashboard/credits/transactions">All transactions</SeeAllLink>
             </CardHeader>
             <CardContent>
               {overview.recentTransactions.length === 0 ? (
                 <EmptyState
                   title="No transactions yet"
-                  description="Your credit activity will appear here as you earn or learn."
-                  actionLabel="View Credit Wallet"
+                  description="Credits you earn and spend show up here"
+                  actionLabel="Open credit wallet"
                   onAction={() => navigate('/dashboard/credits')}
                 />
               ) : (
-                <div className="space-y-2.5">
-                  {overview.recentTransactions.map((tx) => (
-                    <div
-                      key={tx.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <CreditTransactionTypeBadge type={tx.transactionType} />
-                          <span className="truncate text-xs font-medium text-slate-700">
-                            {tx.description}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] text-slate-400">
-                          {formatRelativeTime(tx.createdAt)} • Balance after:{' '}
-                          {tx.availableBalanceAfter} avail / {tx.reservedBalanceAfter} reserved
-                        </p>
-                      </div>
-                      <Badge
-                        variant={
-                          tx.amount > 0 ? 'emerald' : tx.amount < 0 ? 'rose' : 'slate'
-                        }
-                        className="shrink-0 font-bold"
+                <ul className="divide-y divide-ink-strong/8">
+                  {overview.recentTransactions.map((tx) => {
+                    const delta = formatSignedCredits(tx.amount, tx.direction);
+                    return (
+                      <li
+                        key={tx.id}
+                        className={cn('flex items-start justify-between gap-3', LIST_ROW)}
                       >
-                        {formatCreditDeltaLabel(tx.amount, tx.direction).text}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm text-ink-strong">{tx.description}</p>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint">
+                            <CreditTransactionTypeBadge type={tx.transactionType} />
+                            <span className="tabular-nums">{formatRelativeTime(tx.createdAt)}</span>
+                            <MetaDot />
+                            <span className="tabular-nums">
+                              Balance after: {tx.availableBalanceAfter} available,{' '}
+                              {tx.reservedBalanceAfter} on hold
+                            </span>
+                          </div>
+                        </div>
+                        <span
+                          className={cn(
+                            'shrink-0 text-sm font-medium tabular-nums',
+                            delta.className
+                          )}
+                        >
+                          {delta.text}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </CardContent>
           </Card>
@@ -427,281 +447,271 @@ export function DashboardOverviewPage() {
         </div>
       </div>
 
-      {/* Section 12: Recent Private Conversations */}
-      <Card data-testid="dashboard-recent-conversations">
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <MessageSquare className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">Recent Private Messages</h2>
-                {(overview.messaging?.unreadMessagesCount ?? 0) > 0 && (
-                  <Badge variant="indigo">
-                    {overview.messaging?.unreadMessagesCount} Unread
-                  </Badge>
-                )}
-              </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Real-time 1-on-1 conversations with matched or approved peers.
-              </p>
-            </div>
-          </div>
-          <Link
-            to="/dashboard/messages"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-          >
-            View All Messages
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </CardHeader>
-        <CardContent>
-          {(overview.recentConversations?.length ?? 0) === 0 ? (
-            <EmptyState
-              title="No private conversations yet"
-              description="Accept a reciprocal match or approve a learning request to message peers directly."
-              actionLabel="Open Inbox"
-              onAction={() => navigate('/dashboard/messages')}
-            />
-          ) : (
-            <div className="grid gap-3 md:grid-cols-3">
-              {overview.recentConversations?.map((conv) => (
-                <Link
-                  key={conv.id}
-                  to={`/dashboard/messages/${conv.id}`}
-                  className="flex flex-col justify-between rounded-xl border border-slate-200 p-3.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${
-                          conv.partner.isOnline ? 'bg-emerald-500' : 'bg-slate-300'
-                        }`}
-                      />
-                      <p className="truncate text-sm font-bold text-slate-900">
-                        {conv.partner.fullName}
-                      </p>
-                    </div>
-                    {conv.unreadCount > 0 && (
-                      <Badge variant="indigo" className="shrink-0">
-                        {conv.unreadCount}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="mt-2 truncate text-xs text-slate-600">
-                    {conv.lastMessage?.content ?? 'Conversation open — say hello'}
-                  </p>
-                  <p className="mt-2 text-[11px] text-slate-400">
-                    {formatRelativeTime(conv.lastMessageAt ?? conv.createdAt)}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Section 13: Upcoming Sessions & Next Meeting */}
-      <Card data-testid="dashboard-upcoming-sessions">
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <Calendar className="h-4 w-4" />
-            </span>
-            <div>
+      {/* Messages and upcoming sessions */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card data-testid="dashboard-recent-conversations">
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">Upcoming Learning Sessions</h2>
-                <Badge variant="indigo">
-                  {overview.sessions?.upcomingCount ?? 0} Scheduled
-                </Badge>
-                {(overview.sessions?.pendingInvitationsCount ?? 0) > 0 && (
-                  <Badge variant="amber">
-                    {overview.sessions?.pendingInvitationsCount} Pending Invites
+                <CardTitle>Recent messages</CardTitle>
+                {(overview.messaging?.unreadMessagesCount ?? 0) > 0 && (
+                  <Badge variant="indigo" className="tabular-nums">
+                    {overview.messaging?.unreadMessagesCount} unread
                   </Badge>
                 )}
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Completed sessions: {overview.sessions?.completedCount ?? 0} &bull;{' '}
+              <CardDescription>
+                Private chats with your matches and the people you learn with
+              </CardDescription>
+            </div>
+            <SeeAllLink to="/dashboard/messages">All messages</SeeAllLink>
+          </CardHeader>
+          <CardContent>
+            {(overview.recentConversations?.length ?? 0) === 0 ? (
+              <EmptyState
+                title="No messages yet"
+                description="You can message someone once you match or a request is accepted"
+                actionLabel="Open messages"
+                onAction={() => navigate('/dashboard/messages')}
+              />
+            ) : (
+              <ul className="divide-y divide-ink-strong/8">
+                {overview.recentConversations?.map((conv) => (
+                  <li key={conv.id} className={LIST_ROW}>
+                    <Link
+                      to={`/dashboard/messages/${conv.id}`}
+                      className="group flex items-start gap-3 rounded-lg"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'mt-1.5 h-2 w-2 shrink-0 rounded-full',
+                          conv.partner.isOnline ? 'bg-emerald-500' : 'bg-ink-strong/15'
+                        )}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p
+                            className={cn(
+                              'truncate text-sm font-medium text-ink-strong',
+                              ROW_TITLE_HOVER
+                            )}
+                          >
+                            {conv.partner.fullName}
+                            {conv.partner.isOnline && <span className="sr-only">, online</span>}
+                          </p>
+                          <span className="shrink-0 text-xs tabular-nums text-ink-faint">
+                            {formatRelativeTime(conv.lastMessageAt ?? conv.createdAt)}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex items-center justify-between gap-3">
+                          <p className="truncate text-sm text-ink-soft">
+                            {conv.lastMessage?.content ?? 'Say hello to start the conversation'}
+                          </p>
+                          {conv.unreadCount > 0 && (
+                            <Badge variant="indigo" className="shrink-0 px-1.5 py-0 tabular-nums">
+                              {conv.unreadCount} <span className="sr-only">unread</span>
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card data-testid="dashboard-upcoming-sessions">
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle>Upcoming sessions</CardTitle>
+                {(overview.sessions?.pendingInvitationsCount ?? 0) > 0 && (
+                  <Badge variant="amber" className="tabular-nums">
+                    {countLabel(overview.sessions?.pendingInvitationsCount ?? 0, 'invite')} pending
+                  </Badge>
+                )}
+              </div>
+              <CardDescription className="tabular-nums">
+                {overview.sessions?.upcomingCount ?? 0} scheduled ·{' '}
+                {overview.sessions?.completedCount ?? 0} completed ·{' '}
                 {overview.sessions?.nextSession
-                  ? `Next meeting ${formatCountdownLabel(
+                  ? `Next session: ${formatCountdownLabel(
                       overview.sessions.nextSession.scheduledStartAt,
                       overview.sessions.nextSession.scheduledEndAt
                     )}`
-                  : 'Schedule a Google Meet session from any accepted learning request'}
-              </p>
+                  : 'Schedule a Google Meet session from an accepted request'}
+              </CardDescription>
             </div>
-          </div>
-          <Link
-            to="/dashboard/sessions"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-          >
-            All Sessions
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </CardHeader>
-        <CardContent>
-          {(overview.upcomingSessions?.length ?? 0) === 0 ? (
-            <EmptyState
-              title="No upcoming sessions scheduled"
-              description="Pick an accepted learning request or mutually accepted match to schedule a live meeting."
-              actionLabel="Schedule Session"
-              onAction={() => navigate('/dashboard/sessions/create')}
-            />
-          ) : (
-            <div className="grid gap-3 md:grid-cols-3">
-              {overview.upcomingSessions?.map((session) => (
-                <Link
-                  key={session.id}
-                  to={`/dashboard/sessions/${session.id}`}
-                  className="flex flex-col justify-between rounded-xl border border-slate-200 p-3.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-sm font-bold text-slate-900">{session.title}</p>
-                    <SessionStatusBadge status={session.status} />
-                  </div>
-                  <p className="mt-1 truncate text-xs text-indigo-700">{session.skill.title}</p>
-                  <p className="mt-2 text-[11px] text-slate-500">
-                    {formatSessionDate(session.scheduledStartAt, session.timezone)} &bull;{' '}
-                    {formatSessionTimeRange(
-                      session.scheduledStartAt,
-                      session.scheduledEndAt,
-                      session.timezone
-                    )}{' '}
-                    ({session.timezone})
-                  </p>
-                </Link>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            <SeeAllLink to="/dashboard/sessions">All sessions</SeeAllLink>
+          </CardHeader>
+          <CardContent>
+            {(overview.upcomingSessions?.length ?? 0) === 0 ? (
+              <EmptyState
+                title="No upcoming sessions"
+                description="Schedule one from an accepted request or a match you both accepted"
+                actionLabel="Schedule a session"
+                onAction={() => navigate('/dashboard/sessions/create')}
+              />
+            ) : (
+              <ul className="divide-y divide-ink-strong/8">
+                {overview.upcomingSessions?.map((session) => (
+                  <li key={session.id} className={LIST_ROW}>
+                    <Link
+                      to={`/dashboard/sessions/${session.id}`}
+                      className="group block rounded-lg"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <p
+                          className={cn(
+                            'truncate text-sm font-medium text-ink-strong',
+                            ROW_TITLE_HOVER
+                          )}
+                        >
+                          {session.title}
+                        </p>
+                        <span className="shrink-0">
+                          <SessionStatusBadge status={session.status} />
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-sm text-ink-soft">{session.skill.title}</p>
+                      <p className="mt-1 text-xs tabular-nums text-ink-faint">
+                        {formatSessionDate(session.scheduledStartAt, session.timezone)} ·{' '}
+                        {formatSessionTimeRange(
+                          session.scheduledStartAt,
+                          session.scheduledEndAt,
+                          session.timezone
+                        )}{' '}
+                        ({session.timezone})
+                      </p>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
-      {/* Section 14: Continue Watching & Recent Learning Videos */}
-      <Card data-testid="dashboard-learning-videos">
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <Film className="h-4 w-4" />
-            </span>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                {(overview.continueWatching?.length ?? 0) > 0
-                  ? 'Continue Watching & Videos'
-                  : 'Recent Learning Videos'}
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Resume lessons where you left off or upload tutorials for matched learners.
-              </p>
-            </div>
+      {/* Learning videos */}
+      <section data-testid="dashboard-learning-videos" className="space-y-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-medium text-ink-strong">
+              {(overview.continueWatching?.length ?? 0) > 0
+                ? 'Continue watching'
+                : 'Recent learning videos'}
+            </h2>
+            <p className="mt-0.5 text-sm text-ink-faint">
+              Pick up where you left off or share a recorded lesson
+            </p>
           </div>
-          <Link
-            to="/dashboard/videos"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-          >
-            Video Library
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </CardHeader>
-        <CardContent>
-          {(overview.continueWatching?.length ?? 0) === 0 &&
-          (overview.recentVideos?.length ?? 0) === 0 ? (
-            <EmptyState
-              title="No learning videos watched or published yet"
-              description="Explore community learning videos or upload your own skill walkthrough."
-              actionLabel="Upload Video"
-              onAction={() => navigate('/dashboard/videos/upload')}
-            />
-          ) : (
-            <div className="grid gap-4 md:grid-cols-3">
-              {((overview.continueWatching?.length ?? 0) > 0
-                ? overview.continueWatching
-                : overview.recentVideos
-              )?.map((video) => (
-                <VideoCard
-                  key={video.id}
-                  video={video}
-                  watchTo={`/dashboard/videos/${video.id}`}
-                />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          <SeeAllLink to="/dashboard/videos">All videos</SeeAllLink>
+        </div>
+        {(overview.continueWatching?.length ?? 0) === 0 &&
+        (overview.recentVideos?.length ?? 0) === 0 ? (
+          <EmptyState
+            title="No videos yet"
+            description="Watch lessons from other members or upload your own"
+            actionLabel="Upload a video"
+            onAction={() => navigate('/dashboard/videos/upload')}
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {((overview.continueWatching?.length ?? 0) > 0
+              ? overview.continueWatching
+              : overview.recentVideos
+            )?.map((video) => (
+              <VideoCard key={video.id} video={video} watchTo={`/dashboard/videos/${video.id}`} />
+            ))}
+          </div>
+        )}
+      </section>
 
-      {/* Section 15: Reputation & Recent Reviews */}
-      <Card data-testid="dashboard-reputation-reviews">
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Star className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">Reputation &amp; Recent Reviews</h2>
-                <Badge variant="indigo">
-                  Teaching:{' '}
+      {/* Reputation and reviews */}
+      <section data-testid="dashboard-reputation-reviews" className="space-y-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-medium text-ink-strong">Reputation and reviews</h2>
+              {(overview.reviews?.pendingEligibleCount ?? 0) > 0 && (
+                <Badge variant="amber" className="tabular-nums">
+                  {countLabel(overview.reviews?.pendingEligibleCount ?? 0, 'review')} to write
+                </Badge>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm text-ink-faint">
+              Ratings from the people you taught and learned from
+            </p>
+          </div>
+          <SeeAllLink to="/dashboard/reviews">All reviews</SeeAllLink>
+        </div>
+
+        <Card>
+          <CardContent className="space-y-5 pt-6">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
+              <div>
+                <dt className="text-xs text-ink-faint">Teaching rating</dt>
+                <dd className="mt-1 text-sm tabular-nums text-ink-strong">
                   {overview.reviews?.teachingAverageRating !== null &&
                   overview.reviews?.teachingAverageRating !== undefined
-                    ? `${overview.reviews.teachingAverageRating.toFixed(1)}★ (${overview.reviews.teachingReviewCount})`
-                    : 'Unrated'}
-                </Badge>
-                <Badge variant="violet">
-                  Learning:{' '}
+                    ? `${overview.reviews.teachingAverageRating.toFixed(1)} from ${countLabel(overview.reviews.teachingReviewCount, 'review')}`
+                    : 'No ratings yet'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-ink-faint">Learning rating</dt>
+                <dd className="mt-1 text-sm tabular-nums text-ink-strong">
                   {overview.reviews?.learningAverageRating !== null &&
                   overview.reviews?.learningAverageRating !== undefined
-                    ? `${overview.reviews.learningAverageRating.toFixed(1)}★ (${overview.reviews.learningReviewCount})`
-                    : 'Unrated'}
-                </Badge>
-                {(overview.reviews?.pendingEligibleCount ?? 0) > 0 && (
-                  <Badge variant="amber">
-                    {overview.reviews?.pendingEligibleCount} Pending Reviews
-                  </Badge>
-                )}
+                    ? `${overview.reviews.learningAverageRating.toFixed(1)} from ${countLabel(overview.reviews.learningReviewCount, 'review')}`
+                    : 'No ratings yet'}
+                </dd>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Received reviews: {overview.reviews?.receivedCount ?? 0} &bull; Written:{' '}
-                {overview.reviews?.writtenCount ?? 0}
-              </p>
-            </div>
+              <div>
+                <dt className="text-xs text-ink-faint">Reviews received</dt>
+                <dd className="mt-1 text-sm tabular-nums text-ink-strong">
+                  {overview.reviews?.receivedCount ?? 0}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-ink-faint">Reviews written</dt>
+                <dd className="mt-1 text-sm tabular-nums text-ink-strong">
+                  {overview.reviews?.writtenCount ?? 0}
+                </dd>
+              </div>
+            </dl>
+
+            {(overview.reviews?.badges.length ?? 0) > 0 && (
+              <div className="flex flex-wrap gap-2 border-t border-ink-strong/8 pt-5">
+                {overview.reviews?.badges.map((badge) => (
+                  <ReputationBadge key={badge.id} badge={badge} />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {(overview.recentReviews?.length ?? 0) === 0 ? (
+          <EmptyState
+            title="No reviews yet"
+            description="Reviews and badges come once you finish sessions with other members"
+            actionLabel="Open reviews"
+            onAction={() => navigate('/dashboard/reviews')}
+          />
+        ) : (
+          <div className="space-y-4">
+            {overview.recentReviews?.map((review) => (
+              <ReviewCard key={review.id} review={review} />
+            ))}
           </div>
-          <Link
-            to="/dashboard/reviews"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-          >
-            Reviews Dashboard
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {(overview.reviews?.badges.length ?? 0) > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {overview.reviews?.badges.map((badge) => (
-                <ReputationBadge key={badge.id} badge={badge} />
-              ))}
-            </div>
-          )}
+        )}
+      </section>
 
-          {(overview.recentReviews?.length ?? 0) === 0 ? (
-            <EmptyState
-              title="No received reviews yet"
-              description="Complete learning requests or reciprocal sessions with peers to earn verified ratings and reputation badges."
-              actionLabel="Open Reviews"
-              onAction={() => navigate('/dashboard/reviews')}
-            />
-          ) : (
-            <div className="space-y-3">
-              {overview.recentReviews?.map((review) => (
-                <ReviewCard key={review.id} review={review} />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Preserve unread badge hint link clearly for Screen Readers / Overview */}
+      {/* Announces the loaded page to screen readers */}
       <div className="sr-only" aria-live="polite">
-        <CheckCheck className="h-4 w-4" />
         Dashboard loaded for {overview.user.fullName}.
       </div>
     </div>

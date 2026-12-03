@@ -5,7 +5,7 @@ const SESSION_STATUS_META: Record<
   LearningSessionStatus,
   { label: string; variant: 'amber' | 'indigo' | 'emerald' | 'rose' | 'slate' }
 > = {
-  PENDING: { label: 'Pending Invite', variant: 'amber' },
+  PENDING: { label: 'Invite pending', variant: 'amber' },
   SCHEDULED: { label: 'Scheduled', variant: 'indigo' },
   COMPLETED: { label: 'Completed', variant: 'emerald' },
   CANCELLED: { label: 'Cancelled', variant: 'slate' },

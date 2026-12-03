@@ -1,4 +1,3 @@
-import { BookOpenCheck, Compass } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SkillType } from '@/types/skill.types';
 
@@ -8,36 +7,48 @@ interface SkillTypeSelectorProps {
   disabled?: boolean;
 }
 
+function optionClass(selected: boolean) {
+  return cn(
+    'flex cursor-pointer items-start gap-3 rounded-xl border bg-paper-card p-4 text-left transition-colors duration-150 ease-out-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
+    selected
+      ? 'border-indigo-600 ring-1 ring-indigo-600'
+      : 'border-ink-strong/15 hover:border-ink-strong/25'
+  );
+}
+
+/** Radio mark that mirrors the selected state of its option. */
+function RadioMark({ selected }: { selected: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ease-out-soft',
+        selected ? 'border-indigo-600' : 'border-ink-strong/25'
+      )}
+    >
+      {selected && <span className="h-2 w-2 rounded-full bg-indigo-600" />}
+    </span>
+  );
+}
+
 export function SkillTypeSelector({ value, onChange, disabled = false }: SkillTypeSelectorProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label="Skill type">
+    <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Skill type">
       <button
         type="button"
         role="radio"
         aria-checked={value === 'SHARED'}
         disabled={disabled}
         onClick={() => onChange('SHARED')}
-        className={cn(
-          'flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
-          value === 'SHARED'
-            ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600'
-            : 'border-slate-200 bg-white hover:border-indigo-200 hover:bg-slate-50/60'
-        )}
+        className={optionClass(value === 'SHARED')}
       >
-        <span
-          className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
-            value === 'SHARED' ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-600'
-          )}
-        >
-          <BookOpenCheck className="h-5 w-5" />
+        <RadioMark selected={value === 'SHARED'} />
+        <span>
+          <span className="block text-sm font-medium text-ink-strong">Share a skill</span>
+          <span className="mt-0.5 block text-sm text-ink-soft">
+            Teach something you know to other members
+          </span>
         </span>
-        <div>
-          <p className="text-sm font-bold text-slate-900">I want to share a skill.</p>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            Teach something you know and help other members learn.
-          </p>
-        </div>
       </button>
 
       <button
@@ -46,27 +57,15 @@ export function SkillTypeSelector({ value, onChange, disabled = false }: SkillTy
         aria-checked={value === 'NEEDED'}
         disabled={disabled}
         onClick={() => onChange('NEEDED')}
-        className={cn(
-          'flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
-          value === 'NEEDED'
-            ? 'border-violet-600 bg-violet-50/70 ring-1 ring-violet-600'
-            : 'border-slate-200 bg-white hover:border-violet-200 hover:bg-slate-50/60'
-        )}
+        className={optionClass(value === 'NEEDED')}
       >
-        <span
-          className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
-            value === 'NEEDED' ? 'bg-violet-600 text-white' : 'bg-violet-50 text-violet-600'
-          )}
-        >
-          <Compass className="h-5 w-5" />
+        <RadioMark selected={value === 'NEEDED'} />
+        <span>
+          <span className="block text-sm font-medium text-ink-strong">Learn a skill</span>
+          <span className="mt-0.5 block text-sm text-ink-soft">
+            Find members who can teach you something new
+          </span>
         </span>
-        <div>
-          <p className="text-sm font-bold text-slate-900">I want to learn a skill.</p>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            Find members who can teach you something new.
-          </p>
-        </div>
       </button>
     </div>
   );

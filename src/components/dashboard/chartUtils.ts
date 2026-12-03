@@ -12,3 +12,28 @@ export function compactSeries<T extends { date: string; label: string }>(
   }
   return result;
 }
+
+/**
+ * SVG path for one column that grows up from `baseline`: rounded top corners and a
+ * square base, so the bar sits flat on the axis. A zero height draws nothing.
+ */
+export function columnPath(
+  x: number,
+  baseline: number,
+  width: number,
+  height: number,
+  radius = 4
+): string {
+  if (height <= 0) return `M${x},${baseline}Z`;
+  const r = Math.min(radius, width / 2, height);
+  const top = baseline - height;
+  return [
+    `M${x},${baseline}`,
+    `V${top + r}`,
+    `A${r},${r} 0 0 1 ${x + r},${top}`,
+    `H${x + width - r}`,
+    `A${r},${r} 0 0 1 ${x + width},${top + r}`,
+    `V${baseline}`,
+    'Z',
+  ].join(' ');
+}

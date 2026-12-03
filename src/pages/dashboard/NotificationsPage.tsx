@@ -2,9 +2,11 @@ import { Check, CheckCheck, ChevronLeft, ChevronRight, Loader2, Trash2 } from 'l
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { NotificationItemRow } from '@/components/notifications/NotificationItem';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import {
@@ -18,6 +20,15 @@ import { cn } from '@/lib/utils';
 import type { NotificationItem, NotificationType } from '@/types/notification.types';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const TAB_BASE =
+  '-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors duration-150 ease-out-soft';
+const TAB_SELECTED = 'border-indigo-600 font-medium text-ink-strong';
+const TAB_IDLE = 'border-transparent text-ink-soft hover:text-ink-strong';
+
+function pluralize(count: number, noun: string): string {
+  return count === 1 ? noun : `${noun}s`;
+}
 
 export function NotificationsPage() {
   const navigate = useNavigate();
@@ -93,63 +104,69 @@ export function NotificationsPage() {
   async function handleMarkRead(id: string) {
     try {
       await markReadMutation.mutateAsync(id);
-      toast.success('Notification marked as read.');
+      toast.success('Notification marked as read');
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to mark notification as read.'));
+      toast.error('Could not mark the notification as read', {
+        description: extractApiErrorMessage(error),
+      });
     }
   }
 
   async function handleMarkAllRead() {
     try {
       const updated = await markAllMutation.mutateAsync();
-      toast.success(`Marked ${updated} notification(s) as read.`);
+      toast.success(`Marked ${updated} ${pluralize(updated, 'notification')} as read`);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to mark all notifications as read.'));
+      toast.error('Could not mark notifications as read', {
+        description: extractApiErrorMessage(error),
+      });
     }
   }
 
   async function handleDelete(id: string) {
     try {
       await deleteMutation.mutateAsync(id);
-      toast.success('Notification deleted.');
+      toast.success('Notification deleted');
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to delete notification.'));
+      toast.error('Could not delete the notification', {
+        description: extractApiErrorMessage(error),
+      });
     }
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Notifications
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {unreadCount > 0
-              ? `You have ${unreadCount} unread notification(s).`
-              : 'All notifications are caught up.'}
-          </p>
-        </div>
+      <PageHeader
+        title="Notifications"
+        description={
+          unreadCount > 0
+            ? `You have ${unreadCount} unread ${pluralize(unreadCount, 'notification')}`
+            : 'You’re all caught up'
+        }
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            disabled={unreadCount === 0 || markAllMutation.isPending}
+            onClick={() => void handleMarkAllRead()}
+          >
+            {markAllMutation.isPending ? (
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+            ) : (
+              <CheckCheck aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+            )}
+            Mark all as read
+          </Button>
+        }
+      />
 
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          disabled={unreadCount === 0 || markAllMutation.isPending}
-          onClick={() => void handleMarkAllRead()}
+      <div className="space-y-4">
+        <div
+          role="tablist"
+          aria-label="Notifications"
+          className="flex gap-1 overflow-x-auto border-b border-ink-strong/10"
         >
-          {markAllMutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <CheckCheck className="h-4 w-4" />
-          )}
-          Mark All as Read
-        </Button>
-      </div>
-
-      {/* Tabs and Type Filter */}
-      <div className="flex flex-col justify-between gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center">
-        <div className="flex gap-2" role="tablist">
           <button
             type="button"
             role="tab"
@@ -158,12 +175,7 @@ export function NotificationsPage() {
               setReadTab('all');
               setPage(1);
             }}
-            className={cn(
-              'rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer',
-              readTab === 'all'
-                ? 'bg-indigo-600 text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-            )}
+            className={cn(TAB_BASE, readTab === 'all' ? TAB_SELECTED : TAB_IDLE)}
           >
             All
           </button>
@@ -175,18 +187,13 @@ export function NotificationsPage() {
               setReadTab('false');
               setPage(1);
             }}
-            className={cn(
-              'rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer',
-              readTab === 'false'
-                ? 'bg-indigo-600 text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-            )}
+            className={cn(TAB_BASE, readTab === 'false' ? TAB_SELECTED : TAB_IDLE)}
           >
-            Unread ({unreadCount})
+            Unread <span className="ml-1 tabular-nums text-ink-faint">{unreadCount}</span>
           </button>
         </div>
 
-        <div className="w-full sm:w-64">
+        <div className="flex flex-wrap items-end gap-3">
           <Select
             aria-label="Filter notifications by type"
             value={typeFilter}
@@ -194,34 +201,35 @@ export function NotificationsPage() {
               setTypeFilter(e.target.value as NotificationType | '');
               setPage(1);
             }}
+            className="sm:w-auto"
           >
-            <option value="">All Notification Types</option>
-            <option value="NEW_MATCH">New Match</option>
-            <option value="MATCH_ACCEPTED">Match Accepted</option>
-            <option value="MATCH_MUTUALLY_ACCEPTED">Mutual Match Confirmed</option>
-            <option value="MATCH_DISMISSED">Match Dismissed</option>
-            <option value="MATCH_INVALIDATED">Match Invalidated</option>
-            <option value="LEARNING_REQUEST_RECEIVED">Learning Request Received</option>
-            <option value="TEACHING_OFFER_RECEIVED">Teaching Offer Received</option>
-            <option value="LEARNING_REQUEST_ACCEPTED">Request Accepted</option>
-            <option value="LEARNING_REQUEST_REJECTED">Request Declined</option>
-            <option value="LEARNING_REQUEST_CANCELLED">Request Cancelled</option>
-            <option value="LEARNING_STARTED">Learning Started</option>
-            <option value="COMPLETION_CONFIRMATION_REQUESTED">Completion Confirmation</option>
-            <option value="LEARNING_COMPLETED">Learning Completed</option>
-            <option value="LEARNING_DISPUTED">Learning Disputed</option>
-            <option value="CREDITS_RESERVED">Credits Reserved</option>
-            <option value="CREDITS_RELEASED">Credits Released</option>
-            <option value="CREDITS_EARNED">Credits Earned</option>
-            <option value="CREDITS_SPENT">Credits Spent</option>
-            <option value="SESSION_INVITATION">Session Invitation</option>
-            <option value="SESSION_ACCEPTED">Session Accepted</option>
-            <option value="SESSION_RESCHEDULE_REQUESTED">Reschedule Requested</option>
-            <option value="SESSION_RESCHEDULED">Session Rescheduled</option>
-            <option value="SESSION_CANCELLED">Session Cancelled</option>
-            <option value="SESSION_REMINDER">Session Reminder</option>
-            <option value="SESSION_COMPLETED">Session Completed</option>
-            <option value="LEARNING_VIDEO_SHARED">Learning Video Shared</option>
+            <option value="">All types</option>
+            <option value="NEW_MATCH">New match</option>
+            <option value="MATCH_ACCEPTED">Match accepted</option>
+            <option value="MATCH_MUTUALLY_ACCEPTED">Match accepted by both</option>
+            <option value="MATCH_DISMISSED">Match dismissed</option>
+            <option value="MATCH_INVALIDATED">Match no longer available</option>
+            <option value="LEARNING_REQUEST_RECEIVED">Learning request received</option>
+            <option value="TEACHING_OFFER_RECEIVED">Teaching offer received</option>
+            <option value="LEARNING_REQUEST_ACCEPTED">Request accepted</option>
+            <option value="LEARNING_REQUEST_REJECTED">Request declined</option>
+            <option value="LEARNING_REQUEST_CANCELLED">Request canceled</option>
+            <option value="LEARNING_STARTED">Learning started</option>
+            <option value="COMPLETION_CONFIRMATION_REQUESTED">Completion to confirm</option>
+            <option value="LEARNING_COMPLETED">Learning completed</option>
+            <option value="LEARNING_DISPUTED">Learning disputed</option>
+            <option value="CREDITS_RESERVED">Credits on hold</option>
+            <option value="CREDITS_RELEASED">Credits released</option>
+            <option value="CREDITS_EARNED">Credits earned</option>
+            <option value="CREDITS_SPENT">Credits spent</option>
+            <option value="SESSION_INVITATION">Session invitation</option>
+            <option value="SESSION_ACCEPTED">Session accepted</option>
+            <option value="SESSION_RESCHEDULE_REQUESTED">Reschedule requested</option>
+            <option value="SESSION_RESCHEDULED">Session rescheduled</option>
+            <option value="SESSION_CANCELLED">Session canceled</option>
+            <option value="SESSION_REMINDER">Session reminder</option>
+            <option value="SESSION_COMPLETED">Session completed</option>
+            <option value="LEARNING_VIDEO_SHARED">Learning video shared</option>
           </Select>
         </div>
       </div>
@@ -249,10 +257,10 @@ export function NotificationsPage() {
             title={readTab === 'false' ? 'No unread notifications' : 'No notifications found'}
             description={
               readTab === 'false' || typeFilter
-                ? 'Try switching tabs or clearing the notification type filter.'
-                : 'When you receive new skill matches or peer updates, they will appear here.'
+                ? 'Try another tab or clear the type filter'
+                : 'Updates on your matches, requests and sessions show up here'
             }
-            actionLabel={readTab === 'false' || typeFilter ? 'Show All Notifications' : undefined}
+            actionLabel={readTab === 'false' || typeFilter ? 'Show all notifications' : undefined}
             onAction={
               readTab === 'false' || typeFilter
                 ? () => {
@@ -265,32 +273,28 @@ export function NotificationsPage() {
           />
         )}
 
-      {!notificationsQuery.isLoading &&
-        !notificationsQuery.isError &&
-        notifications.length > 0 && (
-          <>
-            <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      {!notificationsQuery.isLoading && !notificationsQuery.isError && notifications.length > 0 && (
+        <>
+          <Card className="overflow-hidden">
+            <ul className="divide-y divide-ink-strong/8">
               {notifications.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center sm:pr-4"
-                >
+                <li key={item.id} className="flex flex-col sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
                     <NotificationItemRow
                       notification={item}
                       onClick={(n) => void handleNotificationClick(n)}
                     />
                   </div>
-                  <div className="flex shrink-0 items-center justify-end gap-1.5 px-4 pb-3 sm:px-0 sm:pb-0">
+                  <div className="flex shrink-0 items-center justify-end gap-1 px-5 pb-3 sm:py-0 sm:pr-4 sm:pl-0">
                     {!item.isRead && (
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
                         onClick={() => void handleMarkRead(item.id)}
                       >
-                        <Check className="h-3.5 w-3.5" />
-                        Mark Read
+                        <Check aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                        Mark as read
                       </Button>
                     )}
                     <Button
@@ -299,47 +303,48 @@ export function NotificationsPage() {
                       size="sm"
                       aria-label={`Delete notification ${item.title}`}
                       onClick={() => void handleDelete(item.id)}
-                      className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                      className="w-9 px-0 text-ink-faint hover:bg-rose-50 hover:text-rose-700"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                     </Button>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
+          </Card>
 
-            {meta && meta.totalPages > 1 && (
-              <nav
-                className="flex items-center justify-between border-t border-slate-200 pt-5"
-                aria-label="Notifications pagination"
-              >
-                <p className="text-sm text-slate-600">
-                  Page <strong>{meta.page}</strong> of <strong>{meta.totalPages}</strong>
-                </p>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!meta.hasPrevPage}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    Previous
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!meta.hasNextPage}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    Next
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </nav>
-            )}
-          </>
-        )}
+          {meta && meta.totalPages > 1 && (
+            <nav
+              className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-soft"
+              aria-label="Notifications pagination"
+            >
+              <p className="tabular-nums">
+                Page {meta.page} of {meta.totalPages}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!meta.hasPrevPage}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!meta.hasNextPage}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                </Button>
+              </div>
+            </nav>
+          )}
+        </>
+      )}
     </div>
   );
 }
