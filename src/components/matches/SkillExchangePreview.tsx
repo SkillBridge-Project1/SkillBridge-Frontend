@@ -1,11 +1,23 @@
-import { ArrowLeftRight, BookOpenCheck, Compass } from 'lucide-react';
+import { ArrowLeftRight } from 'lucide-react';
 import { UserAvatar } from '@/components/shared/UserAvatar';
-import type { MatchView } from '@/types/match.types';
+import type { MatchSkillSummary, MatchView } from '@/types/match.types';
 
 interface SkillExchangePreviewProps {
   match: MatchView;
   currentUserName: string;
   currentUserAvatar?: string | null;
+}
+
+const PANEL = 'min-w-0 rounded-xl border border-ink-strong/8 bg-paper-raised/50 p-4';
+
+function SkillFact({ label, skill }: { label: string; skill: MatchSkillSummary }) {
+  return (
+    <div>
+      <dt className="text-xs text-ink-faint">{label}</dt>
+      <dd className="mt-1 text-sm font-medium text-ink-strong">{skill.title}</dd>
+      <dd className="mt-0.5 text-xs text-ink-faint">{skill.category.name}</dd>
+    </div>
+  );
 }
 
 export function SkillExchangePreview({
@@ -14,85 +26,45 @@ export function SkillExchangePreview({
   currentUserAvatar,
 }: SkillExchangePreviewProps) {
   return (
-    <div className="grid items-center gap-4 lg:grid-cols-11">
-      {/* Left: Current Member */}
-      <div className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-2xs lg:col-span-5">
-        <div className="flex items-center gap-3 border-b border-slate-100 pb-3.5">
+    <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <div className={PANEL}>
+        <div className="flex items-center gap-3">
           <UserAvatar fullName={currentUserName} avatarUrl={currentUserAvatar} size="md" />
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-600">
-              You
-            </p>
-            <p className="truncate text-sm font-bold text-slate-900">{currentUserName}</p>
+            <p className="text-xs text-ink-faint">You</p>
+            <p className="truncate text-sm font-medium text-ink-strong">{currentUserName}</p>
           </div>
         </div>
 
-        <div className="mt-4 space-y-3">
-          <div className="rounded-xl bg-indigo-50/70 p-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
-              <BookOpenCheck className="h-3.5 w-3.5" />
-              Can Teach
-            </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">{match.mySharedSkill.title}</p>
-            <p className="mt-0.5 text-xs text-slate-600">{match.mySharedSkill.category.name}</p>
-          </div>
-
-          <div className="rounded-xl bg-slate-100/80 p-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-violet-700">
-              <Compass className="h-3.5 w-3.5" />
-              Wants To Learn
-            </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">{match.myNeededSkill.title}</p>
-            <p className="mt-0.5 text-xs text-slate-600">{match.myNeededSkill.category.name}</p>
-          </div>
-        </div>
+        <dl className="mt-4 space-y-3 border-t border-ink-strong/8 pt-4">
+          <SkillFact label="You teach" skill={match.mySharedSkill} />
+          <SkillFact label="You learn" skill={match.myNeededSkill} />
+        </dl>
       </div>
 
-      {/* Center Reciprocal Arrow */}
-      <div className="flex flex-col items-center justify-center gap-1.5 py-1 lg:col-span-1">
-        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-600 shadow-xs">
-          <ArrowLeftRight className="h-5 w-5 rotate-90 lg:rotate-0" />
-        </span>
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-          Swap
-        </span>
+      <div aria-hidden="true" className="flex items-center justify-center">
+        <ArrowLeftRight className="h-4 w-4 rotate-90 stroke-[1.5] text-ink-faint md:rotate-0" />
       </div>
 
-      {/* Right: Matched Peer */}
-      <div className="rounded-2xl border border-violet-200 bg-white p-5 shadow-2xs lg:col-span-5">
-        <div className="flex items-center gap-3 border-b border-slate-100 pb-3.5">
+      <div className={PANEL}>
+        <div className="flex items-center gap-3">
           <UserAvatar
             fullName={match.otherMember.fullName}
             avatarUrl={match.otherMember.avatarUrl}
             size="md"
           />
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-600">
-              Matched Member
+            <p className="text-xs text-ink-faint">Matched member</p>
+            <p className="truncate text-sm font-medium text-ink-strong">
+              {match.otherMember.fullName}
             </p>
-            <p className="truncate text-sm font-bold text-slate-900">{match.otherMember.fullName}</p>
           </div>
         </div>
 
-        <div className="mt-4 space-y-3">
-          <div className="rounded-xl bg-violet-50/70 p-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-violet-700">
-              <BookOpenCheck className="h-3.5 w-3.5" />
-              Can Teach
-            </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">{match.otherSharedSkill.title}</p>
-            <p className="mt-0.5 text-xs text-slate-600">{match.otherSharedSkill.category.name}</p>
-          </div>
-
-          <div className="rounded-xl bg-slate-100/80 p-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
-              <Compass className="h-3.5 w-3.5" />
-              Wants To Learn
-            </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">{match.otherNeededSkill.title}</p>
-            <p className="mt-0.5 text-xs text-slate-600">{match.otherNeededSkill.category.name}</p>
-          </div>
-        </div>
+        <dl className="mt-4 space-y-3 border-t border-ink-strong/8 pt-4">
+          <SkillFact label="They teach" skill={match.otherSharedSkill} />
+          <SkillFact label="They learn" skill={match.otherNeededSkill} />
+        </dl>
       </div>
     </div>
   );

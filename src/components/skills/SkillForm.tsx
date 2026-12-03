@@ -5,10 +5,18 @@ import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { SkillTypeSelector } from '@/components/skills/SkillTypeSelector';
 import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
 import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 import type { Category } from '@/types/category.types';
-import type { CreateSkillPayload, LearningMethod, SkillLevel, SkillType } from '@/types/skill.types';
+import type {
+  CreateSkillPayload,
+  LearningMethod,
+  SkillLevel,
+  SkillType,
+} from '@/types/skill.types';
 
 const skillFormSchema = z.object({
   type: z.enum(['SHARED', 'NEEDED']),
@@ -17,7 +25,7 @@ const skillFormSchema = z.object({
     .trim()
     .min(1, 'Skill title is required')
     .max(100, 'Skill title cannot exceed 100 characters'),
-  categoryId: z.string().uuid('Please choose a valid skill category'),
+  categoryId: z.string().uuid('Choose a category'),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),
   description: z
     .string()
@@ -29,14 +37,11 @@ const skillFormSchema = z.object({
   estimatedDurationMinutes: z
     .string()
     .trim()
-    .refine(
-      (val) => {
-        if (!val) return true;
-        const num = Number(val);
-        return Number.isInteger(num) && num >= 15 && num <= 480;
-      },
-      'Duration must be a whole number between 15 and 480 minutes'
-    ),
+    .refine((val) => {
+      if (!val) return true;
+      const num = Number(val);
+      return Number.isInteger(num) && num >= 15 && num <= 480;
+    }, 'Duration must be a whole number between 15 and 480 minutes'),
 });
 
 type SkillFormRawValues = z.infer<typeof skillFormSchema>;
@@ -76,6 +81,11 @@ const DEFAULT_VALUES: SkillFormInitialValues = {
   preferredLearningMethod: 'ONLINE',
   estimatedDurationMinutes: '60',
 };
+
+const FIELD_ERROR = 'mt-1.5 text-xs font-medium text-rose-600';
+const COUNTER = 'text-xs tabular-nums text-ink-faint';
+const REMOVE_BUTTON =
+  'cursor-pointer rounded-sm p-0.5 text-ink-faint transition-colors duration-150 ease-out-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600';
 
 export function SkillForm({
   categories,
@@ -122,15 +132,15 @@ export function SkillForm({
     const trimmed = tagDraft.trim();
     if (!trimmed) return;
     if (trimmed.length > 30) {
-      setTagError('Each tag cannot exceed 30 characters.');
+      setTagError('Tags can be up to 30 characters');
       return;
     }
     if (tags.length >= 10) {
-      setTagError('Maximum 10 tags allowed.');
+      setTagError('You can add up to 10 tags');
       return;
     }
     if (tags.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
-      setTagError('This tag is already added.');
+      setTagError('You already added this tag');
       return;
     }
     setTagError(null);
@@ -142,11 +152,11 @@ export function SkillForm({
     const trimmed = objectiveDraft.trim();
     if (!trimmed) return;
     if (trimmed.length < 3 || trimmed.length > 160) {
-      setObjectiveError('Each objective must be between 3 and 160 characters.');
+      setObjectiveError('Each goal needs 3 to 160 characters');
       return;
     }
     if (objectives.length >= 8) {
-      setObjectiveError('Maximum 8 objectives allowed.');
+      setObjectiveError('You can add up to 8 goals');
       return;
     }
     setObjectiveError(null);
@@ -174,299 +184,271 @@ export function SkillForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} noValidate className="space-y-8">
+    <form onSubmit={handleSubmit(handleFormSubmit)} noValidate className="space-y-6">
       {serverError && (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
         >
           {serverError}
         </div>
       )}
 
-      {/* Section 1: Skill Type */}
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">1. Choose Your Goal</h2>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Select whether you are offering to teach this skill or seeking someone to learn it from.
-          </p>
-        </div>
-        <SkillTypeSelector
-          value={selectedType}
-          onChange={(nextType) => setValue('type', nextType, { shouldValidate: true })}
-        />
-      </section>
-
-      {/* Section 2: Core Details */}
-      <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">2. Skill Details</h2>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Provide a clear title, category, level, and description so peers can discover your post.
-          </p>
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label htmlFor="skill-title" className="block text-sm font-semibold text-slate-800">
-              {isShared ? 'What can you teach?' : 'What do you want to learn?'}
-            </label>
-            <Input
-              id="skill-title"
-              placeholder={
-                isShared
-                  ? 'e.g., React.js, Brand Design, Conversational Spanish'
-                  : 'e.g., PostgreSQL Indexing, UI/UX Wireframing'
-              }
-              className="mt-1.5"
-              {...register('title')}
-            />
-            {errors.title && (
-              <p className="mt-1 text-xs font-medium text-rose-600">{errors.title.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="skill-category" className="block text-sm font-semibold text-slate-800">
-              Category
-            </label>
-            <Select id="skill-category" className="mt-1.5" {...register('categoryId')}>
-              <option value="">Select a category</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </Select>
-            {errors.categoryId && (
-              <p className="mt-1 text-xs font-medium text-rose-600">{errors.categoryId.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="skill-level" className="block text-sm font-semibold text-slate-800">
-              {isShared ? 'Your proficiency level' : 'Your current proficiency level'}
-            </label>
-            <Select id="skill-level" className="mt-1.5" {...register('level')}>
-              <option value="BEGINNER">Beginner</option>
-              <option value="INTERMEDIATE">Intermediate</option>
-              <option value="ADVANCED">Advanced</option>
-            </Select>
-            {errors.level && (
-              <p className="mt-1 text-xs font-medium text-rose-600">{errors.level.message}</p>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="skill-description"
-              className="block text-sm font-semibold text-slate-800"
-            >
-              Description
-            </label>
-            <span className="text-xs text-slate-400">{descriptionValue.length}/1500</span>
-          </div>
-          <textarea
-            id="skill-description"
-            rows={4}
-            placeholder={
-              isShared
-                ? 'Describe the practical topics you will cover and how you like to structure sessions...'
-                : 'Explain what you want to learn, your background, and the kind of guidance that helps most...'
-            }
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:border-indigo-600"
-            {...register('description')}
+      <Card>
+        <CardHeader>
+          <CardTitle>Goal</CardTitle>
+          <CardDescription>
+            Offer to teach this skill, or find someone to learn it from
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SkillTypeSelector
+            value={selectedType}
+            onChange={(nextType) => setValue('type', nextType, { shouldValidate: true })}
           />
-          {errors.description && (
-            <p className="mt-1 text-xs font-medium text-rose-600">{errors.description.message}</p>
-          )}
-        </div>
-      </section>
+        </CardContent>
+      </Card>
 
-      {/* Section 3: Objectives, Tags & Format */}
-      <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">
-            3. Learning Scope &amp; Session Format
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Add tags, key takeaways, prerequisites, and preferred session preferences.
-          </p>
-        </div>
-
-        {/* Tags */}
-        <div>
-          <label htmlFor="skill-tag-input" className="block text-sm font-semibold text-slate-800">
-            Tags ({tags.length}/10)
-          </label>
-          <div className="mt-1.5 flex gap-2">
-            <Input
-              id="skill-tag-input"
-              value={tagDraft}
-              onChange={(e) => setTagDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddTag();
+      <Card>
+        <CardHeader>
+          <CardTitle>Details</CardTitle>
+          <CardDescription>
+            A clear title, category, level and description help members find your skill
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Label htmlFor="skill-title">
+                {isShared ? 'What can you teach?' : 'What do you want to learn?'}
+              </Label>
+              <Input
+                id="skill-title"
+                placeholder={
+                  isShared
+                    ? 'React, brand design or conversational Spanish'
+                    : 'SQL, UX wireframing or public speaking'
                 }
-              }}
-              placeholder="Add a keyword tag (e.g., React, Hooks) and press Add"
-            />
-            <Button type="button" variant="outline" onClick={handleAddTag}>
-              <Plus className="h-4 w-4" />
-              Add
-            </Button>
-          </div>
-          {tagError && <p className="mt-1 text-xs text-rose-600">{tagError}</p>}
-          {tags.length > 0 && (
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"
-                >
-                  {tag}
-                  <button
-                    type="button"
-                    aria-label={`Remove tag ${tag}`}
-                    onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
-                    className="rounded-full hover:text-indigo-950 cursor-pointer"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
+                className="mt-1.5"
+                {...register('title')}
+              />
+              {errors.title && <p className={FIELD_ERROR}>{errors.title.message}</p>}
             </div>
-          )}
-        </div>
 
-        {/* Learning Objectives */}
-        <div>
-          <label
-            htmlFor="skill-objective-input"
-            className="block text-sm font-semibold text-slate-800"
-          >
-            {isShared ? 'What will learners learn?' : 'What are your learning goals?'} (
-            {objectives.length}/8)
-          </label>
-          <div className="mt-1.5 flex gap-2">
-            <Input
-              id="skill-objective-input"
-              value={objectiveDraft}
-              onChange={(e) => setObjectiveDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddObjective();
-                }
-              }}
+            <div>
+              <Label htmlFor="skill-category">Category</Label>
+              <Select id="skill-category" className="mt-1.5" {...register('categoryId')}>
+                <option value="">Choose a category</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </Select>
+              {errors.categoryId && <p className={FIELD_ERROR}>{errors.categoryId.message}</p>}
+            </div>
+
+            <div>
+              <Label htmlFor="skill-level">{isShared ? 'Your level' : 'Your current level'}</Label>
+              <Select id="skill-level" className="mt-1.5" {...register('level')}>
+                <option value="BEGINNER">Beginner</option>
+                <option value="INTERMEDIATE">Intermediate</option>
+                <option value="ADVANCED">Advanced</option>
+              </Select>
+              {errors.level && <p className={FIELD_ERROR}>{errors.level.message}</p>}
+            </div>
+          </div>
+
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <Label htmlFor="skill-description">Description</Label>
+              <span className={COUNTER}>{descriptionValue.length}/1500</span>
+            </div>
+            <Textarea
+              id="skill-description"
+              rows={4}
               placeholder={
                 isShared
-                  ? 'e.g., Understand React hooks and state patterns'
-                  : 'e.g., Build a responsive dashboard layout from scratch'
+                  ? 'The topics you will cover and how you like to run sessions'
+                  : 'What you want to learn, your background and the kind of help you need'
               }
+              className="mt-1.5"
+              {...register('description')}
             />
-            <Button type="button" variant="outline" onClick={handleAddObjective}>
-              <Plus className="h-4 w-4" />
-              Add
-            </Button>
+            {errors.description && <p className={FIELD_ERROR}>{errors.description.message}</p>}
           </div>
-          {objectiveError && <p className="mt-1 text-xs text-rose-600">{objectiveError}</p>}
-          {objectives.length > 0 && (
-            <ul className="mt-2.5 space-y-1.5">
-              {objectives.map((obj, idx) => (
-                <li
-                  key={`${obj}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700"
-                >
-                  <span>{obj}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove objective ${idx + 1}`}
-                    onClick={() =>
-                      setObjectives((prev) => prev.filter((_, itemIdx) => itemIdx !== idx))
-                    }
-                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Scope and format</CardTitle>
+          <CardDescription>Tags, learning goals, prerequisites and session format</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <Label htmlFor="skill-tag-input">Tags</Label>
+              <span className={COUNTER}>{tags.length}/10</span>
+            </div>
+            <div className="mt-1.5 flex gap-2">
+              <Input
+                id="skill-tag-input"
+                value={tagDraft}
+                onChange={(e) => setTagDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddTag();
+                  }
+                }}
+                placeholder="Add a tag such as React or Hooks"
+              />
+              <Button type="button" variant="outline" onClick={handleAddTag} aria-label="Add tag">
+                <Plus aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                Add
+              </Button>
+            </div>
+            {tagError && <p className={FIELD_ERROR}>{tagError}</p>}
+            {tags.length > 0 && (
+              <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Added tags">
+                {tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="inline-flex items-center gap-1 rounded-md bg-paper-raised py-0.5 pr-1 pl-2 text-xs text-ink-soft"
                   >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="skill-method" className="block text-sm font-semibold text-slate-800">
-              Preferred Learning Method
-            </label>
-            <Select id="skill-method" className="mt-1.5" {...register('preferredLearningMethod')}>
-              <option value="ONLINE">Online (Video / Screen-share)</option>
-              <option value="IN_PERSON">In-Person</option>
-              <option value="BOTH">Both Online &amp; In-Person</option>
-            </Select>
-          </div>
-
-          <div>
-            <label htmlFor="skill-duration" className="block text-sm font-semibold text-slate-800">
-              Estimated Session Duration (Minutes)
-            </label>
-            <Input
-              id="skill-duration"
-              type="number"
-              min={15}
-              max={480}
-              step={15}
-              placeholder="60"
-              className="mt-1.5"
-              {...register('estimatedDurationMinutes')}
-            />
-            {errors.estimatedDurationMinutes && (
-              <p className="mt-1 text-xs font-medium text-rose-600">
-                {errors.estimatedDurationMinutes.message}
-              </p>
+                    {tag}
+                    <button
+                      type="button"
+                      aria-label={`Remove tag ${tag}`}
+                      onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
+                      className={`${REMOVE_BUTTON} hover:bg-ink-strong/8 hover:text-ink-strong`}
+                    >
+                      <X aria-hidden="true" className="h-3 w-3 stroke-[1.5]" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="skill-prerequisites"
-              className="block text-sm font-semibold text-slate-800"
-            >
-              {isShared ? 'Prerequisites (Optional)' : 'Current Background / Prerequisites (Optional)'}
-            </label>
-            <Input
-              id="skill-prerequisites"
-              placeholder="e.g., Basic HTML, CSS, and JavaScript familiarity"
-              className="mt-1.5"
-              {...register('prerequisites')}
-            />
-            {errors.prerequisites && (
-              <p className="mt-1 text-xs font-medium text-rose-600">
-                {errors.prerequisites.message}
-              </p>
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <Label htmlFor="skill-objective-input">
+                {isShared ? 'What learners will learn' : 'Your learning goals'}
+              </Label>
+              <span className={COUNTER}>{objectives.length}/8</span>
+            </div>
+            <div className="mt-1.5 flex gap-2">
+              <Input
+                id="skill-objective-input"
+                value={objectiveDraft}
+                onChange={(e) => setObjectiveDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddObjective();
+                  }
+                }}
+                placeholder={
+                  isShared
+                    ? 'Understand React hooks and state patterns'
+                    : 'Build a responsive dashboard layout from scratch'
+                }
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleAddObjective}
+                aria-label="Add learning goal"
+              >
+                <Plus aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                Add
+              </Button>
+            </div>
+            {objectiveError && <p className={FIELD_ERROR}>{objectiveError}</p>}
+            {objectives.length > 0 && (
+              <ul className="mt-2.5 space-y-1.5">
+                {objectives.map((obj, idx) => (
+                  <li
+                    key={`${obj}-${idx}`}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-ink-strong/8 bg-paper-raised/50 px-3.5 py-2 text-sm text-ink-soft"
+                  >
+                    <span className="min-w-0 break-words">{obj}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove objective ${idx + 1}`}
+                      onClick={() =>
+                        setObjectives((prev) => prev.filter((_, itemIdx) => itemIdx !== idx))
+                      }
+                      className={`${REMOVE_BUTTON} shrink-0 hover:text-rose-700`}
+                    >
+                      <X aria-hidden="true" className="h-3.5 w-3.5 stroke-[1.5]" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
-        </div>
-      </section>
 
-      <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="skill-method">Preferred format</Label>
+              <Select id="skill-method" className="mt-1.5" {...register('preferredLearningMethod')}>
+                <option value="ONLINE">Online</option>
+                <option value="IN_PERSON">In person</option>
+                <option value="BOTH">Online or in person</option>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="skill-duration">Session length (minutes)</Label>
+              <Input
+                id="skill-duration"
+                type="number"
+                min={15}
+                max={480}
+                step={15}
+                placeholder="60"
+                className="mt-1.5 tabular-nums"
+                {...register('estimatedDurationMinutes')}
+              />
+              {errors.estimatedDurationMinutes && (
+                <p className={FIELD_ERROR}>{errors.estimatedDurationMinutes.message}</p>
+              )}
+            </div>
+
+            <div className="sm:col-span-2">
+              <Label htmlFor="skill-prerequisites">
+                {isShared ? 'Prerequisites (optional)' : 'Current background (optional)'}
+              </Label>
+              <Input
+                id="skill-prerequisites"
+                placeholder="Basic HTML, CSS and JavaScript"
+                className="mt-1.5"
+                {...register('prerequisites')}
+              />
+              {errors.prerequisites && (
+                <p className={FIELD_ERROR}>{errors.prerequisites.message}</p>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
           Cancel
         </Button>
-        <Button type="submit" size="lg" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Saving Skill...
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              Saving…
             </>
           ) : (
             <>
-              <Save className="h-4 w-4" />
+              <Save aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               {submitLabel}
             </>
           )}

@@ -1,10 +1,10 @@
-import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { ErrorState } from '@/components/shared/QueryState';
 import { SkillForm } from '@/components/skills/SkillForm';
-import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuthState } from '@/features/auth/useAuth';
 import { useCategoriesQuery } from '@/features/categories/useCategoriesQuery';
@@ -26,12 +26,12 @@ export function EditSkillPage() {
     setServerError(null);
     try {
       const updated = await updateMutation.mutateAsync(payload);
-      toast.success(`"${updated.title}" has been updated.`);
+      toast.success(`Changes to "${updated.title}" saved`);
       navigate('/dashboard/my-skills');
     } catch (error) {
-      const message = extractApiErrorMessage(error, 'Failed to update skill.');
+      const message = extractApiErrorMessage(error);
       setServerError(message);
-      toast.error(message);
+      toast.error('Could not save the changes', { description: message });
     }
   }
 
@@ -41,36 +41,23 @@ export function EditSkillPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3">
-        <div>
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/dashboard/my-skills">
-              <ArrowLeft className="h-4 w-4" />
-              Back to My Skills
-            </Link>
-          </Button>
-        </div>
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Edit Skill
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Update your skill details, learning objectives, or session preferences.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        back={{ to: '/dashboard/my-skills', label: 'Back to my skills' }}
+        title="Edit skill"
+        description="Update the details, learning goals or session format"
+      />
 
       {isLoading && (
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
+        <Card className="space-y-4 p-6">
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-32 w-full" />
-        </div>
+        </Card>
       )}
 
       {(skillQuery.isError || categoriesQuery.isError) && (
         <ErrorState
-          title="Unable to load skill for editing"
+          title="Could not load this skill"
           message={extractApiErrorMessage(skillQuery.error ?? categoriesQuery.error)}
           onRetry={() => {
             void skillQuery.refetch();
@@ -81,8 +68,8 @@ export function EditSkillPage() {
 
       {!isLoading && isNotOwner && (
         <ErrorState
-          title="Permission denied"
-          message="You can only edit skills that you created."
+          title="You can’t edit this skill"
+          message="Only the member who created a skill can edit it"
         />
       )}
 
@@ -109,7 +96,7 @@ export function EditSkillPage() {
                 ? String(skill.estimatedDurationMinutes)
                 : '',
             }}
-            submitLabel="Save Changes"
+            submitLabel="Save changes"
             isSubmitting={updateMutation.isPending}
             serverError={serverError}
             onCancel={() => navigate('/dashboard/my-skills')}

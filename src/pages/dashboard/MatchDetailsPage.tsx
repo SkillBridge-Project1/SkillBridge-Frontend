@@ -1,21 +1,8 @@
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Briefcase,
-  Calendar,
-  Check,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  Loader2,
-  MapPin,
-  Monitor,
-  Send,
-  X,
-} from 'lucide-react';
+import { Briefcase, Check, CheckCircle2, Loader2, MapPin, Send, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import {
   LearningRequestFormDialog,
   type LearningRequestModalTarget,
@@ -26,11 +13,12 @@ import { SkillExchangePreview } from '@/components/matches/SkillExchangePreview'
 import { StartConversationButton } from '@/components/messages/StartConversationButton';
 import { ArrangementReviewActionPanel } from '@/components/reviews/ArrangementReviewActionPanel';
 import { ArrangementSessionsAndVideosPanel } from '@/components/sessions/ArrangementSessionsAndVideosPanel';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { ErrorState } from '@/components/shared/QueryState';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuthState } from '@/features/auth/useAuth';
 import {
@@ -39,17 +27,19 @@ import {
   useMatchDetailQuery,
 } from '@/features/matches/useMatchesQuery';
 import { extractApiErrorMessage } from '@/lib/apiClient';
+import type { MatchParticipantDecision } from '@/types/match.types';
 import { formatDurationLabel, formatLearningMethodLabel } from '@/utils/formatters';
 
-function DecisionPill({ label, decision }: { label: string; decision: string }) {
+const DECISION_LABELS: Record<MatchParticipantDecision, string> = {
+  PENDING: 'Pending',
+  ACCEPTED: 'Accepted',
+  DISMISSED: 'Dismissed',
+};
+
+function DecisionBadge({ decision }: { decision: MatchParticipantDecision }) {
   const badgeVariant =
     decision === 'ACCEPTED' ? 'emerald' : decision === 'DISMISSED' ? 'slate' : 'amber';
-  return (
-    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-sm">
-      <span className="font-medium text-slate-700">{label}</span>
-      <Badge variant={badgeVariant}>{decision}</Badge>
-    </div>
-  );
+  return <Badge variant={badgeVariant}>{DECISION_LABELS[decision] ?? decision}</Badge>;
 }
 
 export function MatchDetailsPage() {
@@ -63,18 +53,18 @@ export function MatchDetailsPage() {
   const dismissMutation = useDismissMatchMutation();
 
   const match = matchQuery.data;
+  /** The header shows match details only when the page body does. */
+  const headerMatch = !matchQuery.isLoading && !matchQuery.isError ? match : undefined;
 
   async function handleAccept() {
     if (!match) return;
     try {
       const updated = await acceptMutation.mutateAsync(match.id);
       toast.success(
-        updated.status === 'MUTUALLY_ACCEPTED'
-          ? 'Mutual interest confirmed! Both members accepted this exchange.'
-          : 'You accepted this skill match.'
+        updated.status === 'MUTUALLY_ACCEPTED' ? 'You both accepted this match' : 'Match accepted'
       );
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Could not accept match.'));
+      toast.error('Could not accept the match', { description: extractApiErrorMessage(error) });
     }
   }
 
@@ -82,10 +72,10 @@ export function MatchDetailsPage() {
     if (!match) return;
     try {
       await dismissMutation.mutateAsync(match.id);
-      toast.success('Match dismissed.');
+      toast.success('Match dismissed');
       setConfirmDismissOpen(false);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Could not dismiss match.'));
+      toast.error('Could not dismiss the match', { description: extractApiErrorMessage(error) });
     }
   }
 
@@ -102,26 +92,67 @@ export function MatchDetailsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/dashboard/matches">
-            <ArrowLeft className="h-4 w-4" />
-            Back to My Matches
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        back={{ to: '/dashboard/matches', label: 'Back to matches' }}
+        title={
+          headerMatch ? `Skill exchange with ${headerMatch.otherMember.fullName}` : 'Match details'
+        }
+        description={
+          headerMatch
+            ? `Matched on ${new Date(headerMatch.createdAt).toLocaleDateString(undefined, {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+              })}`
+            : undefined
+        }
+        meta={
+          headerMatch ? (
+            <>
+              <MatchStatusBadge status={headerMatch.status} myDecision={headerMatch.myDecision} />
+              {headerMatch.isDemo && <Badge variant="slate">Demo</Badge>}
+            </>
+          ) : undefined
+        }
+        actions={
+          headerMatch && (canAccept || canDismiss) ? (
+            <>
+              {canAccept && (
+                <Button
+                  type="button"
+                  disabled={acceptMutation.isPending}
+                  onClick={() => void handleAccept()}
+                >
+                  {acceptMutation.isPending ? (
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                  )}
+                  Accept match
+                </Button>
+              )}
+              {canDismiss && (
+                <Button type="button" variant="outline" onClick={() => setConfirmDismissOpen(true)}>
+                  <X aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                  Dismiss match
+                </Button>
+              )}
+            </>
+          ) : undefined
+        }
+      />
 
       {matchQuery.isLoading && (
-        <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-8">
-          <Skeleton className="h-8 w-64" />
+        <Card className="space-y-4 p-6">
+          <Skeleton className="h-6 w-64" />
           <Skeleton className="h-44 w-full" />
           <Skeleton className="h-32 w-full" />
-        </div>
+        </Card>
       )}
 
       {matchQuery.isError && (
         <ErrorState
-          title="Could not load match details"
+          title="Could not load this match"
           message={extractApiErrorMessage(matchQuery.error)}
           onRetry={() => void matchQuery.refetch()}
         />
@@ -129,79 +160,30 @@ export function MatchDetailsPage() {
 
       {!matchQuery.isLoading && !matchQuery.isError && match && (
         <div className="space-y-6">
-          {/* Header & Actions */}
           <Card>
             <CardContent className="space-y-5 pt-6">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="indigo">{match.matchTypeLabel}</Badge>
-                    <MatchStatusBadge status={match.status} myDecision={match.myDecision} />
-                    {match.isDemo && <Badge variant="amber">Demo Seed Match</Badge>}
-                  </div>
-                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-                    Skill Exchange with {match.otherMember.fullName}
-                  </h1>
-                  <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <Calendar className="h-3.5 w-3.5" />
-                    Matched on{' '}
-                    {new Date(match.createdAt).toLocaleDateString(undefined, {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {canAccept && (
-                    <Button
-                      type="button"
-                      disabled={acceptMutation.isPending}
-                      onClick={() => void handleAccept()}
-                    >
-                      {acceptMutation.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Check className="h-4 w-4" />
-                      )}
-                      Accept Match
-                    </Button>
-                  )}
-                  {canDismiss && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setConfirmDismissOpen(true)}
-                    >
-                      <X className="h-4 w-4" />
-                      Dismiss Match
-                    </Button>
-                  )}
-                </div>
-              </div>
-
               {match.status === 'MUTUALLY_ACCEPTED' && (
-                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-950 sm:flex-row sm:items-center">
+                <div className="flex flex-col justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 sm:flex-row sm:items-center">
                   <div className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                    <CheckCircle2
+                      aria-hidden="true"
+                      className="mt-0.5 h-4 w-4 shrink-0 stroke-[1.5] text-emerald-700"
+                    />
                     <div>
-                      <p className="font-bold">
-                        Both members are interested in this skill exchange.
-                      </p>
-                      <p className="mt-0.5 text-xs text-emerald-900/85">
-                        Start learning explicitly by submitting a credit-backed request for{' '}
-                        <strong>{match.otherSharedSkill.title}</strong>. No credits are charged
-                        until a request is accepted.
+                      <p className="font-medium text-emerald-950">You both accepted this match</p>
+                      <p className="mt-0.5">
+                        To start, send a request to learn{' '}
+                        <span className="font-medium">{match.otherSharedSkill.title}</span>. No
+                        credits are charged until it&rsquo;s accepted.
                       </p>
                     </div>
                   </div>
                   {match.isEligible && (
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <StartConversationButton
                         participantId={match.otherMember.id}
                         matchId={match.id}
-                        label="Send Message"
+                        label="Send message"
                         variant="outline"
                         size="sm"
                         testId="match-send-message-button"
@@ -224,8 +206,8 @@ export function MatchDetailsPage() {
                           })
                         }
                       >
-                        <Send className="h-3.5 w-3.5" />
-                        Request to Learn
+                        <Send aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                        Request to learn
                       </Button>
                     </div>
                   )}
@@ -233,38 +215,43 @@ export function MatchDetailsPage() {
               )}
 
               {match.status === 'INVALIDATED' && (
-                <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-                  <div>
-                    <p className="font-bold">Match Invalidated</p>
-                    <p className="mt-0.5 text-xs">
-                      {match.invalidationReason ||
-                        'One or more required skills are no longer active or matching.'}
-                    </p>
-                  </div>
+                <div className="rounded-xl border border-ink-strong/10 bg-paper-raised/50 px-4 py-3 text-sm text-ink-soft">
+                  <p className="font-medium text-ink-strong">This match is no longer available</p>
+                  <p className="mt-0.5">
+                    {match.invalidationReason ||
+                      'One of the skills in this match is no longer active or no longer matches'}
+                  </p>
                 </div>
               )}
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <DecisionPill label="Your Decision" decision={match.myDecision} />
-                <DecisionPill
-                  label={`${match.otherMember.fullName}'s Decision`}
-                  decision={match.otherDecision}
-                />
-              </div>
+              <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-ink-faint">Your decision</dt>
+                  <dd className="mt-1">
+                    <DecisionBadge decision={match.myDecision} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-ink-faint">
+                    {match.otherMember.fullName}&rsquo;s decision
+                  </dt>
+                  <dd className="mt-1">
+                    <DecisionBadge decision={match.otherDecision} />
+                  </dd>
+                </div>
+              </dl>
             </CardContent>
           </Card>
 
-          {/* Explanation & Exchange Diagram */}
           <Card>
             <CardHeader>
-              <h2 className="text-lg font-bold text-slate-900">Why You Were Matched</h2>
-              <div className="mt-2 space-y-1 text-sm text-slate-600">
-                <p>&bull; {match.explanation.teachSummary}</p>
-                <p>&bull; {match.explanation.learnSummary}</p>
-              </div>
+              <CardTitle>Why you were matched</CardTitle>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft marker:text-ink-faint">
+                <li>{match.explanation.teachSummary}</li>
+                <li>{match.explanation.learnSummary}</li>
+              </ul>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-2">
               <SkillExchangePreview
                 match={match}
                 currentUserName={user?.fullName ?? 'You'}
@@ -273,29 +260,32 @@ export function MatchDetailsPage() {
             </CardContent>
           </Card>
 
-          {/* Matched Peer Profile */}
           <Card>
             <CardHeader className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-4">
+              <div className="flex min-w-0 items-center gap-4">
                 <UserAvatar
                   fullName={match.otherMember.fullName}
                   avatarUrl={match.otherMember.avatarUrl}
-                  size="xl"
+                  size="lg"
                 />
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900">
-                    {match.otherMember.fullName}
-                  </h2>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                <div className="min-w-0">
+                  <CardTitle>{match.otherMember.fullName}</CardTitle>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
                     {match.otherMember.occupation && (
-                      <span className="inline-flex items-center gap-1">
-                        <Briefcase className="h-3.5 w-3.5 text-indigo-600" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <Briefcase
+                          aria-hidden="true"
+                          className="h-4 w-4 stroke-[1.5] text-ink-faint"
+                        />
                         {match.otherMember.occupation}
                       </span>
                     )}
                     {match.otherMember.location && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 text-indigo-600" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin
+                          aria-hidden="true"
+                          className="h-4 w-4 stroke-[1.5] text-ink-faint"
+                        />
                         {match.otherMember.location}
                       </span>
                     )}
@@ -303,63 +293,64 @@ export function MatchDetailsPage() {
                 </div>
               </div>
 
-              <Button asChild variant="outline" size="sm">
-                <Link to={`/users/${match.otherMember.id}`}>
-                  View Public Profile
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
+              <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
+                <Link to={`/users/${match.otherMember.id}`}>View public profile</Link>
               </Button>
             </CardHeader>
             {match.otherMember.bio && (
               <CardContent>
-                <p className="text-sm leading-relaxed text-slate-600">{match.otherMember.bio}</p>
+                <p className="text-sm leading-relaxed text-ink-soft">{match.otherMember.bio}</p>
               </CardContent>
             )}
           </Card>
 
-          {/* Detailed Skill Breakdown */}
           <div className="grid gap-6 md:grid-cols-2">
             {[
-              { heading: 'Skill You Can Teach', skill: match.mySharedSkill },
-              { heading: `Skill ${match.otherMember.fullName} Can Teach`, skill: match.otherSharedSkill },
+              { heading: 'You teach', skill: match.mySharedSkill },
+              { heading: `${match.otherMember.fullName} teaches`, skill: match.otherSharedSkill },
             ].map(({ heading, skill }) => {
               const duration = formatDurationLabel(skill.estimatedDurationMinutes);
               return (
                 <Card key={skill.id}>
                   <CardHeader>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
-                      {heading}
-                    </p>
-                    <h3 className="mt-1 text-lg font-bold text-slate-900">
-                      <Link to={`/skills/${skill.id}`} className="hover:text-indigo-700">
+                    <p className="text-sm text-ink-faint">{heading}</p>
+                    <CardTitle className="mt-1">
+                      <Link
+                        to={`/skills/${skill.id}`}
+                        className="rounded-sm transition-colors duration-150 ease-out-soft hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                      >
                         {skill.title}
                       </Link>
-                    </h3>
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <p className="text-sm leading-relaxed text-slate-600">{skill.description}</p>
+                    <p className="text-sm leading-relaxed text-ink-soft">{skill.description}</p>
 
-                    <div className="flex flex-wrap gap-3 text-xs text-slate-600">
-                      <span className="inline-flex items-center gap-1">
-                        <Monitor className="h-3.5 w-3.5 text-indigo-600" />
-                        {formatLearningMethodLabel(skill.preferredLearningMethod)}
-                      </span>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+                      <span>{formatLearningMethodLabel(skill.preferredLearningMethod)}</span>
                       {duration && (
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 text-indigo-600" />
-                          {duration}
-                        </span>
+                        <>
+                          <MetaDot />
+                          <span className="tabular-nums">{duration}</span>
+                        </>
                       )}
-                    </div>
+                    </p>
 
                     {skill.learningObjectives.length > 0 && (
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                          Learning Objectives
-                        </p>
-                        <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
+                        <p className="text-sm font-medium text-ink-strong">Learning goals</p>
+                        <ul className="mt-2 space-y-1.5">
                           {skill.learningObjectives.map((obj, idx) => (
-                            <li key={`${obj}-${idx}`}>&bull; {obj}</li>
+                            <li
+                              key={`${obj}-${idx}`}
+                              className="flex items-start gap-2 text-sm text-ink-soft"
+                            >
+                              <Check
+                                aria-hidden="true"
+                                className="mt-0.5 h-4 w-4 shrink-0 stroke-[1.5] text-ink-faint"
+                              />
+                              <span>{obj}</span>
+                            </li>
                           ))}
                         </ul>
                       </div>
@@ -392,10 +383,7 @@ export function MatchDetailsPage() {
         onConfirmDismiss={() => void handleDismiss()}
       />
 
-      <LearningRequestFormDialog
-        target={requestTarget}
-        onClose={() => setRequestTarget(null)}
-      />
+      <LearningRequestFormDialog target={requestTarget} onClose={() => setRequestTarget(null)} />
     </div>
   );
 }
