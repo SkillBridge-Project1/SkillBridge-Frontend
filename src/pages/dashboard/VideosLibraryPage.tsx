@@ -1,10 +1,11 @@
-import { Film, PlayCircle, Search, UploadCloud } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, Search, UploadCloud } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/dashboard/PageHeader';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -20,10 +21,20 @@ import {
 } from '@/features/videos/useVideosQuery';
 import { useDebounce } from '@/hooks/useDebounce';
 import { extractApiErrorMessage } from '@/lib/apiClient';
+import { cn } from '@/lib/utils';
 import type { VideoVisibility } from '@/types/video.types';
 
 interface VideosLibraryPageProps {
   defaultTab?: 'shared' | 'my-videos';
+}
+
+function tabClassName(selected: boolean) {
+  return cn(
+    '-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors duration-150 ease-out-soft',
+    selected
+      ? 'border-indigo-600 font-medium text-ink-strong'
+      : 'border-transparent text-ink-soft hover:text-ink-strong'
+  );
 }
 
 export function VideosLibraryPage({ defaultTab = 'shared' }: VideosLibraryPageProps) {
@@ -64,63 +75,53 @@ export function VideosLibraryPage({ defaultTab = 'shared' }: VideosLibraryPagePr
   const handlePublish = async (id: string) => {
     try {
       await publishMutation.mutateAsync(id);
-      toast.success('Video published cleanly.');
+      toast.success('Video published');
     } catch (err) {
-      toast.error(extractApiErrorMessage(err));
+      toast.error('Could not publish the video', { description: extractApiErrorMessage(err) });
     }
   };
 
   const handleArchive = async (id: string) => {
     try {
       await archiveMutation.mutateAsync(id);
-      toast.success('Video archived.');
+      toast.success('Video archived');
     } catch (err) {
-      toast.error(extractApiErrorMessage(err));
+      toast.error('Could not archive the video', { description: extractApiErrorMessage(err) });
     }
   };
 
   const handleDelete = async (id: string) => {
     try {
       await deleteMutation.mutateAsync(id);
-      toast.success('Video removed cleanly.');
+      toast.success('Video deleted');
     } catch (err) {
-      toast.error(extractApiErrorMessage(err));
+      toast.error('Could not delete the video', { description: extractApiErrorMessage(err) });
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            Learning Video Library
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Watch lessons shared by matched peers, continue where you left off, or upload instructional clips.
-          </p>
-        </div>
+      <PageHeader
+        title="Learning videos"
+        description="Watch videos shared with you, pick up where you left off or upload your own"
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link to="/learning-videos">Public videos</Link>
+            </Button>
+            <Button asChild data-testid="upload-video-cta">
+              <Link to="/dashboard/videos/upload">
+                <UploadCloud aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                Upload video
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button asChild variant="outline">
-            <Link to="/learning-videos">Public Library</Link>
-          </Button>
-          <Button asChild data-testid="upload-video-cta">
-            <Link to="/dashboard/videos/upload">
-              <UploadCloud className="h-4 w-4" />
-              Upload Video
-            </Link>
-          </Button>
-        </div>
-      </div>
-
-      {/* Continue Watching Shelf */}
       {continueList.length > 0 && (
         <section className="space-y-3" data-testid="continue-watching-section">
-          <div className="flex items-center gap-2">
-            <PlayCircle className="h-5 w-5 text-indigo-600" />
-            <h2 className="text-lg font-bold text-slate-900">Continue Watching</h2>
-          </div>
+          <h2 className="text-base font-medium text-ink-strong">Continue watching</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {continueList.map((video) => (
               <VideoCard
@@ -133,95 +134,93 @@ export function VideosLibraryPage({ defaultTab = 'shared' }: VideosLibraryPagePr
         </section>
       )}
 
-      {/* Tabs & Filters */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+      <div className="space-y-4">
+        <div
+          role="tablist"
+          aria-label="Learning videos"
+          className="flex gap-1 overflow-x-auto border-b border-ink-strong/10"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'shared'}
             onClick={() => {
               setActiveTab('shared');
               setPage(1);
             }}
             data-testid="tab-shared-videos"
-            className={`rounded-lg px-4 py-1.5 text-xs font-semibold ${
-              activeTab === 'shared'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
+            className={tabClassName(activeTab === 'shared')}
           >
-            Shared With Me
+            Shared with me
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'my-videos'}
             onClick={() => {
               setActiveTab('my-videos');
               setPage(1);
             }}
             data-testid="tab-my-videos"
-            className={`rounded-lg px-4 py-1.5 text-xs font-semibold ${
-              activeTab === 'my-videos'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
+            className={tabClassName(activeTab === 'my-videos')}
           >
-            My Uploaded Videos
+            My uploads
           </button>
         </div>
-      </div>
 
-      <Card>
-        <CardContent className="grid gap-3 pt-5 md:grid-cols-12">
-          <div className="relative md:col-span-5">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="relative min-w-60 flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-ink-faint"
+            />
             <Input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search videos..."
+              placeholder="Search videos"
               aria-label="Search videos"
-              className="pl-9"
+              className="pl-10"
             />
           </div>
 
-          <div className="md:col-span-4">
+          <Select
+            aria-label="Filter by category"
+            className="sm:w-auto"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">All categories</option>
+            {(categoriesQuery.data?.categories ?? []).map((cat) => (
+              <option key={cat.id} value={cat.slug}>
+                {cat.name}
+              </option>
+            ))}
+          </Select>
+
+          {activeTab === 'my-videos' && (
             <Select
-              aria-label="Filter by category"
-              value={category}
+              aria-label="Filter by visibility"
+              className="sm:w-auto"
+              value={visibility}
               onChange={(e) => {
-                setCategory(e.target.value);
+                setVisibility(e.target.value as 'all' | VideoVisibility);
                 setPage(1);
               }}
             >
-              <option value="all">All Categories</option>
-              {(categoriesQuery.data?.categories ?? []).map((cat) => (
-                <option key={cat.id} value={cat.slug}>
-                  {cat.name}
-                </option>
-              ))}
+              <option value="all">Any visibility</option>
+              <option value="LEARNING_PARTICIPANTS">Participants only</option>
+              <option value="PRIVATE">Private</option>
+              <option value="PUBLIC">Public</option>
             </Select>
-          </div>
-
-          {activeTab === 'my-videos' && (
-            <div className="md:col-span-3">
-              <Select
-                aria-label="Filter by visibility"
-                value={visibility}
-                onChange={(e) => {
-                  setVisibility(e.target.value as 'all' | VideoVisibility);
-                  setPage(1);
-                }}
-              >
-                <option value="all">All Visibilities</option>
-                <option value="LEARNING_PARTICIPANTS">Learning Participants</option>
-                <option value="PRIVATE">Private</option>
-                <option value="PUBLIC">Public</option>
-              </Select>
-            </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {currentQuery.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -237,17 +236,13 @@ export function VideosLibraryPage({ defaultTab = 'shared' }: VideosLibraryPagePr
         />
       ) : videos.length === 0 ? (
         <EmptyState
-          title={
-            activeTab === 'my-videos'
-              ? 'No uploaded videos yet'
-              : 'No shared peer videos yet'
-          }
+          title={activeTab === 'my-videos' ? 'No uploads yet' : 'No videos shared with you yet'}
           description={
             activeTab === 'my-videos'
-              ? 'Upload your first instructional lesson video using direct Cloudinary upload.'
-              : 'Published videos shared in your accepted learning requests, matches, or sessions will appear here.'
+              ? 'Upload a lesson video to share it with your learners'
+              : 'Videos from your accepted learning requests, matches and sessions show up here'
           }
-          actionLabel={activeTab === 'my-videos' ? 'Upload Video' : 'Browse Public Videos'}
+          actionLabel={activeTab === 'my-videos' ? 'Upload video' : 'Browse public videos'}
           onAction={() =>
             navigate(activeTab === 'my-videos' ? '/dashboard/videos/upload' : '/learning-videos')
           }
@@ -265,20 +260,22 @@ export function VideosLibraryPage({ defaultTab = 'shared' }: VideosLibraryPagePr
                 onArchive={(id) => void handleArchive(id)}
                 onDelete={(id) => void handleDelete(id)}
                 isBusy={
-                  publishMutation.isPending ||
-                  archiveMutation.isPending ||
-                  deleteMutation.isPending
+                  publishMutation.isPending || archiveMutation.isPending || deleteMutation.isPending
                 }
               />
             ))}
           </div>
 
           {meta && meta.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
-              <span>
-                Page {meta.page} of {meta.totalPages} ({meta.total} videos)
-              </span>
-              <div className="flex gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-sm text-ink-soft">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                <span>
+                  Page {meta.page} of {meta.totalPages}
+                </span>
+                <MetaDot />
+                <span>{meta.total} videos</span>
+              </p>
+              <div className="flex items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -286,6 +283,7 @@ export function VideosLibraryPage({ defaultTab = 'shared' }: VideosLibraryPagePr
                   disabled={!meta.hasPrevPage}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                   Previous
                 </Button>
                 <Button
@@ -296,6 +294,7 @@ export function VideosLibraryPage({ defaultTab = 'shared' }: VideosLibraryPagePr
                   onClick={() => setPage((p) => p + 1)}
                 >
                   Next
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                 </Button>
               </div>
             </div>
@@ -303,10 +302,11 @@ export function VideosLibraryPage({ defaultTab = 'shared' }: VideosLibraryPagePr
         </>
       )}
 
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
-        <Film className="h-4 w-4 text-indigo-600" />
-        Restricted videos require authenticated session authorization and use short-lived signed playback URLs.
-      </div>
+      <p className="flex items-start gap-2.5 rounded-xl border border-ink-strong/10 bg-paper-raised/50 px-4 py-3 text-sm text-ink-soft">
+        <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 stroke-[1.5] text-ink-faint" />
+        Participants-only and private videos play only while you&rsquo;re signed in, and their links
+        expire after a short time
+      </p>
     </div>
   );
 }
