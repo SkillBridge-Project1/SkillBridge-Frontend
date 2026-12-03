@@ -1,10 +1,12 @@
-import { CheckCircle2, Pencil, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge } from '@/components/ui/Badge';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { Button } from '@/components/ui/Button';
 import { useEligibleReviewsQuery } from '@/features/reviews/useReviewsQuery';
+import { cn } from '@/lib/utils';
 import { ReviewForm, type ReviewFormTarget } from './ReviewForm';
+import { StarRating } from './StarRating';
 
 interface ArrangementReviewActionPanelProps {
   learningRequestId?: string;
@@ -36,35 +38,58 @@ export function ArrangementReviewActionPanel({
   return (
     <>
       <div
-        className={
+        className={cn(
+          'flex flex-col gap-4',
           compact
-            ? 'mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3'
-            : 'flex flex-col justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 sm:flex-row sm:items-center'
-        }
+            ? 'mt-3 border-t border-ink-strong/8 pt-3'
+            : 'rounded-2xl border border-ink-strong/8 bg-paper-card p-5 shadow-xs'
+        )}
         data-testid="arrangement-review-panel"
       >
         {matchingOpportunities.map((opp, idx) => {
           const existing = opp.existingReview;
+          const isTeacherReview = opp.reviewDirection === 'LEARNER_TO_PROVIDER';
           return (
             <div
               key={`${opp.sourceType}-${opp.skill.id}-${idx}`}
               className="flex w-full flex-wrap items-center justify-between gap-3"
             >
-              <div className="space-y-0.5">
-                <p className="text-xs font-bold text-slate-900">
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-medium text-ink-strong">
                   {existing
                     ? existing.status === 'WITHDRAWN'
-                      ? `Review Withdrawn (${opp.skill.title})`
-                      : `Review Submitted (${existing.rating}/5 ★) — ${opp.skill.title}`
-                    : opp.reviewDirection === 'LEARNER_TO_PROVIDER'
-                      ? `Rate Provider ${opp.recipient.fullName} (${opp.skill.title})`
-                      : `Leave Learner Feedback for ${opp.recipient.fullName}`}
+                      ? 'Review withdrawn'
+                      : 'Review submitted'
+                    : isTeacherReview
+                      ? `Review ${opp.recipient.fullName}`
+                      : `Leave feedback for ${opp.recipient.fullName}`}
                 </p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint">
+                  {!existing && (
+                    <>
+                      <span>{isTeacherReview ? 'Your teacher' : 'Your learner'}</span>
+                      <MetaDot />
+                    </>
+                  )}
+                  <span>{opp.skill.title}</span>
+                  {existing && existing.status !== 'WITHDRAWN' && (
+                    <>
+                      <MetaDot />
+                      <StarRating
+                        value={existing.rating}
+                        readOnly
+                        size="sm"
+                        label="Your rating"
+                        showValueLabel
+                      />
+                    </>
+                  )}
+                </div>
                 {!compact && (
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-sm text-ink-soft">
                     {existing
-                      ? 'Feedback recorded on SkillBridge without altering wallet credits.'
-                      : 'Both participants completed this verified learning arrangement.'}
+                      ? 'Reviews don’t change anyone’s credits'
+                      : 'You both confirmed this exchange is complete'}
                   </p>
                 )}
               </div>
@@ -88,24 +113,15 @@ export function ArrangementReviewActionPanel({
                     }
                     data-testid="write-arrangement-review"
                   >
-                    <Star className="h-3.5 w-3.5" />
-                    Write Review
+                    <Star aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                    Write a review
                   </Button>
                 ) : existing ? (
-                  <>
-                    <Badge variant={existing.status === 'WITHDRAWN' ? 'slate' : 'emerald'}>
-                      <CheckCircle2 className="h-3 w-3" />
-                      {existing.status === 'WITHDRAWN' ? 'Withdrawn' : 'Review Submitted'}
-                    </Badge>
-                    {existing.canEdit && (
-                      <Button asChild variant="outline" size="sm">
-                        <Link to="/dashboard/reviews">
-                          <Pencil className="h-3.5 w-3.5" />
-                          Manage in Reviews
-                        </Link>
-                      </Button>
-                    )}
-                  </>
+                  existing.canEdit && (
+                    <Button asChild variant="outline" size="sm">
+                      <Link to="/dashboard/reviews">Manage reviews</Link>
+                    </Button>
+                  )
                 ) : null}
               </div>
             </div>
