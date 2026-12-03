@@ -1,17 +1,21 @@
-import { ArrowRight, Calendar, Check, CheckCircle2, Coins, Loader2, Play, X } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Coins, Loader2, Play, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { LearningProgress } from '@/components/dashboard/LearningProgress';
 import {
   CreditReservationBadge,
   LearningRequestStatusBadge,
-  LearningRequestTypeBadge,
 } from '@/components/learning-requests/LearningRequestStatusBadge';
 import { ArrangementReviewActionPanel } from '@/components/reviews/ArrangementReviewActionPanel';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { UserAvatar } from '@/components/shared/UserAvatar';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/Card';
-import type { LearningRequestView } from '@/types/learningRequest.types';
+import type { LearningRequestType, LearningRequestView } from '@/types/learningRequest.types';
+
+const REQUEST_TYPE_LABELS: Record<LearningRequestType, string> = {
+  REQUEST_TO_LEARN: 'Request to learn',
+  OFFER_TO_TEACH: 'Offer to teach',
+};
 
 interface LearningRequestCardProps {
   request: LearningRequestView;
@@ -37,10 +41,8 @@ export function LearningRequestCard({
   const peer = request.direction === 'INCOMING' ? request.sender : request.recipient;
   const isBusy = busyId === request.id;
 
-  const canAcceptOrReject =
-    request.direction === 'INCOMING' && request.status === 'PENDING';
-  const canCancelPending =
-    request.direction === 'OUTGOING' && request.status === 'PENDING';
+  const canAcceptOrReject = request.direction === 'INCOMING' && request.status === 'PENDING';
+  const canCancelPending = request.direction === 'OUTGOING' && request.status === 'PENDING';
   const canCancelAccepted = request.status === 'ACCEPTED';
   const canStart = Boolean(onStart && request.status === 'ACCEPTED');
   const myConfirmed =
@@ -58,46 +60,50 @@ export function LearningRequestCard({
   });
 
   return (
-    <Card className="flex h-full flex-col hover:border-indigo-200">
-      <CardHeader className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <LearningRequestTypeBadge type={request.requestType} />
+    <Card className="flex h-full flex-col">
+      <CardHeader className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+            <span>{REQUEST_TYPE_LABELS[request.requestType]}</span>
+            <MetaDot />
+            <span>{request.direction === 'INCOMING' ? 'Incoming' : 'Outgoing'}</span>
+            <MetaDot />
+            <span>
+              {request.myRole === 'PROVIDER' ? "You're the teacher" : "You're the learner"}
+            </span>
+            <MetaDot />
+            <span className="tabular-nums">{createdLabel}</span>
+          </p>
+          <div className="shrink-0">
             <LearningRequestStatusBadge status={request.status} />
-            <Badge variant="slate">
-              {request.direction === 'INCOMING' ? 'Incoming' : 'Outgoing'}
-            </Badge>
-            <Badge variant={request.myRole === 'PROVIDER' ? 'emerald' : 'indigo'}>
-              Role: {request.myRole === 'PROVIDER' ? 'Provider' : 'Learner'}
-            </Badge>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-            <Calendar className="h-3.5 w-3.5" />
-            {createdLabel}
-          </span>
         </div>
 
-        <div className="flex items-center gap-3 pt-1">
+        <div className="flex items-center gap-3">
           <UserAvatar fullName={peer.fullName} avatarUrl={peer.avatarUrl} size="md" />
           <div className="min-w-0 flex-1">
-            <Link
-              to={`/users/${peer.id}`}
-              className="truncate text-base font-bold text-slate-900 hover:text-indigo-700"
-            >
-              {peer.fullName}
-            </Link>
-            <p className="truncate text-xs font-medium text-indigo-700">{request.skill.title}</p>
+            <p className="truncate text-base font-medium text-ink-strong">
+              <Link
+                to={`/users/${peer.id}`}
+                className="rounded-sm transition-colors duration-150 ease-out-soft hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+              >
+                {peer.fullName}
+              </Link>
+            </p>
+            <p className="truncate text-sm text-ink-soft">{request.skill.title}</p>
           </div>
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 space-y-3">
-        <p className="line-clamp-2 text-sm leading-relaxed text-slate-600">{request.message}</p>
+      <CardContent className="flex-1 space-y-4">
+        <p className="line-clamp-2 text-sm leading-relaxed text-ink-soft">{request.message}</p>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-            <Coins className="h-3.5 w-3.5 text-indigo-600" />
-            {request.creditCost} Credits
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-sm text-ink-strong">
+            <Coins aria-hidden="true" className="h-4 w-4 stroke-[1.5] text-ink-faint" />
+            <span className="tabular-nums">
+              {request.creditCost} {request.creditCost === 1 ? 'credit' : 'credits'}
+            </span>
           </span>
           <CreditReservationBadge status={request.creditStatus} />
         </div>
@@ -111,11 +117,11 @@ export function LearningRequestCard({
         </div>
       )}
 
-      <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-        <Button asChild variant="soft" size="sm">
+      <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-strong/8 pt-4">
+        <Button asChild variant="ghost" size="sm" className="-ml-3.5">
           <Link to={`/dashboard/learning-requests/${request.id}`}>
-            View Details
-            <ArrowRight className="h-3.5 w-3.5" />
+            View details
+            <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
           </Link>
         </Button>
 
@@ -129,9 +135,9 @@ export function LearningRequestCard({
                 onClick={() => onAccept(request.id)}
               >
                 {isBusy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Check className="h-3.5 w-3.5" />
+                  <Check aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                 )}
                 Accept
               </Button>
@@ -142,25 +148,20 @@ export function LearningRequestCard({
                 disabled={isBusy}
                 onClick={() => onReject(request.id)}
               >
-                <X className="h-3.5 w-3.5" />
-                Reject
+                <X aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                Decline
               </Button>
             </>
           )}
 
           {canStart && onStart && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={isBusy}
-              onClick={() => onStart(request.id)}
-            >
+            <Button type="button" size="sm" disabled={isBusy} onClick={() => onStart(request.id)}>
               {isBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
               ) : (
-                <Play className="h-3.5 w-3.5" />
+                <Play aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               )}
-              Start Learning
+              Start learning
             </Button>
           )}
 
@@ -172,11 +173,11 @@ export function LearningRequestCard({
               onClick={() => onConfirmCompletion(request.id)}
             >
               {isBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
               ) : (
-                <CheckCircle2 className="h-3.5 w-3.5" />
+                <CheckCircle2 aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
               )}
-              Confirm Completion
+              Confirm completion
             </Button>
           )}
 
@@ -188,7 +189,11 @@ export function LearningRequestCard({
               disabled={isBusy}
               onClick={() => onCancel(request.id)}
             >
-              {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
+              {isBusy ? (
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              ) : (
+                <X aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+              )}
               Cancel
             </Button>
           )}
@@ -197,4 +202,3 @@ export function LearningRequestCard({
     </Card>
   );
 }
-
