@@ -1,17 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Briefcase, Calendar, ExternalLink, Loader2, Mail, MapPin, Pencil, Save, X } from 'lucide-react';
+import { Loader2, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { PageHeader } from '@/components/dashboard/PageHeader';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { UserAvatar } from '@/components/shared/UserAvatar';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Textarea } from '@/components/ui/Textarea';
 import { useMyProfileQuery, useUpdateProfileMutation } from '@/features/auth/useAuth';
 import { extractApiErrorMessage } from '@/lib/apiClient';
+import { cn } from '@/lib/utils';
 
 const profileSchema = z.object({
   fullName: z
@@ -33,6 +38,10 @@ const profileSchema = z.object({
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
+
+const PAGE_DESCRIPTION = 'How you appear to other members';
+
+const FIELD_ERROR = 'text-xs font-medium text-rose-600';
 
 export function ProfilePage() {
   const { data: user, isLoading } = useMyProfileQuery();
@@ -57,8 +66,10 @@ export function ProfilePage() {
 
   if (isLoading || !user) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+      <div className="space-y-6">
+        <PageHeader title="Profile" description={PAGE_DESCRIPTION} />
+        <Skeleton className="h-32 w-full rounded-2xl" />
+        <Skeleton className="h-56 w-full rounded-2xl" />
       </div>
     );
   }
@@ -78,10 +89,12 @@ export function ProfilePage() {
         avatarUrl: values.avatarUrl.trim() || null,
         bio: values.bio.trim() || null,
       });
-      toast.success('Your profile has been updated.');
+      toast.success('Profile updated');
       setIsEditing(false);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to update profile.'));
+      toast.error('Could not update your profile', {
+        description: extractApiErrorMessage(error),
+      });
     }
   }
 
@@ -98,185 +111,148 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">My Profile</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            View and update your public member information stored in PostgreSQL.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button asChild variant="outline" size="sm">
-            <Link to={`/users/${user.id}`}>
-              Public Profile
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
-          </Button>
-          {!isEditing && (
-            <Button size="sm" onClick={() => setIsEditing(true)}>
-              <Pencil className="h-3.5 w-3.5" />
-              Edit Profile
+      <PageHeader
+        title="Profile"
+        description={PAGE_DESCRIPTION}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link to={`/users/${user.id}`}>View public profile</Link>
             </Button>
-          )}
-        </div>
-      </div>
+            {!isEditing && (
+              <Button onClick={() => setIsEditing(true)}>
+                <Pencil aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+                Edit profile
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <Card>
-        <CardHeader className="flex flex-col gap-5 border-b border-slate-100 pb-6 sm:flex-row sm:items-center">
+        <CardContent className="flex flex-col gap-5 pt-6 sm:flex-row sm:items-center">
           <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="xl" />
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-slate-900">{user.fullName}</h2>
-              <Badge variant="indigo">{user.role}</Badge>
-            </div>
-            <p className="flex items-center gap-1.5 text-sm text-slate-600">
-              <Mail className="h-4 w-4 text-slate-400" />
-              {user.email}
-            </p>
-            <p className="flex items-center gap-1.5 text-xs text-slate-500">
-              <Calendar className="h-3.5 w-3.5 text-slate-400" />
-              Member since {memberSince}
+          <div className="min-w-0 space-y-1">
+            <CardTitle className="text-lg">{user.fullName}</CardTitle>
+            <p className="truncate text-sm text-ink-soft">{user.email}</p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint">
+              <span>{user.role === 'ADMIN' ? 'Admin' : 'Member'}</span>
+              <MetaDot />
+              <span>Joined {memberSince}</span>
             </p>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Profile details</CardTitle>
+          <CardDescription>Shown on your public profile</CardDescription>
         </CardHeader>
 
-        <CardContent className="pt-6">
+        <CardContent>
           {!isEditing ? (
-            <div className="grid gap-6 sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Occupation / Role
-                </p>
-                <p className="mt-1.5 flex items-center gap-2 text-sm font-medium text-slate-900">
-                  <Briefcase className="h-4 w-4 text-indigo-600" />
-                  {user.occupation || 'Not specified yet'}
-                </p>
+                <dt className="text-xs text-ink-faint">Occupation</dt>
+                <dd
+                  className={cn(
+                    'mt-1 text-sm',
+                    user.occupation ? 'text-ink-strong' : 'text-ink-faint'
+                  )}
+                >
+                  {user.occupation || 'Not added yet'}
+                </dd>
               </div>
 
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Location / Timezone
-                </p>
-                <p className="mt-1.5 flex items-center gap-2 text-sm font-medium text-slate-900">
-                  <MapPin className="h-4 w-4 text-indigo-600" />
-                  {user.location || 'Not specified yet'}
-                </p>
+                <dt className="text-xs text-ink-faint">Location</dt>
+                <dd
+                  className={cn(
+                    'mt-1 text-sm',
+                    user.location ? 'text-ink-strong' : 'text-ink-faint'
+                  )}
+                >
+                  {user.location || 'Not added yet'}
+                </dd>
               </div>
 
               <div className="sm:col-span-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Bio</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-                  {user.bio || 'Add a short introduction about your skills and learning goals.'}
-                </p>
+                <dt className="text-xs text-ink-faint">Bio</dt>
+                <dd
+                  className={cn(
+                    'mt-1 text-sm leading-relaxed',
+                    user.bio ? 'text-ink-soft' : 'text-ink-faint'
+                  )}
+                >
+                  {user.bio || 'Add a short intro about what you teach and what you want to learn'}
+                </dd>
               </div>
-            </div>
+            </dl>
           ) : (
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
               <div className="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="profile-fullname"
-                    className="block text-sm font-semibold text-slate-800"
-                  >
-                    Full Name
-                  </label>
-                  <Input
-                    id="profile-fullname"
-                    className="mt-1.5"
-                    {...register('fullName')}
-                  />
-                  {errors.fullName && (
-                    <p className="mt-1 text-xs text-rose-600">{errors.fullName.message}</p>
-                  )}
+                <div className="space-y-1.5">
+                  <Label htmlFor="profile-fullname">Full name</Label>
+                  <Input id="profile-fullname" {...register('fullName')} />
+                  {errors.fullName && <p className={FIELD_ERROR}>{errors.fullName.message}</p>}
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="profile-occupation"
-                    className="block text-sm font-semibold text-slate-800"
-                  >
-                    Occupation
-                  </label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="profile-occupation">Occupation</Label>
                   <Input
                     id="profile-occupation"
-                    placeholder="e.g., Computer Science Student"
-                    className="mt-1.5"
+                    placeholder="e.g., Computer science student"
                     {...register('occupation')}
                   />
-                  {errors.occupation && (
-                    <p className="mt-1 text-xs text-rose-600">{errors.occupation.message}</p>
-                  )}
+                  {errors.occupation && <p className={FIELD_ERROR}>{errors.occupation.message}</p>}
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="profile-location"
-                    className="block text-sm font-semibold text-slate-800"
-                  >
-                    Location / Timezone
-                  </label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="profile-location">Location or time zone</Label>
                   <Input
                     id="profile-location"
                     placeholder="e.g., Dhaka / UTC+6"
-                    className="mt-1.5"
                     {...register('location')}
                   />
-                  {errors.location && (
-                    <p className="mt-1 text-xs text-rose-600">{errors.location.message}</p>
-                  )}
+                  {errors.location && <p className={FIELD_ERROR}>{errors.location.message}</p>}
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="profile-avatar"
-                    className="block text-sm font-semibold text-slate-800"
-                  >
-                    Avatar URL (Optional)
-                  </label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="profile-avatar">Avatar URL (optional)</Label>
                   <Input
                     id="profile-avatar"
                     type="url"
                     placeholder="https://example.com/avatar.png"
-                    className="mt-1.5"
                     {...register('avatarUrl')}
                   />
-                  {errors.avatarUrl && (
-                    <p className="mt-1 text-xs text-rose-600">{errors.avatarUrl.message}</p>
-                  )}
+                  {errors.avatarUrl && <p className={FIELD_ERROR}>{errors.avatarUrl.message}</p>}
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="profile-bio" className="block text-sm font-semibold text-slate-800">
-                  Bio
-                </label>
-                <textarea
+              <div className="space-y-1.5">
+                <Label htmlFor="profile-bio">Bio</Label>
+                <Textarea
                   id="profile-bio"
                   rows={4}
-                  placeholder="Tell peers what you enjoy teaching and what you are eager to learn..."
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:border-indigo-600"
+                  placeholder="What you enjoy teaching and what you want to learn"
                   {...register('bio')}
                 />
-                {errors.bio && <p className="mt-1 text-xs text-rose-600">{errors.bio.message}</p>}
+                {errors.bio && <p className={FIELD_ERROR}>{errors.bio.message}</p>}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <Button type="submit" disabled={updateProfileMutation.isPending}>
                   {updateProfileMutation.isPending ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Saving...
+                      <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                      Saving…
                     </>
                   ) : (
-                    <>
-                      <Save className="h-4 w-4" />
-                      Save Changes
-                    </>
+                    'Save changes'
                   )}
                 </Button>
                 <Button type="button" variant="outline" onClick={handleCancelEdit}>
-                  <X className="h-4 w-4" />
                   Cancel
                 </Button>
               </div>
