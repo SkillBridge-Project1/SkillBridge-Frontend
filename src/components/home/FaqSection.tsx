@@ -20,17 +20,9 @@ export function FaqSection() {
 
         <Accordion type="single" collapsible className="lg:col-span-7 lg:col-start-6">
           {FAQ_ITEMS.map((item) => (
-            <AccordionItem
-              key={item.id}
-              value={item.id}
-              className="rounded-none border-0 border-b border-ink-strong/10 bg-transparent px-0 data-[state=open]:border-ink-strong/10 data-[state=open]:bg-transparent"
-            >
-              <AccordionTrigger className="py-5 font-medium text-ink-strong hover:text-indigo-700 [&>svg]:h-[18px] [&>svg]:w-[18px] [&>svg]:stroke-[1.5] [&>svg]:text-ink-faint">
-                {item.question}
-              </AccordionTrigger>
-              <AccordionContent className="max-w-2xl text-[15px] text-ink-soft">
-                {item.answer}
-              </AccordionContent>
+            <AccordionItem key={item.id} value={item.id}>
+              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionContent className="max-w-2xl">{item.answer}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>

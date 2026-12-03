@@ -31,7 +31,7 @@ export function UserAvatar({
         alt={fullName}
         onError={() => setImgFailed(true)}
         className={cn(
-          'shrink-0 rounded-full border border-slate-200 bg-slate-100 object-cover',
+          'shrink-0 rounded-full border border-ink-strong/8 bg-paper-raised object-cover',
           SIZE_CLASSES[size],
           className
         )}
@@ -44,7 +44,7 @@ export function UserAvatar({
     <div
       aria-label={fullName}
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700',
+        'flex shrink-0 items-center justify-center rounded-full bg-paper-raised font-medium text-ink-soft',
         SIZE_CLASSES[size],
         className
       )}

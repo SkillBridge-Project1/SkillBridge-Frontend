@@ -12,7 +12,7 @@ export const AccordionItem = React.forwardRef<
   <AccordionPrimitive.Item
     ref={ref}
     className={cn(
-      'rounded-xl border border-slate-200 bg-white px-5 transition-colors data-[state=open]:border-indigo-200 data-[state=open]:bg-indigo-50/25',
+      'border-b border-ink-strong/10',
       className
     )}
     {...props}
@@ -28,13 +28,13 @@ export const AccordionTrigger = React.forwardRef<
     <AccordionPrimitive.Trigger
       ref={ref}
       className={cn(
-        'flex flex-1 items-center justify-between gap-4 py-4.5 text-left text-base font-semibold text-slate-900 transition-colors hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded-md cursor-pointer [&[data-state=open]>svg]:rotate-180',
+        'flex flex-1 cursor-pointer items-center justify-between gap-4 rounded-md py-5 text-left text-base font-medium text-ink-strong transition-colors duration-150 ease-out-soft hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 [&[data-state=open]>svg]:rotate-180',
         className
       )}
       {...props}
     >
       {children}
-      <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform duration-200" />
+      <ChevronDown className="h-[18px] w-[18px] shrink-0 stroke-[1.5] text-ink-faint transition-transform duration-200 ease-out-soft" />
     </AccordionPrimitive.Trigger>
   </AccordionPrimitive.Header>
 ));
@@ -46,10 +46,10 @@ export const AccordionContent = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <AccordionPrimitive.Content
     ref={ref}
-    className={cn('overflow-hidden text-sm leading-relaxed text-slate-600', className)}
+    className={cn('overflow-hidden text-[15px] leading-relaxed text-ink-soft', className)}
     {...props}
   >
-    <div className="pb-4.5 pt-0.5">{children}</div>
+    <div className="pb-5 pt-0.5">{children}</div>
   </AccordionPrimitive.Content>
 ));
 AccordionContent.displayName = 'AccordionContent';

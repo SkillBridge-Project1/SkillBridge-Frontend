@@ -19,7 +19,7 @@ export function CtaSection() {
         </div>
 
         <div className="mt-8 flex flex-wrap gap-3 lg:mt-0 lg:shrink-0">
-          <Button asChild className="h-12 px-5 font-medium transition-colors ease-out-soft">
+          <Button asChild className="h-12 px-5">
             <Link to={user ? '/dashboard' : '/register'}>
               {user ? 'Open my dashboard' : 'Get started'}
             </Link>
@@ -27,7 +27,7 @@ export function CtaSection() {
           <Button
             asChild
             variant="outline"
-            className="h-12 border-ink-strong/12 bg-paper-card px-5 font-medium text-ink-strong transition-colors ease-out-soft hover:border-ink-strong/20 hover:bg-paper"
+            className="h-12 px-5"
           >
             <Link to="/explore-skills">Explore skills</Link>
           </Button>
