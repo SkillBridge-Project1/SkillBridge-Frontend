@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ActivityTimeline } from '@/components/dashboard/ActivityTimeline';
+import { PageHeader } from '@/components/dashboard/PageHeader';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { ErrorState } from '@/components/shared/QueryState';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -12,8 +14,8 @@ import { cn } from '@/lib/utils';
 import type { DashboardActivityCategory, DashboardActivityItem } from '@/types/dashboard.types';
 
 const CATEGORY_TABS: Array<{ id: DashboardActivityCategory; label: string }> = [
-  { id: 'all', label: 'All Activity' },
-  { id: 'LEARNING_REQUESTS', label: 'Learning & Teaching' },
+  { id: 'all', label: 'All' },
+  { id: 'LEARNING_REQUESTS', label: 'Learning requests' },
   { id: 'CREDITS', label: 'Credits' },
   { id: 'MATCHES', label: 'Matches' },
   { id: 'SKILLS', label: 'Skills' },
@@ -65,132 +67,114 @@ export function ActivityPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-          Personal Activity Timeline
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Chronological audit of your account registration, posted skills, matches, learning
-          arrangements, and credit events.
-        </p>
-      </div>
+      <PageHeader
+        title="Activity"
+        description="A history of your account, skills, matches, requests and credits"
+      />
 
       {/* Filters */}
-      <Card>
-        <CardContent className="space-y-4 pt-6">
-          <div className="flex flex-wrap gap-2">
-            {CATEGORY_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setCategory(tab.id);
-                  setPage(1);
-                }}
-                className={cn(
-                  'rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
-                  category === tab.id
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
+      <div className="space-y-4">
+        <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-ink-strong/10 bg-paper-card p-0.5">
+          {CATEGORY_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={category === tab.id}
+              onClick={() => {
+                setCategory(tab.id);
+                setPage(1);
+              }}
+              className={cn(
+                'shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors duration-150 ease-out-soft',
+                category === tab.id
+                  ? 'bg-paper-raised font-medium text-ink-strong'
+                  : 'text-ink-soft hover:text-ink-strong'
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full sm:w-44">
+            <label htmlFor="activity-start-date" className="mb-1.5 block text-xs text-ink-faint">
+              Start date
+            </label>
+            <Input
+              id="activity-start-date"
+              type="date"
+              value={startDate}
+              onChange={(e) => {
+                setStartDate(e.target.value);
+                setPage(1);
+              }}
+            />
           </div>
-
-          <div className="grid gap-3 md:grid-cols-4">
-            <div>
-              <label
-                htmlFor="activity-start-date"
-                className="mb-1 block text-xs font-semibold text-slate-600"
-              >
-                From Date
-              </label>
-              <Input
-                id="activity-start-date"
-                type="date"
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="activity-end-date"
-                className="mb-1 block text-xs font-semibold text-slate-600"
-              >
-                To Date
-              </label>
-              <Input
-                id="activity-end-date"
-                type="date"
-                value={endDate}
-                onChange={(e) => {
-                  setEndDate(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="activity-sort-order"
-                className="mb-1 block text-xs font-semibold text-slate-600"
-              >
-                Chronological Order
-              </label>
-              <Select
-                id="activity-sort-order"
-                value={sortOrder}
-                onChange={(e) => {
-                  setSortOrder(e.target.value as 'asc' | 'desc');
-                  setPage(1);
-                }}
-              >
-                <option value="desc">Newest First</option>
-                <option value="asc">Oldest First</option>
-              </Select>
-            </div>
-            <div className="flex items-end">
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  setCategory('all');
-                  setStartDate('');
-                  setEndDate('');
-                  setSortOrder('desc');
-                  setPage(1);
-                }}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Reset
-              </Button>
-            </div>
+          <div className="w-full sm:w-44">
+            <label htmlFor="activity-end-date" className="mb-1.5 block text-xs text-ink-faint">
+              End date
+            </label>
+            <Input
+              id="activity-end-date"
+              type="date"
+              value={endDate}
+              onChange={(e) => {
+                setEndDate(e.target.value);
+                setPage(1);
+              }}
+            />
           </div>
+          <div className="w-full sm:w-44">
+            <label htmlFor="activity-sort-order" className="mb-1.5 block text-xs text-ink-faint">
+              Sort by
+            </label>
+            <Select
+              id="activity-sort-order"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as 'asc' | 'desc');
+                setPage(1);
+              }}
+            >
+              <option value="desc">Newest first</option>
+              <option value="asc">Oldest first</option>
+            </Select>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setCategory('all');
+              setStartDate('');
+              setEndDate('');
+              setSortOrder('desc');
+              setPage(1);
+            }}
+          >
+            <RotateCcw aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+            Reset filters
+          </Button>
+        </div>
 
-          {isDateInvalid && (
-            <p className="text-xs font-medium text-rose-600">
-              From Date must be before or equal to To Date.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+        {isDateInvalid && (
+          <p className="text-xs font-medium text-rose-600">
+            The start date must be on or before the end date
+          </p>
+        )}
+      </div>
 
-      {/* Timeline Content */}
+      {/* Timeline */}
       {activityQuery.isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3, 4].map((idx) => (
-            <Skeleton key={idx} className="h-20 rounded-xl" />
+            <Skeleton key={idx} className="h-20 rounded-2xl" />
           ))}
         </div>
       ) : activityQuery.isError ? (
         <ErrorState
-          title="Unable to load activity timeline"
-          message="Could not retrieve your personal activity feed."
+          title="Could not load your activity"
+          message="Check your connection and try again"
           onRetry={() => void activityQuery.refetch()}
         />
       ) : groupedByDay.length === 0 ? (
@@ -198,19 +182,28 @@ export function ActivityPage() {
       ) : (
         <div className="space-y-6">
           {groupedByDay.map((group) => (
-            <section key={group.dayLabel} className="space-y-2.5">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <section key={group.dayLabel} className="space-y-3">
+              <h2 className="text-base font-medium tabular-nums text-ink-strong">
                 {group.dayLabel}
               </h2>
-              <ActivityTimeline items={group.events} showExactTimestamps />
+              <Card>
+                <CardContent className="py-5">
+                  <ActivityTimeline items={group.events} showExactTimestamps />
+                </CardContent>
+              </Card>
             </section>
           ))}
 
           {meta && meta.totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-3.5">
-              <p className="text-xs text-slate-600">
-                Page <strong>{meta.page}</strong> of <strong>{meta.totalPages}</strong> (
-                {meta.total} events)
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="flex flex-wrap items-center gap-x-2 text-sm tabular-nums text-ink-soft">
+                <span>
+                  Page {meta.page} of {meta.totalPages}
+                </span>
+                <MetaDot />
+                <span>
+                  {meta.total} {meta.total === 1 ? 'event' : 'events'}
+                </span>
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -219,7 +212,7 @@ export function ActivityPage() {
                   disabled={!meta.hasPrevPage}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                   Previous
                 </Button>
                 <Button
@@ -229,7 +222,7 @@ export function ActivityPage() {
                   onClick={() => setPage((p) => p + 1)}
                 >
                   Next
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                 </Button>
               </div>
             </div>

@@ -1,11 +1,16 @@
 import { Compass, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Badge } from '@/components/ui/Badge';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { Button } from '@/components/ui/Button';
 import type { DashboardOverview } from '@/types/dashboard.types';
+import { PageHeader } from './PageHeader';
 
 interface DashboardWelcomeProps {
   overview: DashboardOverview;
+}
+
+function countLabel(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 export function DashboardWelcome({ overview }: DashboardWelcomeProps) {
@@ -13,39 +18,40 @@ export function DashboardWelcome({ overview }: DashboardWelcomeProps) {
 
   const summaryLine =
     skills.totalSkills === 0
-      ? 'Post your first shared or needed skill to unlock reciprocal peer matches and personalized recommendations.'
-      : `You currently have ${skills.activeSkills} active skill${skills.activeSkills === 1 ? '' : 's'}, ${matches.activeMatches} active match${matches.activeMatches === 1 ? '' : 'es'}, ${learning.activeArrangements} active learning/teaching arrangement${learning.activeArrangements === 1 ? '' : 's'}, and ${credits.availableCredits} available credits.`;
+      ? 'Add a skill you can teach or want to learn to start getting matches'
+      : `You have ${countLabel(skills.activeSkills, 'active skill')}, ${countLabel(matches.activeMatches, 'active match', 'active matches')}, ${countLabel(learning.activeArrangements, 'active request')} and ${countLabel(credits.availableCredits, 'credit')} available`;
 
   return (
-    <div className="rounded-3xl border border-indigo-200/80 bg-white p-6 shadow-xs sm:p-7">
-      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="indigo">{user.role} ACCOUNT</Badge>
-            <Badge variant="emerald">Active</Badge>
-            {user.occupation && <Badge variant="slate">{user.occupation}</Badge>}
-          </div>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Welcome, {user.fullName}
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-slate-600">{summaryLine}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <Button asChild size="md">
+    <PageHeader
+      meta={
+        <>
+          <span>{user.role === 'ADMIN' ? 'Admin account' : 'Member account'}</span>
+          {user.occupation && (
+            <>
+              <MetaDot />
+              <span>{user.occupation}</span>
+            </>
+          )}
+        </>
+      }
+      title={`Welcome, ${user.fullName}`}
+      description={summaryLine}
+      actions={
+        <>
+          <Button asChild>
             <Link to="/dashboard/my-skills/create">
-              <Plus className="h-4 w-4" />
-              Add New Skill
+              <Plus aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+              Add a skill
             </Link>
           </Button>
-          <Button asChild variant="outline" size="md">
+          <Button asChild variant="outline">
             <Link to="/explore-skills">
-              <Compass className="h-4 w-4" />
-              Explore Skills
+              <Compass aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+              Explore skills
             </Link>
           </Button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

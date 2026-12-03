@@ -1,15 +1,22 @@
-import { ArrowDownRight, ArrowUpRight, CheckCircle2, Coins, GraduationCap, Presentation, RotateCcw } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Coins,
+  GraduationCap,
+  Presentation,
+  RotateCcw,
+} from 'lucide-react';
 import { useState } from 'react';
 import { CreditActivityChart } from '@/components/dashboard/CreditActivityChart';
 import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
 import { LearningActivityChart } from '@/components/dashboard/LearningActivityChart';
+import { PageHeader } from '@/components/dashboard/PageHeader';
 import { RequestStatusChart } from '@/components/dashboard/RequestStatusChart';
 import { SkillCategoryChart } from '@/components/dashboard/SkillCategoryChart';
 import { TeachingActivityChart } from '@/components/dashboard/TeachingActivityChart';
 import { ErrorState } from '@/components/shared/QueryState';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { useDashboardAnalyticsQuery } from '@/features/dashboard/useDashboardQuery';
 import { cn } from '@/lib/utils';
@@ -21,6 +28,10 @@ const RANGE_OPTIONS: Array<{ id: DashboardAnalyticsRange; label: string }> = [
   { id: '90d', label: 'Last 90 days' },
   { id: 'custom', label: 'Custom range' },
 ];
+
+function countLabel(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
 
 export function AnalyticsPage() {
   const [range, setRange] = useState<DashboardAnalyticsRange>('30d');
@@ -48,159 +59,142 @@ export function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Personal Analytics
-            </h1>
-            <Badge variant="indigo">UTC Aggregation</Badge>
-          </div>
-          <p className="mt-1 text-sm text-slate-600">
-            Track your real learning completions, teaching rewards, settled credits, and skill
-            category balance. Temporary holds and releases are never inflated into spend/earn metrics.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Analytics"
+        description="Your learning, teaching, credits and skills over the period you pick"
+      />
 
-      {/* Date Range Controls */}
-      <Card>
-        <CardContent className="space-y-4 pt-5 pb-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              {RANGE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setRange(opt.id)}
-                  className={cn(
-                    'rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
-                    range === opt.id
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-
-            {range !== '30d' && (
-              <Button
+      {/* Date range */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-ink-strong/10 bg-paper-card p-0.5">
+            {RANGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
                 type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setRange('30d');
-                  setStartDate('');
-                  setEndDate('');
-                }}
+                aria-pressed={range === opt.id}
+                onClick={() => setRange(opt.id)}
+                className={cn(
+                  'shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors duration-150 ease-out-soft',
+                  range === opt.id
+                    ? 'bg-paper-raised font-medium text-ink-strong'
+                    : 'text-ink-soft hover:text-ink-strong'
+                )}
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset Range
-              </Button>
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {range !== '30d' && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setRange('30d');
+                setStartDate('');
+                setEndDate('');
+              }}
+            >
+              <RotateCcw aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+              Reset to last 30 days
+            </Button>
+          )}
+        </div>
+
+        {range === 'custom' && (
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-full sm:w-44">
+              <label htmlFor="analytics-start-date" className="mb-1.5 block text-xs text-ink-faint">
+                Start date (UTC)
+              </label>
+              <Input
+                id="analytics-start-date"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+            </div>
+            <div className="w-full sm:w-44">
+              <label htmlFor="analytics-end-date" className="mb-1.5 block text-xs text-ink-faint">
+                End date (UTC)
+              </label>
+              <Input
+                id="analytics-end-date"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
+            </div>
+            {isCustomInvalid && (
+              <p className="w-full text-xs font-medium text-rose-600">
+                The start date must be on or before the end date
+              </p>
             )}
           </div>
-
-          {range === 'custom' && (
-            <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:max-w-lg">
-              <div>
-                <label
-                  htmlFor="analytics-start-date"
-                  className="mb-1 block text-xs font-semibold text-slate-600"
-                >
-                  Start Date (UTC)
-                </label>
-                <Input
-                  id="analytics-start-date"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="analytics-end-date"
-                  className="mb-1 block text-xs font-semibold text-slate-600"
-                >
-                  End Date (UTC)
-                </label>
-                <Input
-                  id="analytics-end-date"
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-              </div>
-              {isCustomInvalid && (
-                <p className="text-xs font-medium text-rose-600 sm:col-span-2">
-                  Start date must be before or equal to end date.
-                </p>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        )}
+      </div>
 
       {analyticsQuery.isError ? (
         <ErrorState
-          title="Unable to load personal analytics"
-          message="Check your date range and try again."
+          title="Could not load your analytics"
+          message="Check the date range and try again"
           onRetry={() => void analyticsQuery.refetch()}
         />
       ) : (
         <>
-          {/* Summary KPI Row */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Summary */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <DashboardStatCard
-              label="Completed Learning"
+              label="Completed learning"
               value={analytics?.summary.completedLearningCount ?? 0}
-              hint={`${analytics?.summary.requestsSentCount ?? 0} requests sent`}
+              hint={`${countLabel(analytics?.summary.requestsSentCount ?? 0, 'request')} sent`}
               icon={GraduationCap}
               isLoading={analyticsQuery.isLoading}
             />
             <DashboardStatCard
-              label="Completed Teaching"
+              label="Completed teaching"
               value={analytics?.summary.completedTeachingCount ?? 0}
-              hint={`${analytics?.summary.requestsReceivedCount ?? 0} requests received`}
+              hint={`${countLabel(analytics?.summary.requestsReceivedCount ?? 0, 'request')} received`}
               icon={Presentation}
               isLoading={analyticsQuery.isLoading}
             />
             <DashboardStatCard
-              label="Credits Earned"
+              label="Credits earned"
               value={analytics?.summary.creditsEarned ?? 0}
-              hint="Settled from completed teaching"
+              hint="From completed teaching"
               icon={ArrowUpRight}
               isLoading={analyticsQuery.isLoading}
             />
             <DashboardStatCard
-              label="Credits Spent"
+              label="Credits spent"
               value={analytics?.summary.creditsSpent ?? 0}
-              hint={`${analytics?.summary.creditsCurrentlyReserved ?? 0} currently reserved`}
+              hint={`${analytics?.summary.creditsCurrentlyReserved ?? 0} on hold now`}
               icon={ArrowDownRight}
               isLoading={analyticsQuery.isLoading}
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DashboardStatCard
-              label="Requests In Selected Period"
+              label="Requests in this period"
               value={analytics?.summary.totalRequestsInRange ?? 0}
-              hint={`Date window: ${rangeLabel} (UTC)`}
+              hint={`${rangeLabel} (UTC)`}
               icon={CheckCircle2}
               isLoading={analyticsQuery.isLoading}
             />
             <DashboardStatCard
-              label="Welcome Bonus Credits (Range)"
+              label="Welcome bonus credits"
               value={analytics?.summary.welcomeBonusEarned ?? 0}
-              hint="Account onboarding credit allocation"
+              hint="Counted if you joined in this period"
               icon={Coins}
               isLoading={analyticsQuery.isLoading}
             />
           </div>
 
-          {/* Primary Trend Charts */}
-          <div className="grid gap-6 xl:grid-cols-2">
+          {/* Trends */}
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <LearningActivityChart
               data={analytics?.activityTrend ?? []}
               isLoading={analyticsQuery.isLoading}
@@ -217,9 +211,9 @@ export function AnalyticsPage() {
             />
           </div>
 
-          {/* Detailed Breakdown Charts */}
-          <div className="grid gap-6 xl:grid-cols-3">
-            <div className="xl:col-span-1">
+          {/* Breakdowns */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 2xl:grid-cols-3">
+            <div>
               <RequestStatusChart
                 data={analytics?.requestStatusDistribution ?? []}
                 isLoading={analyticsQuery.isLoading}
@@ -227,7 +221,7 @@ export function AnalyticsPage() {
                 onRetry={() => void analyticsQuery.refetch()}
               />
             </div>
-            <div className="xl:col-span-1">
+            <div>
               <SkillCategoryChart
                 data={analytics?.skillCategoryDistribution ?? []}
                 isLoading={analyticsQuery.isLoading}
@@ -235,7 +229,7 @@ export function AnalyticsPage() {
                 onRetry={() => void analyticsQuery.refetch()}
               />
             </div>
-            <div className="xl:col-span-1">
+            <div className="lg:col-span-2 2xl:col-span-1">
               <TeachingActivityChart
                 data={analytics?.activityTrend ?? []}
                 isLoading={analyticsQuery.isLoading}

@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { MetaDot } from '@/components/shared/MetaDot';
+import { cn } from '@/lib/utils';
 import type { ActivityTrendPoint } from '@/types/dashboard.types';
 import { ChartCardFrame } from './ChartCardFrame';
-import { compactSeries } from './chartUtils';
+import { columnPath, compactSeries } from './chartUtils';
 
 interface LearningActivityChartProps {
   data: ActivityTrendPoint[];
@@ -37,7 +39,11 @@ export function LearningActivityChart({
   );
 
   const hasActivity = series.some(
-    (p) => p.completedLearning > 0 || p.completedTeaching > 0 || p.requestsSent > 0 || p.requestsReceived > 0
+    (p) =>
+      p.completedLearning > 0 ||
+      p.completedTeaching > 0 ||
+      p.requestsSent > 0 ||
+      p.requestsReceived > 0
   );
 
   const maxValue = Math.max(
@@ -54,39 +60,47 @@ export function LearningActivityChart({
 
   return (
     <ChartCardFrame
-      title="Learning & Teaching Completions"
-      subtitle={rangeLabel ? `Verified dual-confirmed completions (${rangeLabel}, UTC)` : 'Verified dual-confirmed completions (UTC)'}
+      title="Completed learning and teaching"
+      subtitle={
+        rangeLabel
+          ? `Requests both people confirmed · ${rangeLabel} (UTC)`
+          : 'Requests both people confirmed (UTC)'
+      }
       isLoading={isLoading}
       isError={isError}
       onRetry={onRetry}
       isEmpty={!hasActivity}
-      emptyTitle="No learning or teaching completions yet"
-      emptyDescription="Complete a learning request via dual confirmation to track your progress over time."
+      emptyTitle="No completed learning or teaching yet"
+      emptyDescription="Requests show up here once both people confirm they are done"
       headerRight={
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-faint">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-xs bg-indigo-600" />
-            Learning Completed
+            <span aria-hidden="true" className="h-2 w-2 rounded-sm bg-indigo-600" />
+            Learning
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-xs bg-violet-500" />
-            Teaching Completed
+            <span aria-hidden="true" className="h-2 w-2 rounded-sm bg-indigo-300" />
+            Teaching
           </span>
         </div>
       }
     >
       <div className="space-y-2">
-        <div className="min-h-6 text-xs text-slate-600">
+        <div className="min-h-6 text-xs text-ink-faint">
           {hovered ? (
-            <span className="inline-flex flex-wrap items-center gap-3 rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-800">
-              <strong>{hovered.label}:</strong>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums text-ink-soft">
+              <span className="font-medium text-ink-strong">{hovered.label}</span>
+              <MetaDot />
               <span>{hovered.completedLearning} learning</span>
+              <MetaDot />
               <span>{hovered.completedTeaching} teaching</span>
+              <MetaDot />
               <span>{hovered.requestsSent} sent</span>
+              <MetaDot />
               <span>{hovered.requestsReceived} received</span>
-            </span>
+            </p>
           ) : (
-            <span className="text-slate-400">Hover or focus a bucket to inspect exact counts.</span>
+            <p>Hover over or focus a bar to see exact counts</p>
           )}
         </div>
 
@@ -101,14 +115,7 @@ export function LearningActivityChart({
               const y = chartHeight - ratio * (chartHeight - 16);
               return (
                 <g key={ratio}>
-                  <line
-                    x1={0}
-                    x2={chartWidth}
-                    y1={y}
-                    y2={y}
-                    stroke="#e2e8f0"
-                    strokeDasharray="3 3"
-                  />
+                  <line x1={0} x2={chartWidth} y1={y} y2={y} className="stroke-ink-strong/8" />
                 </g>
               );
             })}
@@ -128,30 +135,45 @@ export function LearningActivityChart({
                   onBlur={() => setActiveIndex(null)}
                   className="cursor-pointer outline-none"
                 >
+                  {/* Column band: the hover and focus target, tinted while active. */}
                   <rect
-                    x={cx - barWidth - 2}
-                    y={chartHeight - hLearn}
-                    width={barWidth}
-                    height={Math.max(hLearn, point.completedLearning > 0 ? 4 : 0)}
-                    rx={4}
-                    fill="#4f46e5"
+                    x={idx * groupWidth + 2}
+                    y={4}
+                    width={Math.max(0, groupWidth - 4)}
+                    height={chartHeight + 22}
+                    rx={6}
+                    className={cn(
+                      'transition-colors duration-150 ease-out-soft',
+                      activeIndex === idx ? 'fill-ink-strong/5' : 'fill-transparent'
+                    )}
                   />
-                  <rect
-                    x={cx + 2}
-                    y={chartHeight - hTeach}
-                    width={barWidth}
-                    height={Math.max(hTeach, point.completedTeaching > 0 ? 4 : 0)}
-                    rx={4}
-                    fill="#8b5cf6"
+                  <path
+                    d={columnPath(
+                      cx - barWidth - 2,
+                      chartHeight,
+                      barWidth,
+                      Math.max(hLearn, point.completedLearning > 0 ? 4 : 0)
+                    )}
+                    className="fill-indigo-600"
+                  />
+                  <path
+                    d={columnPath(
+                      cx + 2,
+                      chartHeight,
+                      barWidth,
+                      Math.max(hTeach, point.completedTeaching > 0 ? 4 : 0)
+                    )}
+                    className="fill-indigo-300"
                   />
                   <text
                     x={cx}
                     y={chartHeight + 18}
                     textAnchor="middle"
-                    fill="#64748b"
                     fontSize="10"
+                    className="fill-ink-faint"
                   >
-                    {point.label.slice(0, 8)}
+                    {/* First day of the bucket; the readout above names the whole range. */}
+                    {point.label.split('–')[0].slice(0, 8)}
                   </text>
                 </g>
               );
