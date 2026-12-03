@@ -1,18 +1,44 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, History, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CreditTransactionTypeBadge } from '@/components/credits/CreditTransactionBadge';
+import { PageHeader } from '@/components/dashboard/PageHeader';
+import { MetaDot } from '@/components/shared/MetaDot';
 import { EmptyState, ErrorState } from '@/components/shared/QueryState';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useCreditTransactionsQuery } from '@/features/credits/useCreditsQuery';
 import { extractApiErrorMessage } from '@/lib/apiClient';
-import type { CreditTransactionType } from '@/types/credit.types';
-import { formatCreditDeltaLabel } from '@/utils/formatters';
+import { cn } from '@/lib/utils';
+import type { CreditDirection, CreditTransactionType } from '@/types/credit.types';
+
+const FILTER_FIELD = 'min-w-40 flex-1 space-y-1.5';
+const FILTER_LABEL = 'text-xs font-normal text-ink-faint';
+
+/**
+ * Signed amount for a ledger row. Credits coming in are green; everything else stays
+ * neutral, since the type badge next to it already says what happened.
+ */
+function formatSignedCredits(
+  amount: number,
+  direction: CreditDirection
+): { text: string; className: string } {
+  switch (direction) {
+    case 'CREDIT':
+      return { text: `+${amount}`, className: 'text-emerald-700' };
+    case 'DEBIT':
+      // U+2212 minus sign, so the sign lines up with "+" in tabular figures.
+      return { text: `−${amount}`, className: 'text-ink-strong' };
+    case 'HOLD':
+      return { text: `${amount} held`, className: 'text-ink-strong' };
+    case 'RELEASE':
+      return { text: `${amount} released`, className: 'text-ink-strong' };
+  }
+}
 
 export function CreditTransactionsPage() {
   const [type, setType] = useState<CreditTransactionType | ''>('');
@@ -44,28 +70,18 @@ export function CreditTransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
-            <Link to="/dashboard/credits">
-              <ArrowLeft className="h-4 w-4" />
-              Back to Credit Wallet
-            </Link>
-          </Button>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Credit Transaction History
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Immutable audit ledger of bonuses, holds, releases, spending, and earnings.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        back={{ to: '/dashboard/credits', label: 'Back to credit wallet' }}
+        title="Transactions"
+        description="Bonuses, holds, releases, spending and earnings in your credit wallet"
+      />
 
-      {/* Filters */}
       <div className="space-y-3">
-        <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1">
-            <Label htmlFor="tx-type-filter">Transaction Type</Label>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className={FILTER_FIELD}>
+            <Label htmlFor="tx-type-filter" className={FILTER_LABEL}>
+              Type
+            </Label>
             <Select
               id="tx-type-filter"
               value={type}
@@ -74,18 +90,20 @@ export function CreditTransactionsPage() {
                 setPage(1);
               }}
             >
-              <option value="">All Types</option>
-              <option value="WELCOME_BONUS">Welcome Bonus</option>
-              <option value="CREDIT_RESERVED">Credits Reserved</option>
-              <option value="CREDIT_RELEASED">Hold Released</option>
-              <option value="LEARNING_SPENT">Learning Spent</option>
-              <option value="TEACHING_EARNED">Teaching Earned</option>
-              <option value="ADMIN_ADJUSTMENT">Admin Adjustment</option>
+              <option value="">All types</option>
+              <option value="WELCOME_BONUS">Welcome bonus</option>
+              <option value="CREDIT_RESERVED">Credits on hold</option>
+              <option value="CREDIT_RELEASED">Hold released</option>
+              <option value="LEARNING_SPENT">Spent on learning</option>
+              <option value="TEACHING_EARNED">Earned teaching</option>
+              <option value="ADMIN_ADJUSTMENT">Admin adjustment</option>
             </Select>
           </div>
 
-          <div className="space-y-1">
-            <Label htmlFor="tx-from-date">From Date</Label>
+          <div className={FILTER_FIELD}>
+            <Label htmlFor="tx-from-date" className={FILTER_LABEL}>
+              From
+            </Label>
             <Input
               id="tx-from-date"
               type="date"
@@ -97,8 +115,10 @@ export function CreditTransactionsPage() {
             />
           </div>
 
-          <div className="space-y-1">
-            <Label htmlFor="tx-to-date">To Date</Label>
+          <div className={FILTER_FIELD}>
+            <Label htmlFor="tx-to-date" className={FILTER_LABEL}>
+              To
+            </Label>
             <Input
               id="tx-to-date"
               type="date"
@@ -110,8 +130,10 @@ export function CreditTransactionsPage() {
             />
           </div>
 
-          <div className="space-y-1">
-            <Label htmlFor="tx-sort">Sort Order</Label>
+          <div className={FILTER_FIELD}>
+            <Label htmlFor="tx-sort" className={FILTER_LABEL}>
+              Sort
+            </Label>
             <Select
               id="tx-sort"
               value={sortBy}
@@ -120,42 +142,51 @@ export function CreditTransactionsPage() {
                 setPage(1);
               }}
             >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
             </Select>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
-            <History className="h-3.5 w-3.5 text-indigo-600" />
-            {meta ? `Showing ${transactions.length} of ${meta.total} transaction(s)` : 'Loading ledger...'}
-          </span>
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
+          <p className="text-sm tabular-nums text-ink-faint">
+            {meta
+              ? `Showing ${transactions.length} of ${meta.total} ${meta.total === 1 ? 'transaction' : 'transactions'}`
+              : 'Loading transactions…'}
+          </p>
 
           {hasFilters && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+              className="-mr-3.5"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Clear Filters
-            </button>
+              <RotateCcw aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
+              Clear filters
+            </Button>
           )}
         </div>
       </div>
 
       {txQuery.isLoading && (
-        <div className="space-y-3">
+        <Card className="divide-y divide-ink-strong/8">
           {Array.from({ length: 5 }).map((_, idx) => (
-            <Skeleton key={idx} className="h-20 w-full rounded-2xl" />
+            <div key={idx} className="flex items-center justify-between gap-4 px-5 py-4">
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-5 w-28" />
+                <Skeleton className="h-4 w-56 max-w-full" />
+              </div>
+              <Skeleton className="h-5 w-12" />
+            </div>
           ))}
-        </div>
+        </Card>
       )}
 
       {txQuery.isError && (
         <ErrorState
-          title="Could not load credit transactions"
+          title="Could not load your transactions"
           message={extractApiErrorMessage(txQuery.error)}
           onRetry={() => void txQuery.refetch()}
         />
@@ -163,70 +194,75 @@ export function CreditTransactionsPage() {
 
       {!txQuery.isLoading && !txQuery.isError && transactions.length === 0 && (
         <EmptyState
-          title="No credit transactions found"
+          title="No transactions found"
           description={
             hasFilters
-              ? 'Adjust your filters to see earlier ledger entries.'
-              : 'Your credit ledger will populate when you earn or spend credits.'
+              ? 'Try different filters, or clear them to see everything'
+              : 'Transactions show up here when you earn or spend credits'
           }
-          actionLabel={hasFilters ? 'Clear Filters' : 'Back to Wallet'}
+          actionLabel={hasFilters ? 'Clear filters' : 'Back to credit wallet'}
           onAction={hasFilters ? handleReset : () => undefined}
         />
       )}
 
       {!txQuery.isLoading && !txQuery.isError && transactions.length > 0 && (
         <>
-          <div className="space-y-3">
-            {transactions.map((tx) => {
-              const delta = formatCreditDeltaLabel(tx.amount, tx.direction);
-              const dateLabel = new Date(tx.createdAt).toLocaleString(undefined, {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              });
+          <Card>
+            <ul className="divide-y divide-ink-strong/8">
+              {transactions.map((tx) => {
+                const delta = formatSignedCredits(tx.amount, tx.direction);
+                const dateLabel = new Date(tx.createdAt).toLocaleString(undefined, {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
 
-              return (
-                <Card key={tx.id}>
-                  <CardContent className="flex flex-col justify-between gap-4 pt-5 sm:flex-row sm:items-center">
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
+                return (
+                  <li
+                    key={tx.id}
+                    className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <CreditTransactionTypeBadge type={tx.transactionType} />
-                        <span className="text-xs text-slate-400">{dateLabel}</span>
+                        <span className="text-xs tabular-nums text-ink-faint">{dateLabel}</span>
                       </div>
-                      <p className="text-sm font-semibold text-slate-900">{tx.description}</p>
+                      <p className="text-sm text-ink-strong">{tx.description}</p>
                       {tx.learningRequest && (
                         <Link
                           to={`/dashboard/learning-requests/${tx.learningRequest.id}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                          className="inline-block text-xs font-medium text-indigo-700 underline-offset-4 hover:underline"
                         >
-                          Related Request: {tx.learningRequest.skillTitle}
-                          <ExternalLink className="h-3 w-3" />
+                          Related request: {tx.learningRequest.skillTitle}
                         </Link>
                       )}
                     </div>
 
-                    <div className="shrink-0 space-y-1 text-left sm:text-right">
-                      <p className={`text-base ${delta.className}`}>{delta.text}</p>
-                      <p className="text-xs text-slate-500">
-                        Available After: <strong>{tx.availableBalanceAfter}</strong> &bull; Reserved
-                        After: <strong>{tx.reservedBalanceAfter}</strong>
+                    <div className="shrink-0 space-y-0.5 sm:text-right">
+                      <p className={cn('text-sm font-medium tabular-nums', delta.className)}>
+                        {delta.text}
+                      </p>
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-ink-faint sm:justify-end">
+                        <span>Available {tx.availableBalanceAfter}</span>
+                        <MetaDot />
+                        <span>On hold {tx.reservedBalanceAfter}</span>
                       </p>
                     </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
 
           {meta && meta.totalPages > 1 && (
             <nav
-              className="flex items-center justify-between border-t border-slate-200 pt-5"
+              className="flex flex-wrap items-center justify-between gap-3"
               aria-label="Transactions pagination"
             >
-              <p className="text-sm text-slate-600">
-                Page <strong>{meta.page}</strong> of <strong>{meta.totalPages}</strong>
+              <p className="text-sm tabular-nums text-ink-soft">
+                Page {meta.page} of {meta.totalPages}
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -235,7 +271,7 @@ export function CreditTransactionsPage() {
                   disabled={!meta.hasPrevPage}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                   Previous
                 </Button>
                 <Button
@@ -245,7 +281,7 @@ export function CreditTransactionsPage() {
                   onClick={() => setPage((p) => p + 1)}
                 >
                   Next
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 stroke-[1.5]" />
                 </Button>
               </div>
             </nav>
