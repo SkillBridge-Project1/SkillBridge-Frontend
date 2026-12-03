@@ -41,6 +41,7 @@ import { useCreditWalletQuery } from '@/features/credits/useCreditsQuery';
 import { useUnreadMessagesCountQuery } from '@/features/messages/useConversationsQuery';
 import { useUnreadNotificationCountQuery } from '@/features/notifications/useNotificationsQuery';
 import { cn } from '@/lib/utils';
+import { useNeutralSurface } from '@/hooks/useNeutralSurface';
 
 interface SidebarGroup {
   title: string;
@@ -175,6 +176,8 @@ function getPageHeaderMeta(pathname: string): { title: string; breadcrumb: strin
 }
 
 export function DashboardLayout() {
+  useNeutralSurface();
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
