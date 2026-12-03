@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Eye, EyeOff, Loader2, UserPlus } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -25,7 +25,7 @@ const registerSchema = z
       .max(128, 'Password cannot exceed 128 characters'),
     confirmPassword: z.string().min(1, 'Please confirm your password'),
     agreeToTerms: z.boolean().refine((val) => val === true, {
-      message: 'You must agree to the Terms and Conditions to continue',
+      message: 'You must agree to the terms and conditions to continue',
     }),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -76,26 +76,26 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="bg-slate-50/70 px-4 py-12 sm:px-6 lg:py-16">
+    <div className="bg-paper-raised/50 px-4 py-12 sm:px-6 lg:py-16">
       <div className="mx-auto max-w-md">
         <div className="mb-6 flex items-center justify-between">
           <BrandLogo />
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-indigo-700"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft hover:text-indigo-700"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Home
+            Back to home
           </Link>
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
+        <div className="rounded-2xl border border-ink-strong/8 bg-paper-card p-7 sm:p-9">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Create Your Account
+            <h1 className="font-display text-[2rem] leading-[1.15] text-ink-strong">
+              Create your account
             </h1>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Join SkillBridge to share what you know and learn from peers.
+            <p className="mt-1.5 text-sm text-ink-soft">
+              Join SkillBridge to share what you know and learn from peers
             </p>
           </div>
 
@@ -110,8 +110,8 @@ export function RegisterPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
             <div>
-              <label htmlFor="reg-fullname" className="block text-sm font-semibold text-slate-800">
-                Full Name
+              <label htmlFor="reg-fullname" className="block text-sm font-medium text-ink-strong">
+                Full name
               </label>
               <Input
                 id="reg-fullname"
@@ -127,8 +127,8 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="reg-email" className="block text-sm font-semibold text-slate-800">
-                Email Address
+              <label htmlFor="reg-email" className="block text-sm font-medium text-ink-strong">
+                Email address
               </label>
               <Input
                 id="reg-email"
@@ -144,7 +144,7 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="reg-password" className="block text-sm font-semibold text-slate-800">
+              <label htmlFor="reg-password" className="block text-sm font-medium text-ink-strong">
                 Password
               </label>
               <div className="relative mt-1.5">
@@ -160,7 +160,7 @@ export function RegisterPage() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-ink-faint hover:text-ink-strong cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -173,9 +173,9 @@ export function RegisterPage() {
             <div>
               <label
                 htmlFor="reg-confirm-password"
-                className="block text-sm font-semibold text-slate-800"
+                className="block text-sm font-medium text-ink-strong"
               >
-                Confirm Password
+                Confirm password
               </label>
               <div className="relative mt-1.5">
                 <Input
@@ -190,7 +190,7 @@ export function RegisterPage() {
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-ink-faint hover:text-ink-strong cursor-pointer"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -207,28 +207,27 @@ export function RegisterPage() {
             </div>
 
             <div className="pt-1">
-              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 cursor-pointer">
+              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft cursor-pointer">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                  className="mt-0.5 h-4 w-4 rounded border-ink-strong/12 text-indigo-600 focus:ring-indigo-600"
                   {...register('agreeToTerms')}
                 />
                 <span>
                   I agree to the{' '}
                   <Link
                     to="/terms-and-conditions"
-                    className="font-semibold text-indigo-600 hover:underline"
+                    className="font-medium text-indigo-600 hover:underline"
                   >
-                    Terms &amp; Conditions
+                    terms and conditions
                   </Link>{' '}
                   and{' '}
                   <Link
                     to="/privacy-policy"
-                    className="font-semibold text-indigo-600 hover:underline"
+                    className="font-medium text-indigo-600 hover:underline"
                   >
-                    Privacy Policy
+                    privacy policy
                   </Link>
-                  .
                 </span>
               </label>
               {errors.agreeToTerms && (
@@ -247,21 +246,18 @@ export function RegisterPage() {
               {registerMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Creating Account...
+                  Creating account…
                 </>
               ) : (
-                <>
-                  <UserPlus className="h-4 w-4" />
-                  Create Account
-                </>
+                'Create account'
               )}
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-slate-600">
+          <p className="mt-6 text-center text-sm text-ink-soft">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
-              Sign in here
+            <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-700">
+              Log in
             </Link>
           </p>
         </div>
